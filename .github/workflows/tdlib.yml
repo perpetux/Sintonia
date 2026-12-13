@@ -1,0 +1,61 @@
+name: TDLib
+
+# Compila TDLib (libreria ufficiale di Telegram, licenza Boost) per Android con l'interfaccia JSON chiamata da Java
+# e la mette nella pre-release "tdlib" come tdlib-<commit>.zip. La build dell'APK la scarica da lì.
+# Parte a mano o quando cambia tdlib.txt (commit di github.com/tdlib/td). Dura circa un'ora.
+on:
+  push:
+    branches: [main]
+    paths: ['tdlib.txt', '.github/workflows/tdlib.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  tdlib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Già compilata?
+        id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          C=$(grep -v '^#' tdlib.txt | head -1 | tr -d '[:space:]')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          if gh release view tdlib --json assets -q '.assets[].name' 2>/dev/null | grep -qx "tdlib-$C.zip"; then echo "fatta=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Strumenti
+        if: steps.c.outputs.fatta != '1'
+        run: sudo apt-get update -q && sudo apt-get install -yq gperf php-cli
+
+      - name: Sorgenti
+        if: steps.c.outputs.fatta != '1'
+        run: git clone -q https://github.com/tdlib/td.git td && git -C td checkout -q "${{ steps.c.outputs.commit }}"
+
+      - name: SDK e OpenSSL
+        if: steps.c.outputs.fatta != '1'
+        working-directory: td/example/android
+        run: |
+          ./fetch-sdk.sh SDK
+          ./build-openssl.sh SDK
+
+      - name: TDLib
+        if: steps.c.outputs.fatta != '1'
+        working-directory: td/example/android
+        run: ./build-tdlib.sh SDK '' third-party/openssl c++_static JSONJava 24 "arm64-v8a armeabi-v7a x86_64"
+
+      - name: Pubblica
+        if: steps.c.outputs.fatta != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          C="${{ steps.c.outputs.commit }}"
+          cp td/example/android/tdlib/tdlib.zip "tdlib-$C.zip"
+          unzip -l "tdlib-$C.zip"
+          gh release view tdlib >/dev/null 2>&1 || gh release create tdlib --prerelease --target "$GITHUB_SHA" \
+            --title "TDLib per Sintonia" --notes "TDLib (https://github.com/tdlib/td, licenza Boost) compilata per Android, interfaccia JSON da Java."
+          gh release upload tdlib "tdlib-$C.zip" --clobber

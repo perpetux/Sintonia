@@ -627,7 +627,7 @@ function altroLibri() {
     '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
     '<div class="voce">' + I('griglia', 22) + '<span class="t">' + T('Libreria') + '</span>' + seg('libVistaV', [['griglia', T('Griglia')], ['elenco', T('Elenco')]], S.imp.libVista || 'griglia') + '</div>' +
     '<div class="voce">' + I('filtro', 22) + '<span class="t">' + T('Raggruppa') + '</span>' + seg('libRaggV', [['', T('No')], ['autore', T('Autore')], ['serie', T('Serie')]], S.imp.libRagg || '') + '</div></div>' +
-    (window.righeAbs ? righeAbs() : '');
+    (window.righeAbs ? righeAbs() : '') + (window.righeTelegram ? righeTelegram() : '');
 }
 
 /* ---------- aggiunta di una cartella: si propone il modo più probabile, con quanti libri dà ciascuno ---------- */

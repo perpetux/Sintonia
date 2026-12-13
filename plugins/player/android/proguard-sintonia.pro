@@ -23,3 +23,6 @@
 -dontwarn java.awt.**
 -dontwarn javax.swing.**
 -dontwarn javax.management.**
+
+# TDLib: metodi nativi cercati per nome dalla libreria (org.drinkless.tdlib.JsonClient)
+-keep class org.drinkless.tdlib.** { *; }

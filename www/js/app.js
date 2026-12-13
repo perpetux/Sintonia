@@ -723,7 +723,7 @@ function altroMusica() {
       : '<button class="voce" data-a="metaAvvia">' + I('spunta', 22) + '<span class="t">' + T('Correggi dati e copertine') + '</span></button>') +
     '<button class="voce" data-a="metaControlla"' + (n ? '' : ' disabled') + '>' + I('coda', 22) + '<span class="t">' + T('Da controllare') + '</span><span class="v">' + n + '</span>' + '</button>' +
     '<button class="voce" data-a="metaAuto">' + I('novita', 22) + '<span class="t">' + T('Controlla i nuovi album') + '</span><span class="int' + (S.imp.musAuto ? ' on' : '') + '"></span></button>' +
-    (fix ? '<button class="voce rosso" data-a="metaAnnullaTutto">' + I('indietroBase', 22) + '<span class="t">' + T('Togli tutte le correzioni') + '</span></button>' : '') + '</div>';
+    (fix ? '<button class="voce rosso" data-a="metaAnnullaTutto">' + I('indietroBase', 22) + '<span class="t">' + T('Togli tutte le correzioni') + '</span></button>' : '') + '</div>' + (window.righeTelegram ? righeTelegram() : '');
 }
 function altroRadio() {
   var np = radioPreferite().length;

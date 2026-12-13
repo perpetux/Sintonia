@@ -17,6 +17,30 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Accedi a Telegram|Sign in to Telegram|Iniciar sesión en Telegram|Se connecter à Telegram|Bei Telegram anmelden
+Numero di telefono|Phone number|Número de teléfono|Numéro de téléphone|Telefonnummer
+Invia il codice|Send the code|Enviar el código|Envoyer le code|Code senden
+Collegamento non ufficiale tramite l'API di Telegram|Unofficial connection through the Telegram API|Conexión no oficial a través de la API de Telegram|Connexion non officielle via l'API de Telegram|Inoffizielle Verbindung über die Telegram-API
+Codice inviato per SMS|Code sent by SMS|Código enviado por SMS|Code envoyé par SMS|Code per SMS gesendet
+Codice in arrivo con una chiamata|Code coming by phone call|El código llegará con una llamada|Code reçu par appel|Code kommt per Anruf
+Codice inviato su Telegram|Code sent on Telegram|Código enviado por Telegram|Code envoyé sur Telegram|Code über Telegram gesendet
+Codice|Code|Código|Code|Code
+Accedi|Sign in|Iniciar sesión|Se connecter|Anmelden
+Cambia numero|Change number|Cambiar número|Changer de numéro|Nummer ändern
+Password di Telegram|Telegram password|Contraseña de Telegram|Mot de passe Telegram|Telegram-Passwort
+Accesso non possibile da qui: completalo nell'app di Telegram e riprova|Sign-in can't be completed here: finish it in the Telegram app and try again|No se puede iniciar sesión desde aquí: complétalo en la app de Telegram y vuelve a intentarlo|Connexion impossible ici : terminez-la dans l'app Telegram puis réessayez|Anmeldung hier nicht möglich: in der Telegram-App abschließen und erneut versuchen
+Numero non valido|Invalid number|Número no válido|Numéro non valide|Ungültige Nummer
+Codice sbagliato|Wrong code|Código incorrecto|Code incorrect|Falscher Code
+Codice scaduto|Code expired|Código caducado|Code expiré|Code abgelaufen
+Password sbagliata|Wrong password|Contraseña incorrecta|Mot de passe incorrect|Falsches Passwort
+Troppi tentativi, riprova più tardi|Too many attempts, try again later|Demasiados intentos, inténtalo más tarde|Trop de tentatives, réessayez plus tard|Zu viele Versuche, später erneut versuchen
+Telegram non raggiungibile|Telegram unreachable|Telegram no disponible|Telegram injoignable|Telegram nicht erreichbar
+Canali|Channels|Canales|Chaînes|Kanäle
+Esci|Sign out|Cerrar sesión|Se déconnecter|Abmelden
+Canale|Channel|Canal|Chaîne|Kanal
+Gruppo|Group|Grupo|Groupe|Gruppe
+Nessun canale|No channels|Ningún canal|Aucune chaîne|Keine Kanäle
+Esci da Telegram?|Sign out of Telegram?|¿Cerrar sesión en Telegram?|Se déconnecter de Telegram ?|Von Telegram abmelden?
 Voce più chiara|Clearer voice|Voz más clara|Voix plus claire|Klarere Stimme
 Volume uniforme|Even volume|Volumen uniforme|Volume uniforme|Gleichmäßige Lautstärke
 solo questo podcast|this podcast only|solo este pódcast|ce podcast uniquement|nur dieser Podcast

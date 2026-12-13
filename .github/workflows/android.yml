@@ -10,7 +10,7 @@ name: App Android
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'plugins/**', 'assets/**', 'package.json', 'capacitor.config.json', '.github/workflows/android.yml']
+    paths: ['www/**', 'plugins/**', 'assets/**', 'package.json', 'capacitor.config.json', 'tdlib.txt', '.github/scripts/**', '.github/workflows/android.yml']
     tags: ['v*']
   workflow_dispatch: {}
 
@@ -31,6 +31,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      # Telegram solo nella versione GitHub: TDLib dalla pre-release "tdlib" (workflow tdlib.yml) e chiave dai segreti
+      - name: Telegram
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          C=$(grep -v '^#' tdlib.txt | head -1 | tr -d '[:space:]')
+          if gh release download tdlib -p "tdlib-$C.zip" -D /tmp 2>/dev/null; then
+            unzip -q "/tmp/tdlib-$C.zip" -d /tmp/td
+            mkdir -p plugins/player/android/src/main/jniLibs
+            cp -r /tmp/td/tdlib/libs/* plugins/player/android/src/main/jniLibs/
+            find plugins/player/android/src/main/jniLibs -name '*.so' -exec ls -la {} \;
+          else
+            echo "TDLib non ancora compilata: Telegram spento in questa build"
+          fi
+          python3 .github/scripts/chiave.py
 
       - name: Progetto Android
         run: |

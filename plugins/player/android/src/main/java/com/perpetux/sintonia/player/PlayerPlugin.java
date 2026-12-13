@@ -261,6 +261,7 @@ public class PlayerPlugin extends Plugin {
         sceltaImmagine = getActivity().registerForActivityResult(new ActivityResultContracts.GetContent(), this::immagineScelta);
         avvisoInAttesa = avvisoDa(getActivity().getIntent());
         ScaricaWorker.ascolto = o -> notifyListeners("download", o);
+        Tg.di(getContext()).ascolto = (tipo, o) -> notifyListeners(tipo, o);
         getActivity().runOnUiThread(() -> getActivity().getOnBackPressedDispatcher().addCallback(getActivity(),
                 new OnBackPressedCallback(true) {
                     @Override public void handleOnBackPressed() { notifyListeners("indietro", new JSObject()); }
@@ -967,6 +968,23 @@ public class PlayerPlugin extends Plugin {
     public void elaborazione(PluginCall call) {
         boolean ch = call.getBoolean("chiara", false), un = call.getBoolean("uniforme", false);
         conCtl(c -> { PlaybackService.elaborazione(ch, un); call.resolve(); });
+    }
+
+    // ---------- Telegram (solo versione GitHub), vedi Tg.java ----------
+    /** Stato: disponibile in questa build, client avviato, ultimo stato d'accesso. "avvia" = avvia il client. */
+    @PluginMethod
+    public void tgStato(PluginCall call) {
+        Tg t = Tg.di(getContext());
+        if (call.getBoolean("avvia", false) && Tg.disponibile()) t.avvia();
+        call.resolve(t.statoJs());
+    }
+
+    /** Richiesta TDLib qualsiasi: {q: {"@type": ...}} -> {r: risposta}. */
+    @PluginMethod
+    public void tgChiedi(PluginCall call) {
+        JSObject q = call.getObject("q", null);
+        if (q == null) { call.reject("richiesta vuota"); return; }
+        Tg.di(getContext()).chiedi(call, q);
     }
 
     /** Audiobookshelf: server (host:porta) e token d'accesso del momento, per lo streaming e i download. Vuoti = scollegato. */
