@@ -41,7 +41,12 @@ const { chromium } = require('playwright'); const path = require('path');
       { id: 'I2', media: { duration: 1800, metadata: { title: 'Secondo Remoto', authorName: 'Autore R' } } }
     ], total: 2 });
     if (u.pathname === '/api/me') return j(r, { id: 'U', mediaProgress: Object.values(stato.prog), bookmarks: stato.segni });
-    if (u.pathname === '/api/items/I1/play') return j(r, { id: 'S1', currentTime: 1300, updatedAt: Date.now() - 3600e3, chapters: [{ id: 0, start: 0, end: 1000, title: 'Uno' }, { id: 1, start: 1000, end: 2000, title: 'Due' }, { id: 2, start: 2000, end: 3000, title: 'Tre' }],
+    if (u.pathname.startsWith('/api/me/progress/') && m === 'GET') { const p = stato.prog[u.pathname.split('/').pop()]; return p ? j(r, p) : j(r, { error: 'no' }, 404); }
+    // come il server vero: una sessione nuova ha sempre l'ora di adesso
+    if (u.pathname === '/api/items/I2/play') return j(r, { id: 'S2', currentTime: (stato.prog.I2 || {}).currentTime || 0, updatedAt: Date.now(), chapters: [], audioTracks: [{ index: 1, startOffset: 0, duration: 1800, title: 'Unica', contentUrl: '/api/items/I2/file/201', mimeType: 'audio/mpeg' }] });
+    if (u.pathname === '/api/session/S2/sync') { stato.prog.I2 = Object.assign(stato.prog.I2 || {}, { currentTime: corpo.currentTime, lastUpdate: Date.now() }); return j(r, {}); }
+    if (u.pathname === '/api/me/progress/I2' && m === 'PATCH') { stato.prog.I2 = Object.assign({ libraryItemId: 'I2' }, corpo, { lastUpdate: Date.now() }); return j(r, {}); }
+    if (u.pathname === '/api/items/I1/play') return j(r, { id: 'S1', currentTime: 1300, updatedAt: Date.now(), chapters: [{ id: 0, start: 0, end: 1000, title: 'Uno' }, { id: 1, start: 1000, end: 2000, title: 'Due' }, { id: 2, start: 2000, end: 3000, title: 'Tre' }],
       audioTracks: [{ index: 1, startOffset: 0, duration: 1500, title: 'Parte 1', contentUrl: '/api/items/I1/file/101', mimeType: 'audio/mpeg' }, { index: 2, startOffset: 1500, duration: 1500, title: 'Parte 2', contentUrl: '/api/items/I1/file/102', mimeType: 'audio/mpeg' }] });
     if (u.pathname === '/api/session/S1/sync') return j(r, {});
     if (u.pathname === '/api/me/progress/I1' && m === 'PATCH') { stato.prog.I1 = Object.assign({ libraryItemId: 'I1' }, corpo, { lastUpdate: Date.now() }); return j(r, {}); }
@@ -117,6 +122,23 @@ const { chromium } = require('playwright'); const path = require('path');
   stato.prog.I2 = { libraryItemId: 'I2', currentTime: 900, duration: 1800, isFinished: false, lastUpdate: Date.now() };
   await pg.evaluate(() => Abs.aggiorna()); await att(800);
   v('avanzamento fatto su un altro dispositivo: In ascolto a metà', await pg.evaluate(id => S.libri[id].gruppo === 'corrente' && Math.abs(percLibro(S.libri[id]) - 50) < 1, id2), await pg.evaluate(id => [S.libri[id].gruppo, percLibro(S.libri[id])], id2));
+  // ---- ripresa dopo l'ascolto in auto ad app chiusa: la posizione del telefono è più recente di quella del server
+  await pg.evaluate(id => ascoltaLibro(id, true), id2); await att(800);
+  v('primo ascolto: posizione del server (900 s)', await pg.evaluate(() => window._libroCaricato.pos === 900), await pg.evaluate(() => window._libroCaricato.pos));
+  v('il lettore nativo riceve elemento e sessione', await pg.evaluate(() => { const a = window._libroCaricato.abs; return !!a && a.item === 'I2' && a.sess === 'S2' && a.in[0] === 0 && a.dur === 1800; }), await pg.evaluate(() => window._libroCaricato.abs));
+  await pg.evaluate(() => Lettore.pausa()); await att(200);
+  stato.prog.I2.currentTime = 900; stato.prog.I2.lastUpdate = Date.now() - 600e3;
+  await pg.evaluate(id => { S.libri[id].posT = Date.now() - 900e3; S.libri[id].pos = { i: 0, t: 900 }; posizioneLibro({ id: id, i: 0, pos: 1200, t: Date.now() - 300e3, dur: 1800 }); VA.pronti = {}; VA.sess = null; }, id2);
+  log.length = 0;
+  await pg.evaluate(id => ascoltaLibro(id, true), id2); await att(800);
+  v('ripresa dopo l\'auto: resta la posizione del telefono (1200 s)', await pg.evaluate(() => window._libroCaricato.pos === 1200), await pg.evaluate(() => window._libroCaricato.pos));
+  v('ripresa dopo l\'auto: il server riceve 1200 s', log.some(x => /^POST \/api\/session\/S2\/sync/.test(x) && /"currentTime":1200/.test(x)), log);
+  await pg.evaluate(() => Lettore.pausa()); await att(200);
+  stato.prog.I2 = { libraryItemId: 'I2', currentTime: 300, duration: 1800, isFinished: false, lastUpdate: Date.now() + 5000 };
+  await pg.evaluate(() => { VA.pronti = {}; VA.sess = null; });
+  await pg.evaluate(id => ascoltaLibro(id, true), id2); await att(800);
+  v('ascoltato dopo su un altro dispositivo: posizione del server (300 s)', await pg.evaluate(() => window._libroCaricato.pos === 300), await pg.evaluate(() => window._libroCaricato.pos));
+  await pg.evaluate(() => { Lettore.pausa(); AZ.chiudiLettore && AZ.chiudiLettore(); }); await att(300);
   // ---- download delle tracce (simulato)
   await pg.evaluate(id => AZ.libMenu({ dataset: { id } }), id1); await att(450);
   await clic('[data-a="absScarica"]'); await att(600);

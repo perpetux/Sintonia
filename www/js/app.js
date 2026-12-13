@@ -753,6 +753,7 @@ function gestoInCorso() { return !!(tLungo || tocco && (tocco.armato || tocco.vi
 function render() {
   clearTimeout(tRender); tRender = null;
   if (gestoInCorso()) { tRender = setTimeout(render, 150); return; }
+  if (window.scriveLibri && scriveLibri()) { riempi($('#ris-libri'), corpoLibri()); return; }
   var top = V.pila[V.pila.length - 1], chiave, html;
   if (top && top.tipo === 'podcast') { chiave = 'pod:' + top.id; html = pagPodcast(top.id); }
   else if (top && top.tipo === 'segnalibri') { chiave = 'segnalibri'; html = pagSegnalibri(); }

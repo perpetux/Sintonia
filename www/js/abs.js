@@ -163,7 +163,10 @@ function absUnisciProgresso(lista) {
     var p = per[l.abs.item]; if (!p) return;
     var srvT = p.lastUpdate || 0;
     if (l.absInviare && l.absInviare.q > srvT) return;   // la nostra è più recente: va inviata
-    if (l.posT && l.posT > srvT + 2000) return;
+    if (l.posT && l.posT > srvT + 2000) {                 // ascoltato qui (anche in auto ad app chiusa): il server va aggiornato
+      if (Math.abs(posAssoluta(l) - (p.currentTime || 0)) > 2) l.absInviare = { t: posAssoluta(l), d: durLibro(l), fine: l.gruppo === 'finito', q: l.posT };
+      return;
+    }
     if (l.id === S.libroOra && playing) return;           // non si sposta il libro mentre suona
     absPosDa(l, p.currentTime || 0); l.posT = srvT;
     l.gruppo = p.isFinished ? 'finito' : (p.currentTime || 0) > 0 ? 'corrente' : l.gruppo === 'finito' ? 'nuovo' : l.gruppo;
@@ -194,8 +197,9 @@ function absInviaInSospeso() {
 
 /* prima dell'ascolto: sessione con le tracce e i capitoli (se il server non risponde e il libro è scaricato, si va offline) */
 function absPrepara(l) {
-  var s = absSrv();
-  return Abs.sessione(l).then(function (ses) {
+  var s = absSrv(), pr = null;
+  // avanzamento salvato sul server, con l'ora vera dell'ultimo salvataggio (la sessione nuova ha sempre l'ora di adesso)
+  return Abs.chiamata('GET', '/api/me/progress/' + l.abs.item).then(function (x) { pr = x; }, function () {}).then(function () { return Abs.sessione(l); }).then(function (ses) {
     var vecchi = {}; l.file.forEach(function (f) { vecchi[f.uri] = f; });
     var tracce = (ses.audioTracks || []).slice().sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
     l.file = tracce.map(function (t, k) {
@@ -210,12 +214,15 @@ function absPrepara(l) {
     });
     l.file.forEach(function (f) { if (f.cap && f.cap.length < 2) delete f.cap; });
     // posizione: la più recente tra quella del telefono e quella del server
-    var srvT = ses.currentTime || 0;
+    var srvT = pr ? pr.currentTime || 0 : ses.currentTime || 0, srvQ = pr ? pr.lastUpdate || 0 : 0, locale = false;
     if (l.posAbs != null) { absPosDa(l, l.posAbs); delete l.posAbs; }
-    else if (!l.posT || (ses.updatedAt || 0) > l.posT + 2000) absPosDa(l, srvT);
+    else if (l.absInviare && l.absInviare.q > srvQ) locale = true;      // posizione nostra non ancora inviata
+    else if (!l.posT || srvQ > l.posT + 2000) absPosDa(l, srvT);        // il server è più recente (altro dispositivo)
+    else locale = true;
     if (l.segniAbs) { absUnisciSegni(l.segniAbs.map(function (b) { return Object.assign({}, b, { libraryItemId: l.abs.item }); })); delete l.segniAbs; }
-    VA.sess = { id: ses.id, libro: l.id, ultimo: Date.now() };
+    VA.sess = { id: ses.id, libro: l.id, ultimo: Date.now() }; l.absSess = ses.id;
     VA.pronti[l.id] = true;
+    if (locale && Math.abs(posAssoluta(l) - srvT) > 2) Abs.sincronizza(l);   // il server riceve subito la posizione del telefono
     salvaStato();
   });
 }

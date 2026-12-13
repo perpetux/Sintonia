@@ -193,6 +193,11 @@ function completaDati() {
 }
 
 /* ---------- riproduzione ---------- */
+/* Audiobookshelf: quello che serve al lettore nativo per mandare la posizione al server anche ad app chiusa */
+function absInfoNativo(l) {
+  if (l.src !== 'abs' || !l.abs || !window.VA) return undefined;
+  return { item: l.abs.item, sess: VA.sess && VA.sess.libro === l.id ? VA.sess.id : l.absSess || '', in: l.file.map(function (f) { return f.inizio || 0; }), dur: durLibro(l) };
+}
 function elencoLibro(l) { return l.file.map(function (f, i) { return { id: l.id + ':' + i, url: f.loc || f.uri, titolo: f.tit || f.nome }; }); }
 function ascoltaLibro(id, play) {
   var l = S.libri[id]; if (!l) return Promise.resolve();
@@ -212,7 +217,7 @@ function ascoltaLibro(id, play) {
   else { playing = false; inCarica = false; }
   if (l.pos.i >= l.file.length) l.pos = { i: 0, t: 0 };
   salvaStato(); renderMini();
-  return Lettore.caricaLibro({ elenco: elencoLibro(l), indice: l.pos.i, pos: l.pos.t || 0, vel: l.vel || 1, play: play !== false, titolo: l.titolo, autore: l.autore || '', img: l.cop || '' })
+  return Lettore.caricaLibro({ elenco: elencoLibro(l), indice: l.pos.i, pos: l.pos.t || 0, vel: l.vel || 1, play: play !== false, titolo: l.titolo, autore: l.autore || '', img: l.cop || '', abs: absInfoNativo(l) })
     .then(function () { voceForte(); return Lettore.silenzi(!!l.silenzi); })
     .catch(function (err) { playing = false; inCarica = false; aggiornaPlay(); toast(T('Riproduzione non riuscita')); console.error(err); });
 }
@@ -595,7 +600,9 @@ function collegaLibri(foc) {
   if (foc) setTimeout(function () { c.focus(); }, 60);
 }
 // si ridisegnano solo i risultati: il campo resta lo stesso (ridisegnarlo a ogni lettera disturba la tastiera)
-var cercaLibriRimb = rimbalzo(function () { var r = $('#ris-libri'); if (r && VL.f === 'cerca') r.innerHTML = corpoLibri(); else render(); }, 300);
+var cercaLibriRimb = rimbalzo(function () { var r = $('#ris-libri'); if (r && VL.f === 'cerca') riempi(r, corpoLibri()); else render(); }, 250);
+/* mentre si scrive nella ricerca, un ridisegno chiesto da altro (libreria aggiornata, ascolto) cambia solo i risultati */
+function scriveLibri() { var a = document.activeElement; return !!(a && a.id === 'campo-libri' && VL.f === 'cerca' && inLibri() && !V.pila.length && V.scheda === 'libreria' && $('#ris-libri')); }
 
 /* ---------- impostazioni (Altro) ---------- */
 function altroLibri() {

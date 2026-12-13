@@ -974,7 +974,7 @@ public class PlayerPlugin extends Plugin {
     public void absToken(PluginCall call) {
         String url = call.getString("url", ""), host = "";
         try { if (!url.isEmpty()) { Uri u = Uri.parse(url); host = u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : ""); } } catch (Exception ignorata) { }
-        getContext().getSharedPreferences(PlaybackService.ABS, 0).edit().putString("host", host).putString("token", call.getString("token", "")).apply();
+        getContext().getSharedPreferences(PlaybackService.ABS, 0).edit().putString("host", host).putString("url", url.replaceAll("/+$", "")).putString("token", call.getString("token", "")).apply();
         call.resolve();
     }
 
@@ -988,6 +988,7 @@ public class PlayerPlugin extends Plugin {
             if (o != null) voci.add(PlaybackService.voceLibro(o, call.getString("titolo", ""), call.getString("autore", ""), call.getString("img", "")));
         }
         if (voci.isEmpty()) { call.reject("elenco vuoto"); return; }
+        PlaybackService.absLibro(getContext(), voci.get(0).mediaId.split(":")[0], call.getObject("abs", null));
         int indice = Math.max(0, Math.min(call.getInt("indice", 0), voci.size() - 1));
         double pos = call.getDouble("pos", 0.0);
         boolean play = call.getBoolean("play", true);
