@@ -1,2 +1,2 @@
-# Versione di TDLib (commit di github.com/tdlib/td) compilata da .github/workflows/tdlib.yml e usata dall APK
+# Versione di TDLib (commit di github.com/tdlib/td) compilata da .github/workflows/tdlib.yml (pre-release "tdlib") e usata dall APK
 ba53e6aefe05047ca11c476bfad519c5d580e7d5
