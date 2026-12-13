@@ -403,7 +403,7 @@ function testaLibri() {
   var el = S.imp.libVista === 'elenco';
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('libro', 28, 1.8) + '<h1>' + T('Audiolibri') + '</h1></button><span class="spazio"></span>' +
     (VL.scan || VL.dati ? '<div class="carica piccola-s"></div>' : '') +
-    (S.cartLibri.length || absSrv() ? '<button class="tb" data-a="libOrdina">' + I('ordina', 22) + '</button><button class="tb" data-a="libVista">' + I(el ? 'griglia' : 'filtro', 22) + '</button>' : '') +
+    (haFontiLibri() ? '<button class="tb" data-a="libOrdina">' + I('ordina', 22) + '</button><button class="tb" data-a="libVista">' + I(el ? 'griglia' : 'filtro', 22) + '</button>' : '') +
     '<button class="tb" data-a="libAggiungiMenu">' + I('piu', 22, 2.2) + '</button></div>';
 }
 function pagLibri() {
@@ -414,9 +414,10 @@ function pagLibri() {
     return '<div class="avviso-l">' + I('cartella', 22) + '<span>' + esc(c.nome) + '</span><button class="btn" data-a="libConsenti" data-u="' + esc(c.uri) + '">' + T('Consenti l\'accesso') + '</button></div>';
   }).join('');
   if (absSrv() && absSrv().err === 'accesso') h += '<div class="avviso-l">' + I('nuvola', 22) + '<span>Audiobookshelf</span><button class="btn" data-a="absCollega">' + T('Accedi di nuovo') + '</button></div>';
-  if (!S.cartLibri.length && !absSrv()) return h + '<div class="vuoto">' + I('libro', 48, 1.4) + '<span>' + T('Nessun audiolibro') + '</span><button class="btn" data-a="libAggiungi" style="margin-top:14px">' + I('cartella', 18) + ' ' + T('Scegli una cartella') + '</button>' +
+  if (!haFontiLibri()) return h + '<div class="vuoto">' + I('libro', 48, 1.4) + '<span>' + T('Nessun audiolibro') + '</span><button class="btn" data-a="libAggiungi" style="margin-top:14px">' + I('cartella', 18) + ' ' + T('Scegli una cartella') + '</button>' +
     '<button class="btn l" data-a="libAggiungiFile" style="margin-top:8px">' + I('libro', 18) + ' ' + T('Scegli un file') + '</button>' +
-    '<button class="btn l" data-a="absCollega" style="margin-top:8px">' + I('nuvola', 18) + ' Audiobookshelf</button></div>';
+    '<button class="btn l" data-a="absCollega" style="margin-top:8px">' + I('nuvola', 18) + ' Audiobookshelf</button>' +
+    (window.tgUsabile && tgUsabile() ? '<button class="btn l" data-a="' + (tgPronto() ? 'tgCanali' : 'tgAccedi') + '" style="margin-top:8px">' + I('chat', 18) + ' Telegram</button>' : '') + '</div>';
   return h + '<div id="ris-libri">' + corpoLibri() + '</div>';
 }
 /* filtri come Audiobookshelf: un valore alla volta per autore, serie, narratore, genere, tag o lingua */
@@ -469,16 +470,27 @@ function ordinaLibri(lista, gruppo) {
   });
 }
 /* libreria sul telefono e su Audiobookshelf separate (schede), quando ci sono tutte e due */
-function dueLibrerie() { return !!absSrv() && (S.cartLibri.length > 0 || libriVisibili().some(function (l) { return l.src !== 'abs'; })); }
-function fonteL() { return S.imp.libFonte === 'abs' ? 'abs' : 'tel'; }
+/* librerie: sul telefono, Audiobookshelf, Telegram (schede separate quando ce n'è più di una) */
+function haFontiLibri() { return !!(S.cartLibri.length || absSrv() || window.tgCanaliLibri && tgCanaliLibri().length || libriVisibili().length); }
+function fontiLibri() {
+  var f = [], tutti = libriVisibili();
+  if (S.cartLibri.length || tutti.some(function (l) { return l.src === 'tel'; })) f.push('tel');
+  if (absSrv()) f.push('abs');
+  if (window.tgCanaliLibri && tgCanaliLibri().length || tutti.some(function (l) { return l.src === 'tg'; })) f.push('tg');
+  return f;
+}
+function dueLibrerie() { return fontiLibri().length > 1; }
+function fonteL() { var f = fontiLibri(); return f.indexOf(S.imp.libFonte) >= 0 ? S.imp.libFonte : f[0] || 'tel'; }
+function fonteDi(l) { return l.src === 'abs' ? 'abs' : l.src === 'tg' ? 'tg' : 'tel'; }
 function piega(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function corpoLibri() {
   var h = '', tutti = libriVisibili(), q = VL.f === 'cerca' ? piega(VL.q.trim()) : '';
   // libreria del telefono e libreria di Audiobookshelf: schede separate (URS §0)
   if (dueLibrerie()) {
     var fo = fonteL();
-    h += '<div class="lib-fonti">' + seg('libFonte', [['tel', I('libro', 18) + T('Sul telefono')], ['abs', I('nuvola', 18) + 'Audiobookshelf']], fo) + '</div>';
-    tutti = tutti.filter(function (l) { return fo === 'abs' ? l.src === 'abs' : l.src !== 'abs'; });
+    var nomi = { tel: I('libro', 18) + T('Sul telefono'), abs: I('nuvola', 18) + 'Audiobookshelf', tg: I('chat', 18) + 'Telegram' };
+    h += '<div class="lib-fonti">' + seg('libFonte', fontiLibri().map(function (k) { return [k, nomi[k]]; }), fo) + '</div>';
+    tutti = tutti.filter(function (l) { return fonteDi(l) === fo; });
   }
   var cat = FILTRI_L.filter(function (x) { return Object.keys(conteggiL(tutti, x[0])).length > 0; });
   if (VL.fil && !cat.some(function (x) { return x[0] === VL.fil.k; })) VL.fil = null;
@@ -573,9 +585,9 @@ function libriDellaCartella(l) { return libriVisibili().filter(function (x) { re
 function unitiIn(l) { var c = cartellaDiLibro(l) || {}; return Object.keys(c.unisci || {}).filter(function (k) { return c.unisci[k] === l.chiave; }); }
 /* iconcina della provenienza sulla copertina: nuvola = Audiobookshelf, spunta = scaricato */
 function segnoFonte(l) {
-  if (l.src !== 'abs') return '';
+  if (l.src !== 'abs' && l.src !== 'tg') return '';
   var sc = l.file.length && l.file.every(function (f) { return f.loc; });
-  return '<span class="lib-fonte">' + I(sc ? 'scaricata' : 'nuvola', 14) + '</span>';
+  return '<span class="lib-fonte">' + I(sc ? 'scaricata' : l.src === 'tg' ? 'chat' : 'nuvola', 14) + '</span>';
 }
 function vistaLibri(l) { return S.imp.libVista === 'elenco' ? l.map(rigaLibro).join('') : '<div class="lib-griglia">' + l.map(cartaLibro).join('') + '</div>'; }
 function serieTesto(l) { return l.serie ? l.serie + (l.parte ? ' ' + l.parte : '') : ''; }
@@ -761,7 +773,7 @@ var AZL = {
   libPlay: function (el) { var id = el.dataset.id; if (S.libroOra === id) ppLibro(); else ascoltaLibro(id); },
   libMenu: function (el) {
     var l = S.libri[el.dataset.id]; if (!l) return;
-    apriFoglio('<h2>' + esc(l.titolo) + '</h2><div class="sotto">' + esc([l.autore, l.src === 'abs' ? 'Audiobookshelf' : l.file.length + ' ' + T('file'), durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</div>' +
+    apriFoglio('<h2>' + esc(l.titolo) + '</h2><div class="sotto">' + esc([l.autore, l.src === 'abs' ? 'Audiobookshelf' : l.src === 'tg' ? 'Telegram · ' + l.file.length + ' ' + T('file') : l.file.length + ' ' + T('file'), durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="azioni">' +
       '<button data-a="libPlay" data-id="' + l.id + '" data-chiudi="1">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 24) + (suonaLibro(l.id) ? T('Pausa') : T('Ascolta')) + '</button>' +
       GRUPPI_L.map(function (g) { return g[0] === l.gruppo ? '' : '<button data-a="libGruppo" data-id="' + l.id + '" data-v="' + g[0] + '">' + I(g[0] === 'finito' ? 'spunta' : g[0] === 'nuovo' ? 'aggiorna' : 'play', 24) + T(g[1]) + '</button>'; }).join('') +
@@ -773,6 +785,7 @@ var AZL = {
       '<button data-a="libNascondi" data-id="' + l.id + '">' + I('archivia', 24) + T('Nascondi') + '</button>' +
       (l.src === 'abs' ? (l.file.some(function (f) { return f.loc; }) ? '<button data-a="absTogliDl" data-id="' + l.id + '">' + I('cestino', 24) + T('Togli il download') + '</button>' : '') +
         (!l.file.length || l.file.some(function (f) { return !f.loc; }) ? '<button data-a="absScarica" data-id="' + l.id + '">' + I('scarica', 24) + T('Scarica') + '</button>' : '') : '') +
+      (l.src === 'tg' && window.tgMenuLibro ? tgMenuLibro(l) : '') +
       (l.src === 'tel' && l.chiave != null && S.libri && libriDellaCartella(l).length > 1 ? '<button data-a="libUnisci" data-id="' + l.id + '">' + I('piu', 24, 2.2) + T('Unisci con…') + '</button>' : '') +
       (l.da ? '<button data-a="libRiunisci" data-id="' + l.id + '">' + I('libro', 24) + T('Riunisci') + '</button>' : unitiIn(l).length ? '<button data-a="libSepara" data-id="' + l.id + '">' + I('griglia', 24) + T('Separa') + '</button>' :
         l.file.length > 1 && l.src === 'tel' ? '<button data-a="libDividi" data-id="' + l.id + '">' + I('griglia', 24) + T('Dividi') + '</button>' : '') + '</div>');

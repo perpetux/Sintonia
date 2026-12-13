@@ -563,9 +563,11 @@ public class PlaybackService extends MediaLibraryService {
                 .setUserAgent("Sintonia/0.1 (Android)")
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
-        DefaultDataSource.Factory base = new DefaultDataSource.Factory(this, http);
         final Context ctx = this;
-        ResolvingDataSource.Factory dati = new ResolvingDataSource.Factory(base, spec -> {
+        DefaultDataSource.Factory base = new DefaultDataSource.Factory(this, http);
+        // "tg://<chat>/<messaggio>": audio di Telegram letto mentre TDLib lo scarica (TgDati)
+        DataSource.Factory conTg = () -> new TgDati.Scelta(base.createDataSource(), new TgDati(ctx));
+        ResolvingDataSource.Factory dati = new ResolvingDataSource.Factory(conTg, spec -> {
             if (!perAbs(ctx, spec.uri)) return spec;
             String t = absToken(ctx);
             return t.isEmpty() ? spec : spec.withAdditionalHeaders(java.util.Collections.singletonMap("Authorization", "Bearer " + t));

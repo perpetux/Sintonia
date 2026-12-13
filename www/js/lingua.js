@@ -17,6 +17,8 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Aggiorna gli audiolibri|Refresh audiobooks|Actualizar audiolibros|Actualiser les livres audio|Hörbücher aktualisieren
+Ferma il download|Stop download|Detener la descarga|Arrêter le téléchargement|Download stoppen
 Accedi a Telegram|Sign in to Telegram|Iniciar sesión en Telegram|Se connecter à Telegram|Bei Telegram anmelden
 Numero di telefono|Phone number|Número de teléfono|Numéro de téléphone|Telefonnummer
 Invia il codice|Send the code|Enviar el código|Envoyer le code|Code senden

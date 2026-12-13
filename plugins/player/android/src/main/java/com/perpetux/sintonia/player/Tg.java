@@ -87,6 +87,45 @@ final class Tg {
         JsonClient.send(client, q.toString());
     }
 
+    // ---------- richieste dalla parte nativa (streaming, auto): attesa della risposta ----------
+    private static final class Attesa { final java.util.concurrent.CountDownLatch fatto = new java.util.concurrent.CountDownLatch(1); volatile JSONObject r; }
+    private final Map<String, Attesa> sinc = new ConcurrentHashMap<>();
+    private final Object segnale = new Object();
+
+    /** Richiesta TDLib con risposta attesa (non dal filo principale). Errore TDLib = IOException. */
+    JSONObject chiediSync(JSONObject q, long ms) throws java.io.IOException {
+        if (!disponibile()) throw new java.io.IOException("Telegram non disponibile");
+        avvia();
+        String extra = "j" + conta.incrementAndGet();
+        Attesa a = new Attesa();
+        try { q.put("@extra", extra); } catch (Exception e) { throw new java.io.IOException(e); }
+        sinc.put(extra, a);
+        JsonClient.send(client, q.toString());
+        try { if (!a.fatto.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS)) { sinc.remove(extra); throw new java.io.IOException("Telegram: nessuna risposta"); } }
+        catch (InterruptedException e) { sinc.remove(extra); Thread.currentThread().interrupt(); throw new java.io.InterruptedIOException(); }
+        if ("error".equals(a.r.optString("@type"))) throw new java.io.IOException("Telegram: " + a.r.optString("message"));
+        return a.r;
+    }
+
+    /** Aspetta che l'accesso sia pronto (sessione ripresa all'avvio del processo, per esempio in auto). */
+    void aspettaPronto(long ms) throws java.io.IOException {
+        avvia();
+        long fine = System.currentTimeMillis() + ms;
+        while (true) {
+            JSONObject s = stato;
+            String t = s != null ? s.optString("@type") : "";
+            if ("authorizationStateReady".equals(t)) return;
+            if (t.startsWith("authorizationStateWait") && !"authorizationStateWaitTdlibParameters".equals(t)) throw new java.io.IOException("Telegram: accesso non fatto");
+            if (System.currentTimeMillis() > fine) throw new java.io.IOException("Telegram: avvio lento");
+            synchronized (segnale) { try { segnale.wait(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new java.io.InterruptedIOException(); } }
+        }
+    }
+
+    /** Aspetta un aggiornamento di un file (o il tempo indicato). */
+    void aspettaFile(long ms) throws java.io.InterruptedIOException {
+        synchronized (segnale) { try { segnale.wait(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new java.io.InterruptedIOException(); } }
+    }
+
     private void leggi() {
         while (true) {
             String r;
@@ -100,6 +139,8 @@ final class Tg {
         String t = o.optString("@type");
         String extra = o.optString("@extra", "");
         if (!extra.isEmpty()) {
+            Attesa a = sinc.remove(extra);
+            if (a != null) { a.r = o; a.fatto.countDown(); return; }
             PluginCall c = attese.remove(extra);
             if (c != null) { o.remove("@extra"); o.remove("@client_id"); JSObject r = new JSObject(); r.put("r", o); c.resolve(r); }
             return;
@@ -111,6 +152,7 @@ final class Tg {
                 String s = a.optString("@type");
                 if ("authorizationStateWaitTdlibParameters".equals(s)) { parametri(); return; }
                 stato = a;
+                synchronized (segnale) { segnale.notifyAll(); }
                 if ("authorizationStateClosed".equals(s)) { synchronized (this) { client = 0; } }
                 emetti("tgStato", statoJs());
                 return;
@@ -121,6 +163,7 @@ final class Tg {
                 return;
             }
             case "updateFile": {
+                synchronized (segnale) { segnale.notifyAll(); }
                 JSObject d = new JSObject(); d.put("file", o.getJSONObject("file"));
                 emetti("tgFile", d);
                 return;

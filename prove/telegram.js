@@ -18,7 +18,23 @@ const { chromium } = require('playwright'); const path = require('path');
       103: { id: 103, title: 'Gruppo C', type: { '@type': 'chatTypeBasicGroup' } },
       104: { id: 104, title: 'Utente A', type: { '@type': 'chatTypePrivate' } }
     };
+    // storia del canale 101 (dal più vecchio): Shelfgram in due parti con foto, didascalia "Titolo/Autore" + m4b,
+    // due file sciolti (un libro ciascuno), un archivio (escluso); ids grandi come quelli veri di TDLib
+    const M = 1048576, file = (id, size) => ({ id, size, expected_size: size, local: { path: '', is_downloading_completed: false } });
+    const sg = (p) => '🎧 Libro A\n✍️ Autore A\n🎙️ Voce A\n📚 Saga A #2\n🔖 B0AAAAAAA1\n💿 Part ' + p + '/2';
+    const storia = { 101: [
+      { id: 1 * M, date: 1700000000, content: { '@type': 'messagePhoto', photo: { sizes: [{ photo: file(501, 900) }, { photo: file(502, 5000) }] }, caption: { text: '' } } },
+      { id: 2 * M, date: 1700000001, content: { '@type': 'messageAudio', audio: { duration: 3600, file_name: 'Libro A - 01.mp3', audio: file(601, 5e7) }, caption: { text: sg(1) } } },
+      { id: 3 * M, date: 1700000002, content: { '@type': 'messageAudio', audio: { duration: 3000, file_name: 'Libro A - 02.mp3', audio: file(602, 4e7) }, caption: { text: sg(2) } } },
+      { id: 4 * M, date: 1700000100, content: { '@type': 'messageText', text: { text: 'Libro B\nAutore B' } } },
+      { id: 5 * M, date: 1700000101, content: { '@type': 'messageDocument', document: { file_name: 'Libro B.m4b', document: file(603, 3e8) }, caption: { text: '' } } },
+      { id: 5 * M + 1, date: 1700000150, content: { '@type': 'messageSticker', sticker: {} } },
+      { id: 6 * M, date: 1700000200, content: { '@type': 'messageDocument', document: { file_name: 'Raccolta (Ciclo C, Vol. 3) - Autore C.mp3', document: file(604, 1e8) }, caption: { text: '' } } },
+      { id: 7 * M, date: 1700000201, content: { '@type': 'messageAudio', audio: { duration: 1800, file_name: 'Altro titolo - Autore C.mp3', audio: file(605, 2e7) }, caption: { text: '' } } },
+      { id: 8 * M, date: 1700000300, content: { '@type': 'messageDocument', document: { file_name: 'Archivio.zip', document: file(606, 1e9) }, caption: { text: '' } } }
+    ] };
     window.TgFinto = {
+      storia,
       st,
       stato: avvia => { if (avvia && !st.s) vai('authorizationStateWaitPhoneNumber'); return { disponibile: true, perche: '', stato: st.s }; },
       chiedi: q => {
@@ -38,7 +54,9 @@ const { chromium } = require('playwright'); const path = require('path');
           case 'loadChats': return err('Not Found');
           case 'getChats': return { '@type': 'chats', chat_ids: q.chat_list['@type'] === 'chatListMain' ? [104, 101, 103] : [102] };
           case 'getChat': return chat[q.chat_id];
-          case 'downloadFile': return { '@type': 'file', id: q.file_id, local: { is_downloading_completed: true, path: icona } };
+          case 'downloadFile':
+            if (!q.synchronous) { st.dl = (st.dl || []).concat(q.file_id); return { '@type': 'file', id: q.file_id, local: { is_downloading_completed: false, is_downloading_active: true, can_be_downloaded: true, path: '' } }; }
+            return { '@type': 'file', id: q.file_id, local: { is_downloading_completed: true, path: icona } };
           case 'searchChatMessages': {
             const au = (d, n, t) => ({ content: { '@type': 'messageAudio', audio: { duration: d, file_name: n, title: t } } });
             const doc = n => ({ content: { '@type': 'messageDocument', document: { file_name: n } } });
@@ -47,6 +65,14 @@ const { chromium } = require('playwright'); const path = require('path');
             if (q.chat_id === 102) return { total_count: 3, messages: f.includes('Audio') ? [au(210, 'brano1.mp3', 'Brano A'), au(185, 'brano2.mp3', 'Brano B'), au(240, 'brano3.mp3', 'Brano C')] : [] };
             return { total_count: 0, messages: [] };
           }
+          case 'getChatHistory': {
+            const tutti = (storia[q.chat_id] || []).slice().sort((a, b) => b.id - a.id);
+            const da = q.from_message_id ? tutti.filter(m => m.id <= q.from_message_id) : tutti;
+            return { '@type': 'messages', total_count: da.length, messages: da.slice(0, q.limit) };
+          }
+          case 'openChat': case 'closeChat': return ok;
+          case 'getMessage': return (storia[q.chat_id] || []).find(m => m.id === q.message_id) || err('Not Found');
+          case 'deleteFile': case 'cancelDownloadFile': return ok;
           case 'logOut': vai('authorizationStateLoggingOut'); setTimeout(() => vai('authorizationStateClosed'), 60); return ok;
         }
         return err('non previsto ' + q['@type']);
@@ -96,6 +122,32 @@ const { chromium } = require('playwright'); const path = require('path');
   v('i canali scelti restano per il prossimo accesso', await pg.evaluate(() => !!S.tg.canali['101']));
   await pg.evaluate(() => { CANALE = 'play'; render(); }); await att(300);
   v('versione Play Store: niente Telegram', await pg.evaluate(() => !document.querySelector('[data-a="tgAccedi"]')));
+  // ---- audiolibri dal canale 101 (di nuovo dentro, scelto per gli audiolibri)
+  await pg.evaluate(() => { TgFinto.st.s = null; S.tg.attivo = true; });
+  await pg.evaluate(() => { CANALE = 'github'; TgN.stato(true).then(tgAggiorna); }); await att(300);
+  await pg.evaluate(() => TgFinto.chiedi({ '@type': 'checkAuthenticationPassword', password: 'pw' })); await att(300);
+  await pg.evaluate(() => { S.tg.canali['101'].dest = 'libri'; S.tg.letto = 0; return tgAggiornaLibri(); }); await att(800);
+  const libri = await pg.evaluate(() => Object.values(S.libri).filter(l => l.src === 'tg').map(l => ({ t: l.titolo, a: l.autore, n: l.narr, s: l.serie, p: l.parte, f: l.file.map(f => f.nome), cop: !!l.cop, asin: l.tg.asin })).sort((a, b) => a.t < b.t ? -1 : 1));
+  v('4 libri dal canale (archivio escluso)', libri.length === 4, libri);
+  const A = libri.find(x => x.t === 'Libro A') || {};
+  v('formato Shelfgram: parti insieme e in ordine, autore, voce, serie, ASIN, copertina', A.a === 'Autore A' && A.n === 'Voce A' && A.s === 'Saga A' && A.p === '2' && A.asin === 'B0AAAAAAA1' && A.f.join() === 'Libro A - 01.mp3,Libro A - 02.mp3' && A.cop, A);
+  const B = libri.find(x => x.t === 'Libro B') || {};
+  v('didascalia "Titolo/Autore" + m4b', B.a === 'Autore B' && B.f.length === 1, B);
+  const C = libri.find(x => /^Raccolta/.test(x.t)) || {};
+  v('file sciolti: titolo, autore e serie dal nome', C.a === 'Autore C' && C.s === 'Ciclo C' && C.p === '3' && !!libri.find(x => x.t === 'Altro titolo' && x.a === 'Autore C'), libri);
+  v('indirizzi tg://chat/messaggio', await pg.evaluate(() => Object.values(S.libri).filter(l => l.src === 'tg').every(l => l.file.every(f => /^tg:\/\/101\/\d+$/.test(f.uri)))));
+  await pg.evaluate(() => { S.imp.sezione = 'libri'; vaiScheda('libreria'); }); await att(400); await foto('6-libreria');
+  v('libreria: scheda Telegram con i libri', await pg.evaluate(() => !!document.querySelector('[data-a="libFonte"][data-v="tg"]') || document.querySelectorAll('#vista .lib-c').length >= 4));
+  // download di Libro A: TDLib scarica, l'aggiornamento del file dà il percorso
+  const idA = await pg.evaluate(() => Object.values(S.libri).find(l => l.titolo === 'Libro A').id);
+  await pg.evaluate(id => AZ.libMenu({ dataset: { id } }), idA); await att(400);
+  v('menu del libro: Scarica', await pg.evaluate(() => !!document.querySelector('#foglio [data-a="tgScarica"]')));
+  await clic('#foglio [data-a="tgScarica"]'); await att(400);
+  v('download chiesto per le due parti', await pg.evaluate(() => JSON.stringify(TgFinto.st.dl) === '[601,602]'), await pg.evaluate(() => TgFinto.st.dl));
+  await pg.evaluate(() => [601, 602].forEach((id, k) => TgFinto.emetti('tgFile', { file: { id, local: { is_downloading_completed: true, path: '/dati/tg/' + id + '.mp3', downloaded_size: 10 } } }))); await att(300);
+  v('scaricato: il lettore usa i file sul telefono', await pg.evaluate(id => { const l = S.libri[id]; return l.file.every(f => f.loc) && elencoLibro(l)[0].url === '/dati/tg/601.mp3'; }, idA));
+  await pg.evaluate(() => { S.tg.canali['101'].dest = 'musica'; return tgAggiornaLibri(); }); await att(500);
+  v('canale passato alla musica: i suoi libri spariscono', await pg.evaluate(() => !Object.values(S.libri).some(l => l.src === 'tg')));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);
