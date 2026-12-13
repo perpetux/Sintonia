@@ -60,6 +60,10 @@ tracking. The code is open source under the MIT license.
 - Fixes tags and finds missing covers with MusicBrainz, Deezer and iTunes, in the app or written to the files
 - ReplayGain volume normalization, play when headphones connect, rewind before skipping back
 
+**Telegram** (GitHub build only, in progress)
+- Sintonia uses the [Telegram API](https://core.telegram.org/api) and is not an official Telegram app
+- Sign in with your own Telegram account and pick the channels where your audiobooks and music are
+
 **And more**
 - Light and dark theme; English, Italian, Spanish, French and German
 - Full backup to a file; optional sync between phones through your own Google Drive (hidden app folder)
@@ -87,7 +91,7 @@ Nothing is ever unlocked by paying. Supporters who wish can appear on the
 
 Sintonia has no account, no analytics and no server of its own. Your library, progress and settings stay on the
 phone. The app only talks to the services you use: podcast feeds and the Apple Podcasts directory, radio-browser
-for radio, MusicBrainz, Deezer and iTunes when you fix music tags, and Google Drive only if you turn on sync.
+for radio, MusicBrainz, Deezer and iTunes when you fix music tags, Google Drive only if you turn on sync, and Telegram only if you sign in (the session stays encrypted on the phone).
 Read the full [privacy policy](https://perpetux.github.io/Sintonia/privacy.html).
 
 ## How it is built
@@ -95,7 +99,8 @@ Read the full [privacy policy](https://perpetux.github.io/Sintonia/privacy.html)
 - Interface in plain JavaScript (`www/`), packaged with [Capacitor](https://capacitorjs.com)
 - Native plugin in Java (`plugins/player`) with [Media3](https://developer.android.com/media/media3): playback,
   media session, downloads with WorkManager, music library from MediaStore
-- APKs are built by GitHub Actions (`.github/workflows/android.yml`)
+- APKs are built by GitHub Actions (`.github/workflows/android.yml`); [TDLib](https://github.com/tdlib/td) for the
+  Telegram part is built by `.github/workflows/tdlib.yml` (version in `tdlib.txt`)
 
 Try the interface in a browser (fake feeds and audio in `prove/dati`):
 
