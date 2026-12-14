@@ -440,7 +440,7 @@ function tgUnisciLibri(chatId, libri) {
     visti[id] = 1;
     l.tg = { chat: String(chatId), asin: x.asin || '', foto: x.foto ? { id: x.foto.id } : null };
     if (!l.titoloMan) l.titolo = x.titolo;
-    if (!l.autoreMan) l.autore = x.autore;
+    if (!l.autoreMan) l.autore = window.pulisciAutore ? pulisciAutore(x.autore) : x.autore;
     if (!l.serieMan) { l.serie = x.serie; l.parte = x.parte; }
     l.narr = x.narr || l.narr || '';
     var vecchi = {}; l.file.forEach(function (f) { vecchi[f.uri] = f; });

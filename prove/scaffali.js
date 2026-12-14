@@ -11,6 +11,14 @@ const { chromium } = require('playwright'); const path = require('path');
   const att = (ms = 300) => pg.waitForTimeout(ms);
   const clic = sel => pg.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('manca ' + s); e.click(); }, sel);
   const testi = sel => pg.evaluate(s => [...document.querySelectorAll(s)].map(x => x.textContent.trim()), sel);
+  // catalogo di Audible finto: sinossi per "Un inverno a Lisbona", niente per gli altri (poi Google Books, anche finto)
+  const chieste = [];
+  await pg.route(/api\.audible\.|googleapis\.com/, r => {
+    const u = r.request().url(); chieste.push(u);
+    const j = o => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+    if (/audible/.test(u)) return j({ products: /inverno/i.test(decodeURIComponent(u)) ? [{ asin: 'B0TEST0001', title: 'Un inverno a Lisbona', authors: [{ name: 'Autore C' }], narrators: [{ name: 'Voce N' }], release_date: '2021-03-01', language: 'italian', publisher_summary: '<p><b>Un inverno</b> sul fiume.<br/>Seconda riga.</p>' }] : [] });
+    return j({ items: /mappe/i.test(decodeURIComponent(u)) ? [{ volumeInfo: { title: 'Le mappe di vetro', description: 'Sinossi da Google.' } }] : [] });
+  });
   await pg.goto('http://127.0.0.1:8765/www/index.html'); await att(800);
   await pg.evaluate(() => {
     const L = (id, t, a, serie, parte, g, extra) => Object.assign({ id, src: 'tel', titolo: t, autore: a, serie, parte, file: [{ uri: 'x' + id, nome: t + '.mp3', dur: 3600, cap: [{ t: 0, n: 'Inizio' }, { t: 1800, n: 'Secondo' }] }], pos: { i: 0, t: g === 'corrente' ? 1900 : 0 }, gruppo: g || 'nuovo', aggiunto: 0, ultimo: 0, segni: [] }, extra);
@@ -63,6 +71,9 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => apri({ tipo: 'libroL', id: 'b4' })); await att(400); await foto('5-libro');
   v('carta → pagina del libro (non il lettore)', await pg.evaluate(() => !!document.querySelector('.pag-libro') && !lettoreAperto()));
   v('pagina del libro: titolo, autore, Continua col capitolo, capitoli con quello in ascolto', await pg.evaluate(() => /Un inverno a Lisbona/.test($('.pl-testa h2').textContent) && /Continua · Secondo/.test($('.pl-tasti .btn').textContent) && document.querySelector('.pl-cap.ora') && /Secondo/.test($('.pl-cap.ora').textContent)), await pg.evaluate(() => $('.pl-tasti .btn').textContent));
+  await att(500);
+  v('sinossi da Audible (testo senza html) con voce, anno e fonte', await pg.evaluate(() => { const l = S.libri.b4; return /Un inverno sul fiume\.\nSeconda riga\./.test(l.descr) && l.narr === 'Voce N' && l.anno === '2021' && /Audible/.test(($('.pl-fonte') || {}).textContent || ''); }), await pg.evaluate(() => [S.libri.b4.descr, S.libri.b4.narr]));
+  v('il tasto ⋯ sta a destra', await pg.evaluate(() => { const a = $('.pl-su .indietro').getBoundingClientRect(), m = $('.pl-su .tb').getBoundingClientRect(); return m.left - a.right > 150; }));
   await clic('.pl-cap[data-t="0"]'); await att(500);
   v('tocco su un capitolo: ascolto da lì', await pg.evaluate(() => S.libroOra === 'b4' && S.libri.b4.pos.t === 0));
   await clic('.lnk[data-a="autoreApri"]'); await att(400);
@@ -73,6 +84,10 @@ const { chromium } = require('playwright'); const path = require('path');
   v('due fonti: menu nella testata', await pg.evaluate(() => !!document.querySelector('.fonte-l') && !document.querySelector('.lib-fonti')));
   await clic('.fonte-l'); await att(400); await clic('#foglio [data-a="libFonteV"][data-v="tg"]'); await att(500);
   v('fonte Telegram: solo i suoi libri', await pg.evaluate(() => /Telegram/.test($('.fonte-l').textContent) && [...document.querySelectorAll('#vista .lib-c b')].map(x => x.textContent).join() === 'Libro T'), await testi('#vista .lib-c b'));
+  await pg.evaluate(() => { S.libri.b2.autore = 'Autore A, Utente B - traduttore'; }); await att(100);
+  await pg.evaluate(() => apri({ tipo: 'libroL', id: 'b2' })); await att(700);
+  v('autore senza il traduttore', await pg.evaluate(() => $('.pl-testa .lnk').textContent === 'Autore A'));
+  v('Audible senza risultato: sinossi da Google Books', await pg.evaluate(() => S.libri.b2.descr === 'Sinossi da Google.' && S.libri.b2.descrDa === 'Google Books'));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

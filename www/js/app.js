@@ -1833,6 +1833,7 @@ document.addEventListener('pointerdown', function (ev) {
   var ctx = cont && TRASC[cont.dataset.trascina];
   if (ctx && ctx.attiva() && (!ctx.maniglia || ev.target.closest(ctx.maniglia))) {
     tocco = { el: el, k: el.dataset.k, ctx: ctx, cont: cont, x: ev.clientX, y: ev.clientY, via: false };
+    attivaMuoviTocco();
     // col dito il browser lega il movimento all'elemento toccato, che sparisce quando la griglia si ridisegna:
     // lo lego alla pagina, che resta
     try { document.documentElement.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -1876,18 +1877,21 @@ document.addEventListener('pointerdown', function (ev) {
       if (!document.body.contains(el)) return;
       el.classList.add('sollevato');
       tocco = { el: el, k: k, ctx: TRASC[dove], cont: cont, x: x0, y: y0, via: false, armato: true, dove: dove };
+      attivaMuoviTocco();
       bloccaScorrimento();
       try { document.documentElement.setPointerCapture(pid0); } catch (e) {}
     }, 420);
     document.addEventListener('pointermove', annulla); document.addEventListener('pointerup', annulla); document.addEventListener('pointercancel', annulla);
   }
 });
-// dopo la pressione lunga il dito sposta l'elemento: la pagina non deve scorrere
-document.addEventListener('touchmove', function (e) {
-  if (!tocco || !(tocco.armato || tocco.via)) return;
+// dopo la pressione lunga il dito sposta l'elemento: la pagina non deve scorrere. Il gestore "bloccante" si aggiunge solo
+// in quel momento: se restasse sempre attivo, il browser lo aspetterebbe a ogni movimento e lo scorrimento perderebbe fluidità
+function muoviTocco(e) {
+  if (!tocco || !(tocco.armato || tocco.via)) { document.removeEventListener('touchmove', muoviTocco, { passive: false }); return; }
   e.preventDefault();
   var t = e.touches[0]; if (t) muoviA(t.clientX, t.clientY);
-}, { passive: false });
+}
+function attivaMuoviTocco() { document.addEventListener('touchmove', muoviTocco, { passive: false }); }
 document.addEventListener('touchend', function () { if (tocco && (tocco.armato || tocco.via)) fineTocco(); });
 /* pizzico a due dita sulla griglia o nella cartella: selezione multipla (come il launcher Xiaomi) */
 var pizzico = null;
@@ -1899,17 +1903,18 @@ document.addEventListener('touchstart', function (e) {
   if (tocco && tocco.via) return; // un'icona è già in mano: il secondo dito non conta
   clearTimeout(tLungo); tLungo = null; tocco = null; tap = null; sbloccaScorrimento();
   pizzico = { d0: distTocchi(e.touches), dove: e.target.closest('#cartella') ? 'cartella' : 'libreria' };
+  document.addEventListener('touchmove', muoviPizzico, { passive: false }); // solo durante il pizzico (vedi muoviTocco)
 }, { passive: true });
-document.addEventListener('touchmove', function (e) {
-  if (!pizzico || e.touches.length !== 2) return;
+function muoviPizzico(e) {
+  if (!pizzico || e.touches.length !== 2) { if (!pizzico) document.removeEventListener('touchmove', muoviPizzico, { passive: false }); return; }
   e.preventDefault();
   if (distTocchi(e.touches) < pizzico.d0 * 0.72) {
     var dove = pizzico.dove; pizzico = null;
     if (dove === 'libreria' && (V.pila.length || V.scheda !== 'libreria' || inMusica())) return;
     if (!V.sel || !V.sel.multi) { if (V.sel) fineSel(); entraSel(dove, true); aggiornaSel(); if (navigator.vibrate) navigator.vibrate(12); }
   }
-}, { passive: false });
-document.addEventListener('touchend', function (e) { if (e.touches.length < 2) pizzico = null; });
+}
+document.addEventListener('touchend', function (e) { if (e.touches.length < 2) { pizzico = null; document.removeEventListener('touchmove', muoviPizzico, { passive: false }); } });
 document.addEventListener('touchcancel', function () { if (tocco && (tocco.armato || tocco.via)) fineTocco(); });
 /* ---------- trascinamento fluido (come nei launcher) ----------
    L'icona sollevata segue il dito; al suo posto resta uno spazio tratteggiato; quando il dito arriva al centro di
@@ -2048,6 +2053,7 @@ function muoviA(x, y) {
   return true;
 }
 function fineTocco() {
+  document.removeEventListener('touchmove', muoviTocco, { passive: false });
   if (!tocco) return;
   var t = tocco;
   tocco = null; ultimoPunto = null; sbloccaScorrimento();

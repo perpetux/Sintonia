@@ -17,6 +17,9 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Sinossi da|Synopsis from|Sinopsis de|Synopsis de|Inhalt von
+Cerca la sinossi|Search the synopsis|Buscar la sinopsis|Chercher le résumé|Inhalt suchen
+Sinossi non trovata|Synopsis not found|Sinopsis no encontrada|Résumé introuvable|Inhalt nicht gefunden
 finito|finished|terminado|terminé|beendet
 Home|Home|Inicio|Accueil|Start
 Autori|Authors|Autores|Auteurs|Autoren

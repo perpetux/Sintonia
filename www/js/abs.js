@@ -135,7 +135,7 @@ function absLibroDa(it, lib) {
   if (!l) l = S.libri[id] = { id: id, src: 'abs', abs: { item: it.id, lib: lib }, titolo: '', autore: '', file: [], pos: { i: 0, t: 0 }, gruppo: 'nuovo', aggiunto: Date.now(), ultimo: 0, segni: [] };
   l.abs = { item: it.id, lib: lib };
   if (!l.titoloMan) l.titolo = md.title || l.titolo || '';
-  if (!l.autoreMan) l.autore = md.authorName || l.autore || '';
+  if (!l.autoreMan) l.autore = window.pulisciAutore ? pulisciAutore(md.authorName || l.autore || '') : md.authorName || l.autore || '';
   var sr = String(md.seriesName || ''), mm = /^(.*?)\s*#\s*([\d.]+)\s*$/.exec(sr.split(',')[0]);
   if (!l.serieMan) { l.serie = mm ? mm[1] : sr.split(',')[0].trim(); l.parte = mm ? mm[2] : ''; }
   // tutte le serie del libro (per i filtri): "Saga #3, Altra saga #1"
