@@ -35,6 +35,7 @@ const { chromium } = require('playwright'); const path = require('path');
     ] };
     window.TgFinto = {
       storia,
+      capitoli: (uri, nome) => /01\.mp3$/.test(nome) ? [{ t: 0, n: 'Inizio' }, { t: 1200, n: 'Capitolo 2' }, { t: 2400, n: 'Capitolo 3' }] : [],
       st,
       stato: avvia => { if (avvia && !st.s) vai('authorizationStateWaitPhoneNumber'); return { disponibile: true, perche: '', stato: st.s }; },
       chiedi: q => {
@@ -138,6 +139,17 @@ const { chromium } = require('playwright'); const path = require('path');
   v('indirizzi tg://chat/messaggio', await pg.evaluate(() => Object.values(S.libri).filter(l => l.src === 'tg').every(l => l.file.every(f => /^tg:\/\/101\/\d+$/.test(f.uri)))));
   await pg.evaluate(() => { S.imp.sezione = 'libri'; vaiScheda('libreria'); }); await att(400); await foto('6-libreria');
   v('libreria: scheda Telegram con i libri', await pg.evaluate(() => !!document.querySelector('[data-a="libFonte"][data-v="tg"]') || document.querySelectorAll('#vista .lib-c').length >= 4));
+  // ascolto in streaming: prima i capitoli scritti nel file da cui si parte
+  const idA0 = await pg.evaluate(() => Object.values(S.libri).find(l => l.titolo === 'Libro A').id);
+  await pg.evaluate(id => ascoltaLibro(id, false), idA0); await att(500);
+  v('capitoli del file letti prima dell\'ascolto', await pg.evaluate(id => { const f = S.libri[id].file[0]; return f.capL && f.cap && f.cap.length === 3 && f.cap[1].n === 'Capitolo 2'; }, idA0), await pg.evaluate(id => S.libri[id].file[0], idA0));
+  v('il lettore riceve gli indirizzi tg://', await pg.evaluate(() => /^tg:\/\//.test(window._libroCaricato.elenco[0].url)));
+  // "finito" in mezzo al libro (streaming interrotto): non è finito, riprende dal punto
+  await pg.evaluate(id => { const l = S.libri[id]; l.file[0].dur = 3600; l.pos = { i: 0, t: 1500 }; l.gruppo = 'corrente'; S.libroOra = id; libroFinito(); }, idA0); await att(400);
+  v('fine spuria in mezzo: non segnato finito, riparte da 1500 s', await pg.evaluate(id => S.libri[id].gruppo !== 'finito' && window._libroCaricato.pos === 1500, idA0), await pg.evaluate(id => [S.libri[id].gruppo, window._libroCaricato.pos], idA0));
+  await pg.evaluate(id => { const l = S.libri[id]; l.file[1].dur = 3000; l.pos = { i: 1, t: 2990 }; VL.riprese = 0; libroFinito(); }, idA0); await att(300);
+  v('fine vera (ultimo file, alla fine): segnato finito', await pg.evaluate(id => S.libri[id].gruppo === 'finito', idA0));
+  await pg.evaluate(id => { const l = S.libri[id]; l.gruppo = 'nuovo'; l.pos = { i: 0, t: 0 }; Lettore.ferma && Lettore.ferma(); S.libroOra = null; }, idA0);
   // download di Libro A: TDLib scarica, l'aggiornamento del file dà il percorso
   const idA = await pg.evaluate(() => Object.values(S.libri).find(l => l.titolo === 'Libro A').id);
   await pg.evaluate(id => AZ.libMenu({ dataset: { id } }), idA); await att(400);

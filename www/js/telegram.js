@@ -18,7 +18,8 @@ var TgN = (function () {
     return {
       on: function (f) { asc.push(f); },
       stato: function (avvia) { return Plug.tgStato({ avvia: !!avvia }); },
-      chiedi: function (q) { return Plug.tgChiedi({ q: q }).then(function (r) { return errore(r && r.r); }); }
+      chiedi: function (q) { return Plug.tgChiedi({ q: q }).then(function (r) { return errore(r && r.r); }); },
+      capitoli: function (uri, nome) { return Plug.tgCapitoli({ uri: uri, nome: nome }).then(function (r) { return r && r.cap || []; }); }
     };
   }
   if (window.TgFinto) {
@@ -26,13 +27,15 @@ var TgN = (function () {
     return {
       on: function (f) { asc.push(f); },
       stato: function (avvia) { return Promise.resolve(TgFinto.stato(avvia)); },
-      chiedi: function (q) { return Promise.resolve(TgFinto.chiedi(JSON.parse(JSON.stringify(q)))).then(errore); }
+      chiedi: function (q) { return Promise.resolve(TgFinto.chiedi(JSON.parse(JSON.stringify(q)))).then(errore); },
+      capitoli: function (uri, nome) { return Promise.resolve(TgFinto.capitoli ? TgFinto.capitoli(uri, nome) : []); }
     };
   }
   return {
     on: function () {},
     stato: function () { return Promise.resolve({ disponibile: false, perche: 'browser' }); },
-    chiedi: function () { return Promise.reject({ code: 0, message: 'browser' }); }
+    chiedi: function () { return Promise.reject({ code: 0, message: 'browser' }); },
+    capitoli: function () { return Promise.resolve([]); }
   };
 })();
 
@@ -549,3 +552,26 @@ Object.assign(AZ, {
   },
   tgAggiornaLibri: function () { S.tg.letto = 0; tgAggiornaLibri(); render(); }
 });
+
+/* ---------- prima dell'ascolto: capitoli scritti nei file (m4b, mp3 con CHAP), letti a pezzi senza scaricare tutto ----------
+   Prima quelli del file da cui si parte (TDLib scarica un file per volta: dopo, lo streaming lo userebbe), poi gli altri. */
+VTL.pronti = {};
+function tgCapitoliFile(l, i) {
+  var f = l.file[i]; if (!f || f.capL) return Promise.resolve();
+  var tempo = new Promise(function (ok) { setTimeout(ok, 25000); });
+  return Promise.race([TgN.capitoli(f.uri, f.nome).then(function (cap) {
+    f.capL = true;
+    if (cap && cap.length > 1) f.cap = cap.map(function (c) { return { t: c.t, n: String(c.n || '').trim() }; });
+  }, function () {}), tempo]);
+}
+function tgPrepara(l) {
+  var i = Math.min(l.pos.i || 0, l.file.length - 1);
+  return tgCapitoliFile(l, i).then(function () {
+    salvaStato();
+    // gli altri file in coda, uno alla volta, saltando quello in ascolto
+    setTimeout(function () {
+      l.file.reduce(function (p, f, k) { return p.then(function () { return k === l.pos.i ? null : tgCapitoliFile(l, k); }); }, Promise.resolve())
+        .then(function () { salvaStato(); if (S.libroOra === l.id && lettoreAperto && lettoreAperto()) renderLettore(); });
+    }, 8000);
+  });
+}

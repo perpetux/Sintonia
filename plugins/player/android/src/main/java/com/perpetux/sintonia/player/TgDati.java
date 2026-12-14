@@ -29,7 +29,7 @@ final class TgDati extends BaseDataSource {
     private final Context ctx;
     private Uri uri;
     private int fid;
-    private long pos, resta;
+    private long pos, resta, dim;
     private String percorso = "";
     private RandomAccessFile raf;
 
@@ -46,7 +46,7 @@ final class TgDati extends BaseDataSource {
         t.aspettaPronto(20_000);
         JSONObject f = fileDelMessaggio(t, uri);
         fid = f.optInt("id");
-        long dim = f.optLong("size", 0); if (dim <= 0) dim = f.optLong("expected_size", 0);
+        dim = f.optLong("size", 0); if (dim <= 0) dim = f.optLong("expected_size", 0);
         pos = spec.position;
         resta = spec.length != C.LENGTH_UNSET ? spec.length : dim > 0 ? dim - pos : C.LENGTH_UNSET;
         JSONObject loc = f.optJSONObject("local");
@@ -92,7 +92,12 @@ final class TgDati extends BaseDataSource {
                 int n = (int) Math.min(len, Math.min(pronti, resta == C.LENGTH_UNSET ? Long.MAX_VALUE : resta));
                 raf.seek(pos);
                 int r = raf.read(buf, off, n);
-                if (r <= 0) return C.RESULT_END_OF_INPUT;
+                if (r <= 0) {
+                    // il file sul telefono è più corto di quanto dice TDLib (spostato al termine del download, riscritto):
+                    // mai "fine" prima della dimensione vera, si riapre e si riprova
+                    if (dim > 0 && pos < dim) { if (System.currentTimeMillis() > fine) throw new IOException("Telegram: file incompleto"); try { raf.close(); } catch (Exception ignorata) { } raf = null; percorso = ""; t.aspettaFile(300); continue; }
+                    return C.RESULT_END_OF_INPUT;
+                }
                 pos += r; if (resta != C.LENGTH_UNSET) resta -= r;
                 bytesTransferred(r);
                 return r;
@@ -130,6 +135,49 @@ final class TgDati extends BaseDataSource {
     public void close() throws IOException {
         uri = null;
         if (raf != null) { try { raf.close(); } finally { raf = null; transferEnded(); } }
+    }
+
+    /** File di Telegram letto a pezzi (per i capitoli): TDLib scarica solo i tratti chiesti (intestazioni, indice). */
+    static final class Pezzi implements CapitoliFile.Fonte, java.io.Closeable {
+        private final Tg t; private final int fid; private final long dim; private String percorso; private RandomAccessFile raf;
+        Pezzi(Tg t, JSONObject f) {
+            this.t = t; fid = f.optInt("id");
+            long d = f.optLong("size", 0); dim = d > 0 ? d : f.optLong("expected_size", 0);
+            JSONObject loc = f.optJSONObject("local"); percorso = loc != null ? loc.optString("path", "") : "";
+        }
+        @Override public long size() { return dim; }
+        @Override public int read(java.nio.ByteBuffer b, long pos) throws Exception {
+            if (dim > 0 && pos >= dim) return -1;
+            int n = (int) Math.min(b.remaining(), dim > 0 ? dim - pos : b.remaining());
+            if (n <= 0) return -1;
+            JSONObject pr = t.chiediSync(new JSONObject().put("@type", "getFileDownloadedPrefixSize").put("file_id", fid).put("offset", pos), 10_000);
+            if (pr.optLong("size", 0) < n) {
+                JSONObject f = t.chiediSync(new JSONObject().put("@type", "downloadFile").put("file_id", fid).put("priority", 16)
+                        .put("offset", pos).put("limit", n).put("synchronous", true), 90_000);
+                JSONObject loc = f.optJSONObject("local"); String p = loc != null ? loc.optString("path", "") : "";
+                if (!p.isEmpty() && !p.equals(percorso)) { percorso = p; if (raf != null) { raf.close(); raf = null; } }
+            }
+            if (percorso.isEmpty()) {
+                JSONObject f = t.chiediSync(new JSONObject().put("@type", "getFile").put("file_id", fid), 10_000);
+                JSONObject loc = f.optJSONObject("local"); percorso = loc != null ? loc.optString("path", "") : "";
+                if (percorso.isEmpty()) return -1;
+            }
+            if (raf == null) raf = new RandomAccessFile(percorso, "r");
+            java.nio.ByteBuffer parte = b.duplicate(); parte.limit(parte.position() + n);
+            int r = raf.getChannel().read(parte, pos);
+            if (r > 0) b.position(b.position() + r);
+            return r;
+        }
+        @Override public void close() { if (raf != null) { try { raf.close(); } catch (Exception ignorata) { } raf = null; } }
+    }
+
+    /** Capitoli di un file di Telegram ("tg://chat/messaggio"); nome = nome del file, per il formato. */
+    static org.json.JSONArray capitoli(Context c, Uri u, String nome) {
+        try {
+            Tg t = Tg.di(c);
+            t.aspettaPronto(20_000);
+            try (Pezzi p = new Pezzi(t, fileDelMessaggio(t, u))) { return CapitoliFile.leggi(p, nome); }
+        } catch (Exception e) { return new org.json.JSONArray(); }
     }
 
     /** Sceglie la sorgente: "tg://" a TgDati, il resto a quella normale (http, file, content). */

@@ -209,6 +209,12 @@ function ascoltaLibro(id, play) {
       playing = false; inCarica = false; aggiornaPlay(); toast(T('Server non raggiungibile'));
     });
   }
+  // Telegram: prima i capitoli scritti nel file da cui si parte
+  if (l.src === 'tg' && window.tgPrepara && !VTL.pronti[id]) {
+    if (play !== false) { S.libroOra = id; inPartenza(); }
+    VTL.pronti[id] = true;
+    return tgPrepara(l).then(function () { return ascoltaLibro(id, play); }, function () { return ascoltaLibro(id, play); });
+  }
   if (!l.file.length) return Promise.resolve();
   var e = S.corrente && puntata(S.corrente);
   if (e && !altroOra()) salvaPuntata(e);
@@ -242,7 +248,7 @@ function libroStato(d) {
   playing = p; inCarica = c;
   if (d.pos != null && (p || d.pos > 0 || cambiato)) { l.pos = { i: i, t: d.pos }; l.posT = Date.now(); }
   if (d.dur && l.file[i] && Math.abs((l.file[i].dur || 0) - d.dur) > 1) l.file[i].dur = d.dur;
-  if (p) l.ultimo = Date.now();
+  if (p) { l.ultimo = Date.now(); if (VL.riprese && d.pos > 5) VL.riprese = 0; }
   if (Date.now() - (VL.salvato || 0) > 15000 || cambiato && !playing) { VL.salvato = Date.now(); salvaStato(); }
   // Audiobookshelf: avanzamento sul server ogni 30 s d'ascolto e a ogni pausa
   if (l.src === 'abs' && window.Abs && (p && Date.now() - VA.sync > 30000 || cambiato && !p && VA.sync)) { VA.sync = Date.now(); Abs.sincronizza(l); }
@@ -256,7 +262,22 @@ function posizioneLibro(x) { // posizione salvata dal servizio (anche ad app chi
   salvaStato();
 }
 function libroFinito() {
-  var l = libroOra(); playing = false; inCarica = false;
+  var l = libroOra();
+  // finito davvero solo sull'ultimo file e vicino alla sua fine: un "finito" in mezzo (streaming interrotto, file letto male)
+  // riprende dal punto in cui si era, al massimo tre volte di fila
+  if (l && l.file.length) {
+    var ult = l.file.length - 1, f = l.file[l.pos.i] || {};
+    var inMezzo = l.pos.i < ult || f.dur > 120 && (l.pos.t || 0) < f.dur - 60;
+    if (inMezzo && (VL.riprese || 0) < 3) {
+      VL.riprese = (VL.riprese || 0) + 1;
+      console.warn('fine spuria del libro', l.id, l.pos, f.dur);
+      if (l.src === 'abs' && window.VA) delete VA.pronti[l.id];
+      ascoltaLibro(l.id, true);
+      return;
+    }
+  }
+  VL.riprese = 0;
+  playing = false; inCarica = false;
   if (l) { l.gruppo = 'finito'; l.pos = { i: Math.max(0, l.file.length - 1), t: l.file.length ? l.file[l.file.length - 1].dur || 0 : 0 }; if (l.src === 'abs' && window.Abs) Abs.sincronizza(l, true); }
   if (V.timerEp) { V.timerEp = false; Lettore.timer(0, false); }
   salvaStato(); aggiornaPlay(); render();

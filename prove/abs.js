@@ -114,7 +114,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => chiudiFoglio()); await att(300);
   // ---- fine del libro: isFinished
   log.length = 0;
-  await pg.evaluate(id => Lettore._emetti('fine', { id: id + ':1' }), id1); await att(500);
+  await pg.evaluate(id => { S.libri[id].pos = { i: 1, t: 1495 }; Lettore._emetti('fine', { id: id + ':1' }); }, id1); await att(500);
   v('fine: avanzamento con isFinished', log.some(x => /^PATCH \/api\/me\/progress\/I1/.test(x) && /"isFinished":true/.test(x)), log);
   // ---- avanzamento cambiato altrove: si prende quello del server
   await pg.evaluate(() => AZ.chiudiLettore()); await att(300);

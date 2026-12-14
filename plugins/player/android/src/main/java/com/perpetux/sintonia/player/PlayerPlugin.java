@@ -979,6 +979,17 @@ public class PlayerPlugin extends Plugin {
         call.resolve(t.statoJs());
     }
 
+    /** Capitoli scritti dentro un file di Telegram: {uri: "tg://chat/messaggio", nome} -> {cap: [{t, n}]}. */
+    @PluginMethod
+    public void tgCapitoli(PluginCall call) {
+        String u = call.getString("uri", ""), nome = call.getString("nome", "");
+        poolCopertine.submit(() -> {
+            JSObject o = new JSObject();
+            o.put("cap", TgDati.capitoli(getContext(), Uri.parse(u), nome));
+            call.resolve(o);
+        });
+    }
+
     /** Richiesta TDLib qualsiasi: {q: {"@type": ...}} -> {r: risposta}. */
     @PluginMethod
     public void tgChiedi(PluginCall call) {
