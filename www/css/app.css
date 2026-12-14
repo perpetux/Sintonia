@@ -800,7 +800,8 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .gr-a { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; }
 /* pagina del libro */
 .pag-libro .pl-testa { position: relative; margin: 0 -16px; padding: calc(var(--top) + 8px) 16px 18px; overflow: hidden; text-align: center; }
-.pl-sfondo { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(36px) saturate(1.2); opacity: .5; }
+.pl-sfondo { position: absolute; inset: 0; opacity: .55; }
+.pl-sfondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, var(--carta)); }
 .pl-testa > *:not(.pl-sfondo) { position: relative; }
 .pl-su { display: flex; align-items: center; margin-bottom: 6px; }
 .pl-su .indietro, .pl-su .tb { background: color-mix(in srgb, var(--carta) 55%, transparent); border-radius: 12px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); }

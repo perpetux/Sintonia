@@ -30,7 +30,7 @@ window.addEventListener('popstate', function () {
     setTimeout(function () { ca.classList.remove('aperto', 'chiude'); }, 170);
     V.cartella = null; V.riordinaCart = false; if (V.sel && V.sel.dove === 'cartella') V.sel = null; render();
   }
-  else if (n === 'pagina') { V.pila.pop(); V.selEp = null; V.anim = 'indietro'; render(); }
+  else if (n === 'pagina') { V.pila.pop(); V.selEp = null; V.anim = 'indietro'; if (!rimettiTenuta()) render(); }
   var f = attesaPop.shift();
   if (f) setTimeout(f, 0);
 });
@@ -46,7 +46,31 @@ Sistema.onIndietro(function () {
   if (V.scheda !== 'libreria') { vaiScheda('libreria'); return; }
   Sistema.esci();
 });
-function apri(p) { V.anim = 'avanti'; V.selEp = null; V.cercaEp = null; V.pila.push(p); apriStrato('pagina'); render(); vista.scrollTop = 0; }
+/* la libreria degli audiolibri resta in memoria mentre si guarda un libro, una serie o un autore: tornando indietro si rimette
+   così com'era (posizione compresa) invece di ridisegnarla con centinaia di copertine. Se nel frattempo è cambiato qualcosa
+   di importante (firma diversa) si ridisegna come sempre. */
+var vistaTenuta = null;
+function firmaLibreria() {
+  if (!window.inLibri || !inLibri() || V.scheda !== 'libreria') return '';
+  var f = [S.imp.libSez, S.imp.libFonte, S.imp.libVista, S.imp.libRagg, JSON.stringify(S.imp.libOrd || ''), VL.f, VL.q, JSON.stringify(VL.fil || ''), LINGUA, document.documentElement.dataset.tema || ''];
+  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; f.push(id + (l.gruppo || '') + (l.pref ? 'p' : '') + (l.nascosto ? 'n' : '') + l.titolo + (l.autore || '') + (l.serie || '') + (l.parte || '') + (l.cop || '') + (l.copV || '')); });
+  return hash(f.join('|')) + ':' + Object.keys(S.libri).length;
+}
+function apri(p) {
+  if (!V.pila.length) {
+    vistaTenuta = null; var fr = firmaLibreria(), nodo = vista.firstElementChild; if (fr && nodo) vistaTenuta = { nodo: nodo, scroll: vista.scrollTop, chiave: chiaveVista, firma: fr }; }
+  V.anim = 'avanti'; V.selEp = null; V.cercaEp = null; V.pila.push(p); apriStrato('pagina'); render(); vista.scrollTop = 0;
+}
+function rimettiTenuta() {
+  if (V.pila.length) return false;           // si torna a un'altra pagina: la libreria resta da parte
+  var t = vistaTenuta; vistaTenuta = null;
+  if (!t || t.firma !== firmaLibreria()) return false;
+  t.nodo.classList.remove('anim-avanti', 'anim-indietro', 'anim-scheda');
+  vista.replaceChildren(t.nodo); chiaveVista = t.chiave; V.anim = null;
+  vista.scrollTop = t.scroll;
+  if (window.aggiornaCarteLibri) aggiornaCarteLibri();
+  return true;
+}
 var scorriSchede = {}; // posizione di ogni scheda di ogni sezione, ritrovata tornandoci
 function chiaveScorri(s) { return (S.imp.sezione || 'podcast') + ':' + s; }
 function vaiScheda(s) {

@@ -120,12 +120,30 @@ function pagElencoAutori(tutti) {
 }
 
 /* ---------- pagina del libro ---------- */
+/* sfondo della testata: sfumatura dei colori della copertina (alto e basso), calcolata una volta su un'immagine di 8×8 px.
+   Al posto della sfocatura, che costava parecchio da disegnare a ogni apertura e ritorno */
+function sfondoTinte(l) { var t = l.tinte || [colore(l.titolo), colore(l.titolo)]; return 'linear-gradient(180deg,' + t[0] + ' 0%,' + t[1] + ' 100%)'; }
+function tinteCopertina(l, src) {
+  var im = new Image();
+  if (/^https?:/.test(src) && src.indexOf(location.origin) !== 0) im.crossOrigin = 'anonymous';
+  im.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 8;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8);
+      var d = x.getImageData(0, 0, 8, 8).data, media = function (r0, r1) { var s = [0, 0, 0], n = 0; for (var y = r0; y < r1; y++) for (var k = 0; k < 8; k++) { var i = (y * 8 + k) * 4; s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } return 'rgb(' + s.map(function (v) { return Math.round(v / n); }).join(',') + ')'; };
+      l.tinte = [media(0, 3), media(5, 8)]; l.tinteDi = src; salvaStato();
+      var el = document.querySelector('.pag-libro .pl-sfondo'); if (el && V.pila.length && V.pila[V.pila.length - 1].id === l.id) el.style.background = sfondoTinte(l);
+    } catch (e) { l.tinteDi = src; } // copertina di un altro sito senza permesso: resta il colore del titolo
+  };
+  im.src = src;
+}
 function pagLibro(id) {
   var l = S.libri[id]; if (!l) return testa('', '', true);
   var caps = capitoliLibro(l), k = capIndice(l, caps), sfondo = copLibro(l);
   var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '';
   var avviato = l.gruppo === 'corrente' && posAssoluta(l) > 5;
-  var h = '<div class="pl-testa">' + (sfondo ? '<div class="pl-sfondo" style="background-image:url(\'' + esc(sfondo) + '\')"></div>' : '<div class="pl-sfondo" style="background:' + colore(l.titolo) + '"></div>') +
+  if (sfondo && (!l.tinte || l.tinteDi !== sfondo)) setTimeout(function () { tinteCopertina(l, sfondo); }, 0);
+  var h = '<div class="pl-testa"><div class="pl-sfondo" style="background:' + sfondoTinte(l) + '"></div>' +
     '<div class="pl-su"><button class="indietro" data-a="indietro">' + I('indietroFreccia', 24, 2.2) + '</button><span class="spazio"></span><button class="tb" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 22) + '</button></div>' +
     '<div class="pl-cop">' + copL(l) + '</div>' +
     '<h2>' + esc(l.titolo) + '</h2>' +

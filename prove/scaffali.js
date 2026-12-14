@@ -88,6 +88,17 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => apri({ tipo: 'libroL', id: 'b2' })); await att(700);
   v('autore senza il traduttore', await pg.evaluate(() => $('.pl-testa .lnk').textContent === 'Autore A'));
   v('Audible senza risultato: sinossi da Google Books', await pg.evaluate(() => S.libri.b2.descr === 'Sinossi da Google.' && S.libri.b2.descrDa === 'Google Books'));
+  // ritorno dalla pagina del libro: la libreria si rimette com'era (stesso elemento, stessa posizione), senza ridisegnarla
+  await pg.evaluate(() => { while (V.pila.length) { V.pila.pop(); } STRATI.length = 0; S.imp.libSez = 'libreria'; S.imp.libFonte = 'tel'; render(); });
+  await att(300);
+  await pg.evaluate(() => { vista.scrollTop = 120; window._nodoLib = vista.firstElementChild; });
+  await clic('#vista .lib-c[data-id="b5"]'); await att(400);
+  v('pagina del libro aperta', await pg.evaluate(() => !!document.querySelector('.pag-libro')));
+  await pg.evaluate(() => history.back()); await att(400);
+  v('indietro: libreria rimessa senza ridisegno, stessa posizione', await pg.evaluate(() => vista.firstElementChild === window._nodoLib && Math.abs(vista.scrollTop - 120) < 2), await pg.evaluate(() => [vista.firstElementChild === window._nodoLib, vista.scrollTop]));
+  await clic('#vista .lib-c[data-id="b5"]'); await att(400);
+  await pg.evaluate(() => { S.libri.b5.gruppo = 'finito'; history.back(); }); await att(400);
+  v('cambiato qualcosa nel frattempo: libreria ridisegnata', await pg.evaluate(() => vista.firstElementChild !== window._nodoLib && !!document.querySelector('#vista .lib-c')));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);
