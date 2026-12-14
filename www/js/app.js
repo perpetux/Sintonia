@@ -369,7 +369,7 @@ function celVoce(o, m) {
 /* ---------- cartella aperta ---------- */
 function renderCartella() {
   var cid = V.cartella, c = S.cartelle[cid], el = $('#cartella');
-  if (!c) return;
+  if (!c) { if (el.classList.contains('aperto')) setTimeout(function () { chiudiStrato('cartella'); }, 0); return; } // cartella sparita: si chiude
   var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveDi(pid); }, 0);
   var vecchio = $('#cartella .pann'), scorri = vecchio && el.dataset.cid === cid ? vecchio.scrollTop : 0;
   el.dataset.cid = cid;
@@ -1547,13 +1547,13 @@ var AZ = {
   },
   chiudiCart: function () { chiudiStrato('cartella'); },
   rinominaCart: function () {
-    var c = S.cartelle[V.cartella];
+    var c = S.cartelle[V.cartella]; if (!c) { chiudiStrato('cartella'); return; } // cartella sparita (svuotata o tolta altrove)
     chiediTesto(T('Nome della cartella'), c.nome, T('Salva')).then(function (n) { if (n) { c.nome = n; salvaStato(); render(); } });
   },
-  dimCartAperta: function (el) { voce('c', V.cartella).dim = el.dataset.v; salvaStato(); render(); },
+  dimCartAperta: function (el) { var v = voce('c', V.cartella); if (!v) { chiudiStrato('cartella'); return; } v.dim = el.dataset.v; salvaStato(); render(); },
   riordinaCart: function () { V.riordinaCart = !V.riordinaCart; salvaStato(); renderCartella(); },
   aggiungiACart: function () {
-    var cid = V.cartella;
+    var cid = V.cartella; if (!S.cartelle[cid]) { chiudiStrato('cartella'); return; }
     foglioSeleziona(T('Aggiungi a') + ' ' + S.cartelle[cid].nome, S.cartelle[cid].pids, function (pids) {
       S.cartelle[cid].pids.slice().forEach(function (pid) { if (pids.indexOf(pid) < 0) spostaIn(pid, null); });
       pids.forEach(function (pid) { if (S.cartelle[cid].pids.indexOf(pid) < 0) spostaIn(pid, cid); });
