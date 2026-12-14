@@ -88,7 +88,7 @@ function perTraccia(a, b) { return a.disco - b.disco || a.n - b.n || confr(a.tit
 function nomeArtista(b) { return b.artista || T('Artista sconosciuto'); }
 function indicizza(l) {
   l.sort(function (a, b) { return confr(a.titolo, b.titolo); });
-  M.brani = l; M.perId = {}; M.perChiave = {}; M.album = {}; M.artisti = {}; M.cartelle = {}; M.albK = {}; M.perK0 = {}; M.generi = {}; M.ver = (M.ver || 0) + 1; M.cacheOrd = {};
+  M.brani = l; try { localStorage.setItem('sintonia-mus-n', String(l.length)); } catch (e) {} M.perId = {}; M.perChiave = {}; M.album = {}; M.artisti = {}; M.cartelle = {}; M.albK = {}; M.perK0 = {}; M.generi = {}; M.ver = (M.ver || 0) + 1; M.cacheOrd = {};
   segnaSciolti(l);
   l.forEach(function (b) {
     M.perId[b.id] = b; M.perK0[b.k0] = b;

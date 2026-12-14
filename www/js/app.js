@@ -1287,8 +1287,9 @@ var AZ = {
     function presto(ic, nome, col) { return '<button class="spento" data-a="presto"><span class="q sottile" style="opacity:.45">' + I(ic, 26, 1.8) + '</span><span>' + nome + '<small>' + T('Presto') + '</small></span></button>'; }
     var np = radioPreferite().length;
     var nl = libriVisibili().length;
+    var nm = M.brani ? M.brani.length : localStorage.getItem('sintonia-mus-n') != null ? +localStorage.getItem('sintonia-mus-n') : null; // anche prima di aprire la Musica
     apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v">' + r('podcast', 'mic', T('Podcast'), '#e2531f', Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), '#3d5a80', nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
-      r('radio', 'radio', T('Radio'), '#8a5a44', np + (np === 1 ? ' ' + T('preferita') : ' ' + T('preferite'))) + r('musica', 'nota', T('Musica'), '#6d597a', M.brani ? M.brani.length + ' ' + (M.brani.length === 1 ? T('brano') : T('brani')) : '') + '</div>');
+      r('radio', 'radio', T('Radio'), '#8a5a44', np + (np === 1 ? ' ' + T('preferita') : ' ' + T('preferite'))) + r('musica', 'nota', T('Musica'), '#6d597a', nm != null ? nm + ' ' + (nm === 1 ? T('brano') : T('brani')) : '') + '</div>');
   },
   selInizia: function (el) {
     var dove = el.dataset.dove || 'libreria';
