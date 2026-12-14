@@ -38,7 +38,7 @@ function serieDi(tutti) { // [{k, nome, libri (in ordine di numero), autore, fin
     s.finiti = s.libri.filter(function (l) { return l.gruppo === 'finito'; }).length;
     s.ultimo = Math.max.apply(null, s.libri.map(function (l) { return l.ultimo || 0; }));
     s.aggiunto = Math.max.apply(null, s.libri.map(function (l) { return l.aggiunto || 0; }));
-    var aut = {}; s.libri.forEach(function (l) { if (l.autore) aut[l.autore] = (aut[l.autore] || 0) + 1; });
+    var aut = {}; s.libri.forEach(function (l) { var a = pulisciAutore(l.autore); if (a) aut[a] = (aut[a] || 0) + 1; });
     s.autore = Object.keys(aut).sort(function (a, b) { return aut[b] - aut[a]; })[0] || '';
     return s;
   });
@@ -305,7 +305,7 @@ var AZS = {
 Object.assign(AZ, AZS);
 
 /* ---------- autori senza traduttori, curatori, narratori ("Autore A, Utente B - traduttore") ---------- */
-var NON_AUTORE = /\s[-–]\s*(tradutt|translat|übersetz|tradu[ci]t|narrat|letto|lettore|reader|curat|editor|herausg|illustr)/i;
+var NON_AUTORE = /\s[-–(]\s*(tradu|translat|übersetz|narrat|lett|reader|voce|curat|a cura|editor|herausg|illustr|prefaz)/i;
 function pulisciAutore(a) { return String(a || '').split(/\s*,\s*/).filter(function (x) { return x && !NON_AUTORE.test(' ' + x); }).join(', ') || String(a || ''); }
 
 /* ---------- sinossi e dati mancanti da fonti pubbliche senza chiave: catalogo di Audible, poi Google Books ---------- */

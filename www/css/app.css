@@ -771,7 +771,6 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .scaff h3 { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 8px; }
 .scaff h3 button { color: var(--arancio); font-size: 13px; font-weight: 700; height: 32px; }
 .fila { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
-.scaff { content-visibility: auto; contain-intrinsic-size: auto 200px; }
 .fila::-webkit-scrollbar, .sez-l::-webkit-scrollbar { display: none; }
 .sc-l { flex: 0 0 112px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lib-griglia .sc-l { flex: none; }
