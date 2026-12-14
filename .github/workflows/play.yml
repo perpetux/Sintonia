@@ -1,19 +1,39 @@
 name: Google Play
 
-# Controllo dell'accesso a Play Console con l'account di servizio: elenca i canali di Sintonia.
-# Si avvia a mano o quando cambia lo script.
+# Play Console con l'account di servizio (segreto PLAY_SERVICE_ACCOUNT_JSON).
+# - "canali": elenca i canali di Sintonia (a mano o quando cambia lo script).
+# - "ricarica": quando cambia .github/play/release.txt, prende AAB e mappatura dalla Release scritta lì (es. v1.3.0)
+#   e li manda nel test chiuso con le note di .github/play/note.txt. Serve per una Release già fatta;
+#   le Release nuove (tag v*) le carica da sé android.yml.
 on:
   push:
     branches: [main]
-    paths: ['.github/scripts/play.py', '.github/workflows/play.yml']
+    paths: ['.github/scripts/play.py', '.github/workflows/play.yml', '.github/play/release.txt']
   workflow_dispatch: {}
 
 jobs:
-  tracce:
+  play:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - run: pip install --quiet google-auth requests
+      - name: Release da ricaricare
+        id: ric
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -qx '.github/play/release.txt'; then echo "tag=$(tr -d '[:space:]' < .github/play/release.txt)" >> "$GITHUB_OUTPUT"; fi
+      - name: Carica nel test chiuso
+        if: steps.ric.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          T=${{ steps.ric.outputs.tag }}
+          gh release download "$T" -p '*.aab' -p '*-mapping.txt' -D rel
+          AAB=$(ls rel/*.aab | head -1); N=$(basename "$AAB" .aab | sed 's/^sintonia-//')
+          python3 .github/scripts/play.py carica --aab "$AAB" --traccia alpha --mappatura "$(ls rel/*-mapping.txt | head -1)" \
+            --note .github/play/note.txt --nome "${N%-*} (${N##*-})"
       - name: Canali su Play Console
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

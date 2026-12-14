@@ -144,3 +144,15 @@ jobs:
             sintonia-*.apk
             sintonia-*.aab
             sintonia-*-mapping.txt
+
+      # Play Store: l'AAB va da solo nel test chiuso (canale "alpha") con la mappatura e le note di .github/play/note.txt
+      # (copiate da strumenti/pubblica.sh). Account di servizio nel segreto PLAY_SERVICE_ACCOUNT_JSON.
+      - name: Test chiuso su Google Play
+        if: matrix.variante == 'play' && env.SIGNED == 'release'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          pip install --quiet google-auth requests
+          VERSION=$(node -p "require('./package.json').version")
+          python3 .github/scripts/play.py carica --aab "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}.aab" --traccia alpha \
+            --mappatura "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}-mapping.txt" --note .github/play/note.txt --nome "${VERSION} (${GITHUB_RUN_NUMBER})"
