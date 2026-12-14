@@ -77,11 +77,18 @@ function scaffale(titolo, contenuto, az) {
 }
 
 /* ---------- Home ---------- */
+/* nome del capitolo in ascolto (quello scritto nel file, se c'è; altrimenti la parte, non il nome del file) */
+function capitoloOra(l) {
+  var caps = capitoliLibro(l), c = caps[capIndice(l, caps)];
+  var n = c ? String(c.n || '') : '';
+  if (!n || /\.(mp3|m4a|m4b|aac|ogg|opus|flac)$/i.test(n) || /_/.test(n) && n.indexOf(' ') < 0) n = l.file.length > 1 ? T('Parte') + ' ' + (l.pos.i + 1) + '/' + l.file.length : '';
+  return n;
+}
 function pagHomeLibri(tutti) {
   var h = '';
   var correnti = tutti.filter(function (l) { return l.gruppo === 'corrente'; }).sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); });
   var eroe = correnti[0];
-  if (eroe) h += '<div class="lib-eroe" data-a="libApri" data-id="' + eroe.id + '"><div class="c">' + copL(eroe) + '</div><div class="t"><small>' + T('Continua ad ascoltare') + '</small><b>' + esc(eroe.titolo) + '</b><span>' + esc(nomeCap(eroe, eroe.pos.i)) + '</span>' +
+  if (eroe) h += '<div class="lib-eroe" data-a="libApri" data-id="' + eroe.id + '"><div class="c">' + copL(eroe) + '</div><div class="t"><small>' + T('Continua ad ascoltare') + '</small><b>' + esc(eroe.titolo) + '</b><span>' + esc(capitoloOra(eroe)) + '</span>' +
     '<div class="prog"><i style="width:' + percLibro(eroe) + '%"></i></div><span>' + esc(testoManca(eroe)) + '</span></div>' +
     '<button class="play-t" data-a="libPlay" data-id="' + eroe.id + '">' + I(suonaLibro(eroe.id) ? 'pausa' : 'play', 22) + '</button></div>';
   if (correnti.length > 1) h += scaffale(T('In ascolto'), correnti.slice(1, 15).map(function (l) { return cartaScaff(l); }).join(''));

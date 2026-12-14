@@ -440,7 +440,8 @@ function pagLibri() {
     '<button class="btn l" data-a="libAggiungiFile" style="margin-top:8px">' + I('libro', 18) + ' ' + T('Scegli un file') + '</button>' +
     '<button class="btn l" data-a="absCollega" style="margin-top:8px">' + I('nuvola', 18) + ' Audiobookshelf</button>' +
     (window.tgUsabile && tgUsabile() ? '<button class="btn l" data-a="' + (tgPronto() ? 'tgCanali' : 'tgAccedi') + '" style="margin-top:8px">' + I('chat', 18) + ' Telegram</button>' : '') + '</div>';
-  if (VL.f !== 'cerca' && window.corpoSezioneLibri) return h + barraSezioniLibri() + '<div id="ris-libri">' + corpoSezioneLibri() + '</div>';
+  // titolo e sezioni restano fermi in alto insieme: scorrendo si muove solo il contenuto
+  if (VL.f !== 'cerca' && window.corpoSezioneLibri) return '<div class="testa-l">' + h + barraSezioniLibri() + '</div><div id="ris-libri">' + corpoSezioneLibri() + '</div>';
   return h + '<div id="ris-libri">' + corpoLibri() + '</div>';
 }
 /* la stessa serie scritta in modi diversi ("Saga dei venti", "saga dei Venti", "Saga  dei venti"): un nome solo per tutti i
