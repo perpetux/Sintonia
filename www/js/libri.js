@@ -420,6 +420,27 @@ function pagLibri() {
     (window.tgUsabile && tgUsabile() ? '<button class="btn l" data-a="' + (tgPronto() ? 'tgCanali' : 'tgAccedi') + '" style="margin-top:8px">' + I('chat', 18) + ' Telegram</button>' : '') + '</div>';
   return h + '<div id="ris-libri">' + corpoLibri() + '</div>';
 }
+/* la stessa serie scritta in modi diversi ("Saga dei venti", "saga dei Venti", "Saga  dei venti"): un nome solo per tutti i
+   libri. Vince la grafia scelta a mano, poi la più usata, poi quella con più maiuscole (come il ponte di casa) */
+function chiaveSerie(n) { return piega(n).replace(/[^a-z0-9]+/g, ' ').trim(); }
+function uniformaSerie() {
+  var var_ = {}, libri = libriVisibili();
+  function conta(n, peso) { n = String(n).replace(/\s+/g, ' ').trim(); var k = chiaveSerie(n); if (!k) return; var v = var_[k] = var_[k] || {}; v[n] = (v[n] || 0) + peso; }
+  libri.forEach(function (l) {
+    if (l.serie) conta(l.serie, l.serieMan ? 1000 : 1);
+    (l.serieTutte || []).forEach(function (x) { if (x.n && x.n !== l.serie) conta(x.n, 1); });
+  });
+  var nome = {};
+  Object.keys(var_).forEach(function (k) {
+    var v = var_[k];
+    nome[k] = Object.keys(v).sort(function (a, b) { return v[b] - v[a] || (b.match(/[A-ZÀ-Ý]/g) || []).length - (a.match(/[A-ZÀ-Ý]/g) || []).length || (a < b ? -1 : 1); })[0];
+  });
+  libri.forEach(function (l) {
+    if (l.serie) l.serie = nome[chiaveSerie(l.serie)] || l.serie;
+    (l.serieTutte || []).forEach(function (x) { if (x.n) x.n = nome[chiaveSerie(x.n)] || x.n; });
+  });
+}
+
 /* filtri come Audiobookshelf: un valore alla volta per autore, serie, narratore, genere, tag o lingua */
 var FILTRI_L = [['autore', 'Autore'], ['serie', 'Serie'], ['narr', 'Narratore'], ['genere', 'Genere'], ['tag', 'Etichette'], ['lingua', 'Lingua']];
 function pezziL(t) { return String(t || '').split(/\s*(?:,|;|&)\s*/).map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -484,6 +505,7 @@ function fonteL() { var f = fontiLibri(); return f.indexOf(S.imp.libFonte) >= 0 
 function fonteDi(l) { return l.src === 'abs' ? 'abs' : l.src === 'tg' ? 'tg' : 'tel'; }
 function piega(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function corpoLibri() {
+  uniformaSerie();
   var h = '', tutti = libriVisibili(), q = VL.f === 'cerca' ? piega(VL.q.trim()) : '';
   // libreria del telefono e libreria di Audiobookshelf: schede separate (URS §0)
   if (dueLibrerie()) {
