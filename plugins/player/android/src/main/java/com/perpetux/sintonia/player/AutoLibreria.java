@@ -150,6 +150,7 @@ final class AutoLibreria {
                 try { x.put("id", bid + ":" + k); x.put("titolo", x.optString("t")); } catch (Exception ignorata) { }
                 l.add(PlaybackService.voceLibro(x, b.optString("t"), b.optString("a"), b.optString("img")));
             }
+            PlaybackService.absLibro(c, bid, b.optJSONObject("abs"));
             int indice = b.optInt("i", 0); long pos = (long) (b.optDouble("pos", 0) * 1000);
             String[] p = c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getString(bid, "").split("\\|");
             if (p.length > 3) { try { pos = Long.parseLong(p[0]); indice = Integer.parseInt(p[3]); } catch (Exception ignorata) { } }

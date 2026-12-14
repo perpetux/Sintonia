@@ -261,6 +261,7 @@ public class PlayerPlugin extends Plugin {
         sceltaImmagine = getActivity().registerForActivityResult(new ActivityResultContracts.GetContent(), this::immagineScelta);
         avvisoInAttesa = avvisoDa(getActivity().getIntent());
         ScaricaWorker.ascolto = o -> notifyListeners("download", o);
+        Tg.di(getContext()).ascolto = (tipo, o) -> notifyListeners(tipo, o);
         getActivity().runOnUiThread(() -> getActivity().getOnBackPressedDispatcher().addCallback(getActivity(),
                 new OnBackPressedCallback(true) {
                     @Override public void handleOnBackPressed() { notifyListeners("indietro", new JSObject()); }
@@ -969,12 +970,40 @@ public class PlayerPlugin extends Plugin {
         conCtl(c -> { PlaybackService.elaborazione(ch, un); call.resolve(); });
     }
 
+    // ---------- Telegram (solo versione GitHub), vedi Tg.java ----------
+    /** Stato: disponibile in questa build, client avviato, ultimo stato d'accesso. "avvia" = avvia il client. */
+    @PluginMethod
+    public void tgStato(PluginCall call) {
+        Tg t = Tg.di(getContext());
+        if (call.getBoolean("avvia", false) && Tg.disponibile()) t.avvia();
+        call.resolve(t.statoJs());
+    }
+
+    /** Capitoli scritti dentro un file di Telegram: {uri: "tg://chat/messaggio", nome} -> {cap: [{t, n}]}. */
+    @PluginMethod
+    public void tgCapitoli(PluginCall call) {
+        String u = call.getString("uri", ""), nome = call.getString("nome", "");
+        poolCopertine.submit(() -> {
+            JSObject o = new JSObject();
+            o.put("cap", TgDati.capitoli(getContext(), Uri.parse(u), nome));
+            call.resolve(o);
+        });
+    }
+
+    /** Richiesta TDLib qualsiasi: {q: {"@type": ...}} -> {r: risposta}. */
+    @PluginMethod
+    public void tgChiedi(PluginCall call) {
+        JSObject q = call.getObject("q", null);
+        if (q == null) { call.reject("richiesta vuota"); return; }
+        Tg.di(getContext()).chiedi(call, q);
+    }
+
     /** Audiobookshelf: server (host:porta) e token d'accesso del momento, per lo streaming e i download. Vuoti = scollegato. */
     @PluginMethod
     public void absToken(PluginCall call) {
         String url = call.getString("url", ""), host = "";
         try { if (!url.isEmpty()) { Uri u = Uri.parse(url); host = u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : ""); } } catch (Exception ignorata) { }
-        getContext().getSharedPreferences(PlaybackService.ABS, 0).edit().putString("host", host).putString("token", call.getString("token", "")).apply();
+        getContext().getSharedPreferences(PlaybackService.ABS, 0).edit().putString("host", host).putString("url", url.replaceAll("/+$", "")).putString("token", call.getString("token", "")).apply();
         call.resolve();
     }
 
@@ -988,6 +1017,7 @@ public class PlayerPlugin extends Plugin {
             if (o != null) voci.add(PlaybackService.voceLibro(o, call.getString("titolo", ""), call.getString("autore", ""), call.getString("img", "")));
         }
         if (voci.isEmpty()) { call.reject("elenco vuoto"); return; }
+        PlaybackService.absLibro(getContext(), voci.get(0).mediaId.split(":")[0], call.getObject("abs", null));
         int indice = Math.max(0, Math.min(call.getInt("indice", 0), voci.size() - 1));
         double pos = call.getDouble("pos", 0.0);
         boolean play = call.getBoolean("play", true);

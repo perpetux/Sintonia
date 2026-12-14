@@ -10,7 +10,7 @@ name: App Android
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'plugins/**', 'assets/**', 'package.json', 'capacitor.config.json', '.github/workflows/android.yml']
+    paths: ['www/**', 'plugins/**', 'assets/**', 'package.json', 'capacitor.config.json', 'tdlib.txt', '.github/scripts/**', '.github/workflows/android.yml']
     tags: ['v*']
   workflow_dispatch: {}
 
@@ -20,6 +20,13 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # Dai tag v* due build, una dopo l'altra (stessa Release): "github" = APK con Telegram e CANALE 'github'
+    # (quello della Release che prende Obtainium), "play" = AAB per il Play Store senza Telegram e CANALE 'play'.
+    # Dai push su main solo "github".
+    strategy:
+      max-parallel: 1
+      matrix:
+        variante: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["github","play"]' || '["github"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +38,27 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      # Telegram solo nella versione GitHub: TDLib dalla pre-release "tdlib" (workflow tdlib.yml) e chiave dai segreti
+      - name: Telegram
+        if: matrix.variante == 'github'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          C=$(grep -v '^#' tdlib.txt | head -1 | tr -d '[:space:]')
+          if gh release download tdlib -p "tdlib-$C.zip" -D /tmp 2>/dev/null; then
+            unzip -q "/tmp/tdlib-$C.zip" -d /tmp/td
+            mkdir -p plugins/player/android/src/main/jniLibs
+            cp -r /tmp/td/tdlib/libs/* plugins/player/android/src/main/jniLibs/
+            # x86_64 serve solo all'emulatore delle prove (ramo prova-android): fuori dall'APK pubblico (-19 MB)
+            rm -rf plugins/player/android/src/main/jniLibs/x86_64
+            find plugins/player/android/src/main/jniLibs -name '*.so' -exec ls -la {} \;
+          else
+            echo "TDLib non ancora compilata: Telegram spento in questa build"
+          fi
+          python3 .github/scripts/chiave.py
 
       - name: Progetto Android
         run: |
@@ -45,7 +73,7 @@ jobs:
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"${VERSION}\"/" android/app/build.gradle
           sed -i "s/^var BUILD = '';/var BUILD = '${GITHUB_RUN_NUMBER}';/; s/^var VERSIONE = '[^']*';/var VERSIONE = '${VERSION}';/" www/js/app.js
           # versione per il Play Store solo dai tag v* (quando lo decide Salvo); le build di tutti i giorni sono solo APK
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then sed -i "s/^var CANALE = '[^']*';/var CANALE = 'play';/" www/js/app.js; fi
+          if [ "${{ matrix.variante }}" = play ]; then sed -i "s/^var CANALE = '[^']*';/var CANALE = 'play';/" www/js/app.js; fi
           # icona a tema di Android 13+: livello monocromatico (disegno nel plugin) aggiunto all'icona adattiva
           for f in android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml; do
             grep -q monochrome "$f" || sed -i 's#</adaptive-icon>#    <monochrome android:drawable="@drawable/ic_sintonia_monocromo"/>\n</adaptive-icon>#' "$f"
@@ -59,7 +87,7 @@ jobs:
       - name: Compila
         working-directory: android
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ./gradlew --no-daemon assembleRelease bundleRelease; else ./gradlew --no-daemon assembleRelease; fi
+          if [ "${{ matrix.variante }}" = play ]; then ./gradlew --no-daemon bundleRelease; else ./gradlew --no-daemon assembleRelease; fi
 
       - name: Firma
         env:
@@ -68,10 +96,11 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          "$BT/zipalign" -f -p 4 "$IN" aligned.apk
+          # variante "play": solo AAB, nessun APK
+          if [ -f "$IN" ]; then "$BT/zipalign" -f -p 4 "$IN" aligned.apk; fi
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
             echo "$KS_B64" | base64 -d > release.p12
-            "$BT/apksigner" sign --ks release.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --out sintonia.apk aligned.apk
+            if [ -f aligned.apk ]; then "$BT/apksigner" sign --ks release.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --out sintonia.apk aligned.apk; fi
             # AAB per il Play Store, firmato con la stessa chiave (chiave di caricamento di Play App Signing)
             ALIAS=$(keytool -list -keystore release.p12 -storetype PKCS12 -storepass:env KS_PASS | grep PrivateKeyEntry | head -1 | cut -d, -f1)
             if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
@@ -84,16 +113,18 @@ jobs:
           else
             keytool -genkeypair -keystore test.p12 -storetype PKCS12 -storepass sintonia-test -alias test \
               -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Sintonia test"
-            "$BT/apksigner" sign --ks test.p12 --ks-type PKCS12 --ks-pass pass:sintonia-test --out sintonia.apk aligned.apk
+            if [ -f aligned.apk ]; then "$BT/apksigner" sign --ks test.p12 --ks-type PKCS12 --ks-pass pass:sintonia-test --out sintonia.apk aligned.apk; fi
             echo "SIGNED=test" >> "$GITHUB_ENV"
           fi
-          "$BT/apksigner" verify sintonia.apk
           VERSION=$(node -p "require('./package.json').version")
-          mv sintonia.apk "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          if [ -f sintonia.apk ]; then
+            "$BT/apksigner" verify sintonia.apk
+            mv sintonia.apk "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          fi
           if [ -f sintonia.aab ]; then mv sintonia.aab "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}.aab"; fi
-          # mappatura di R8: per leggere in Play Console i rapporti degli arresti
+          # mappatura di R8 dell'AAB: per leggere in Play Console i rapporti degli arresti
           M=android/app/build/outputs/mapping/release/mapping.txt
-          if [ -f "$M" ]; then cp "$M" "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}-mapping.txt"; fi
+          if [ -f "$M" ] && [ "${{ matrix.variante }}" = play ]; then cp "$M" "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}-mapping.txt"; fi
 
       - name: Pre-release "ultima"
         if: github.ref == 'refs/heads/main'
@@ -113,3 +144,15 @@ jobs:
             sintonia-*.apk
             sintonia-*.aab
             sintonia-*-mapping.txt
+
+      # Play Store: l'AAB va da solo nel test chiuso (canale "alpha") con la mappatura e le note di .github/play/note.txt
+      # (copiate da strumenti/pubblica.sh). Account di servizio nel segreto PLAY_SERVICE_ACCOUNT_JSON.
+      - name: Test chiuso su Google Play
+        if: matrix.variante == 'play' && env.SIGNED == 'release'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          pip install --quiet google-auth requests
+          VERSION=$(node -p "require('./package.json').version")
+          python3 .github/scripts/play.py carica --aab "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}.aab" --traccia alpha \
+            --mappatura "sintonia-${VERSION}-${GITHUB_RUN_NUMBER}-mapping.txt" --note .github/play/note.txt --nome "${VERSION} (${GITHUB_RUN_NUMBER})"

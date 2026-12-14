@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const path = require('path');
     window._cartellaScelta = { uri: U, nome: 'Audiolibri' };
     // l'audio vero dei file finti: tutti lo stesso wav
     const car = Lettore.caricaLibro; Lettore.caricaLibro = o => car(Object.assign({}, o, { elenco: o.elenco.map(x => Object.assign({}, x, { url: A })) }));
-    S.imp.sezione = 'libri'; vaiScheda('libreria');
+    S.imp.sezione = 'libri'; S.imp.libSez = 'libreria'; vaiScheda('libreria');
   });
   await att(400); await foto('1-vuota');
   v('sezione vuota: "Scegli una cartella"', await pg.evaluate(() => !!document.querySelector('.vuoto [data-a="libAggiungi"]')));
@@ -48,7 +48,10 @@ const { chromium } = require('playwright'); const path = require('path');
   v('libreria: gruppo "Da iniziare" con 5 libri in griglia', await pg.evaluate(() => /Da iniziare · 5/.test(document.querySelector('#vista').textContent) && document.querySelectorAll('.lib-c').length === 5));
   // apertura: lettore caricato in pausa
   const id1 = await pg.evaluate(() => Object.values(S.libri).find(l => l.titolo === 'Libro Uno').id);
-  await pg.evaluate(id => document.querySelector('.lib-c[data-id="' + id + '"]').click(), id1); await att(700); await foto('4-lettore');
+  await pg.evaluate(id => document.querySelector('.lib-c[data-id="' + id + '"]').click(), id1); await att(500);
+  v('carta del libro: si apre la sua pagina', await pg.evaluate(id => !!document.querySelector('.pag-libro') && /Libro Uno/.test(document.querySelector('.pl-testa h2').textContent), id1));
+  await pg.evaluate(() => history.back()); await att(400);
+  await pg.evaluate(id => AZ.libApri({ dataset: { id } }), id1); await att(700); await foto('4-lettore');
   v('lettore del libro: 3 capitoli in pausa', await pg.evaluate(id => window._libroCaricato && window._libroCaricato.elenco.length === 3 && window._libroCaricato.play === false && S.libroOra === id && /1\/3 · 01 Inizio/.test(document.querySelector('.lt-cap').textContent), id1));
   v('titolo del capitolo dai dati del file', await pg.evaluate(id => S.libri[id].file[1].tit === 'Il mezzo del libro', id1));
   await clic('#lt-pp'); await att(800);

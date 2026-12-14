@@ -17,6 +17,54 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Sinossi da|Synopsis from|Sinopsis de|Synopsis de|Inhalt von
+Cerca la sinossi|Search the synopsis|Buscar la sinopsis|Chercher le résumé|Inhalt suchen
+Sinossi non trovata|Synopsis not found|Sinopsis no encontrada|Résumé introuvable|Inhalt nicht gefunden
+finito|finished|terminado|terminé|beendet
+Home|Home|Inicio|Accueil|Start
+Autori|Authors|Autores|Auteurs|Autoren
+Continua la serie|Continue the series|Continuar la serie|Continuer la série|Reihe fortsetzen
+Aggiunti di recente|Recently added|Añadidos recientemente|Ajoutés récemment|Kürzlich hinzugefügt
+Ascolta di nuovo|Listen again|Escuchar de nuevo|Réécouter|Erneut hören
+finiti|finished|terminados|terminés|beendet
+Nessuna serie|No series|Ninguna serie|Aucune série|Keine Reihen
+letto da|read by|leído por|lu par|gelesen von
+Nessun libro|No books|Ningún libro|Aucun livre|Keine Bücher
+Rinomina la serie|Rename series|Renombrar la serie|Renommer la série|Reihe umbenennen
+Aggiungi un libro|Add a book|Añadir un libro|Ajouter un livre|Buch hinzufügen
+Forse fanno parte della serie|Maybe part of the series|Quizá forman parte de la serie|Peut-être dans la série|Vielleicht Teil der Reihe
+numero|number|número|numéro|Nummer
+titolo simile|similar title|título similar|titre similaire|ähnlicher Titel
+stesso autore|same author|mismo autor|même auteur|gleicher Autor
+Aggiunto alla serie|Added to the series|Añadido a la serie|Ajouté à la série|Zur Reihe hinzugefügt
+Libri|Books|Libros|Livres|Bücher
+serie|series|series|séries|Reihen
+Aggiorna gli audiolibri|Refresh audiobooks|Actualizar audiolibros|Actualiser les livres audio|Hörbücher aktualisieren
+Ferma il download|Stop download|Detener la descarga|Arrêter le téléchargement|Download stoppen
+Accedi a Telegram|Sign in to Telegram|Iniciar sesión en Telegram|Se connecter à Telegram|Bei Telegram anmelden
+Numero di telefono|Phone number|Número de teléfono|Numéro de téléphone|Telefonnummer
+Invia il codice|Send the code|Enviar el código|Envoyer le code|Code senden
+Collegamento non ufficiale tramite l'API di Telegram|Unofficial connection through the Telegram API|Conexión no oficial a través de la API de Telegram|Connexion non officielle via l'API de Telegram|Inoffizielle Verbindung über die Telegram-API
+Codice inviato per SMS|Code sent by SMS|Código enviado por SMS|Code envoyé par SMS|Code per SMS gesendet
+Codice in arrivo con una chiamata|Code coming by phone call|El código llegará con una llamada|Code reçu par appel|Code kommt per Anruf
+Codice inviato su Telegram|Code sent on Telegram|Código enviado por Telegram|Code envoyé sur Telegram|Code über Telegram gesendet
+Codice|Code|Código|Code|Code
+Accedi|Sign in|Iniciar sesión|Se connecter|Anmelden
+Cambia numero|Change number|Cambiar número|Changer de numéro|Nummer ändern
+Password di Telegram|Telegram password|Contraseña de Telegram|Mot de passe Telegram|Telegram-Passwort
+Accesso non possibile da qui: completalo nell'app di Telegram e riprova|Sign-in can't be completed here: finish it in the Telegram app and try again|No se puede iniciar sesión desde aquí: complétalo en la app de Telegram y vuelve a intentarlo|Connexion impossible ici : terminez-la dans l'app Telegram puis réessayez|Anmeldung hier nicht möglich: in der Telegram-App abschließen und erneut versuchen
+Numero non valido|Invalid number|Número no válido|Numéro non valide|Ungültige Nummer
+Codice sbagliato|Wrong code|Código incorrecto|Code incorrect|Falscher Code
+Codice scaduto|Code expired|Código caducado|Code expiré|Code abgelaufen
+Password sbagliata|Wrong password|Contraseña incorrecta|Mot de passe incorrect|Falsches Passwort
+Troppi tentativi, riprova più tardi|Too many attempts, try again later|Demasiados intentos, inténtalo más tarde|Trop de tentatives, réessayez plus tard|Zu viele Versuche, später erneut versuchen
+Telegram non raggiungibile|Telegram unreachable|Telegram no disponible|Telegram injoignable|Telegram nicht erreichbar
+Canali|Channels|Canales|Chaînes|Kanäle
+Esci|Sign out|Cerrar sesión|Se déconnecter|Abmelden
+Canale|Channel|Canal|Chaîne|Kanal
+Gruppo|Group|Grupo|Groupe|Gruppe
+Nessun canale|No channels|Ningún canal|Aucune chaîne|Keine Kanäle
+Esci da Telegram?|Sign out of Telegram?|¿Cerrar sesión en Telegram?|Se déconnecter de Telegram ?|Von Telegram abmelden?
 Voce più chiara|Clearer voice|Voz más clara|Voix plus claire|Klarere Stimme
 Volume uniforme|Even volume|Volumen uniforme|Volume uniforme|Gleichmäßige Lautstärke
 solo questo podcast|this podcast only|solo este pódcast|ce podcast uniquement|nur dieser Podcast
@@ -200,6 +248,8 @@ EP|EP|EP|EP|EP
 Formato|Format|Formato|Format|Format
 Frequenza di campionamento|Sample rate|Frecuencia de muestreo|Fréquence d'échantillonnage|Abtastrate
 Genere|Genre|Género|Genre|Genre
+Narratore|Narrator|Narrador|Narrateur|Sprecher
+Etichette|Tags|Etiquetas|Étiquettes|Schlagwörter
 Live|Live|En directo|Live|Live
 Mixtape|Mixtape|Mixtape|Mixtape|Mixtape
 Non disponibile|Not available|No disponible|Non disponible|Nicht verfügbar
@@ -249,6 +299,12 @@ Disco|Disc|Disco|Disque|CD
 Ordina|Sort|Ordenar|Trier|Sortieren
 Crescente|Ascending|Ascendente|Croissant|Aufsteigend
 Decrescente|Descending|Descendente|Décroissant|Absteigend
+Ascoltati di recente|Recently played|Escuchados recientemente|Écoutés récemment|Zuletzt gehört
+Tempo rimasto|Time left|Tiempo restante|Temps restant|Restzeit
+Anno di pubblicazione|Publication year|Año de publicación|Année de publication|Erscheinungsjahr
+Fissa tra i preferiti|Pin to favorites|Fijar en favoritos|Épingler aux favoris|An Favoriten anheften
+Togli dai preferiti|Remove from favorites|Quitar de favoritos|Retirer des favoris|Aus Favoriten entfernen
+Sul telefono|On this phone|En el teléfono|Sur le téléphone|Auf dem Telefon
 Durata|Duration|Duración|Durée|Dauer
 Numero di brani|Song count|Número de canciones|Nombre de titres|Anzahl der Titel
 Data di aggiunta|Date added|Fecha de adición|Date d'ajout|Hinzugefügt am
@@ -298,6 +354,24 @@ Avanti|Next|Siguiente|Suivant|Weiter
 Caricamento…|Loading…|Cargando…|Chargement…|Wird geladen…
 Cartella|Folder|Carpeta|Dossier|Ordner
 Cerca|Search|Buscar|Rechercher|Suchen
+Archivia tutte|Archive all|Archivar todos|Tout archiver|Alle archivieren
+Scegli|Choose|Elegir|Choisir|Auswählen
+Chiudi|Close|Cerrar|Fermer|Schließen
+Chiudi il lettore|Close player|Cerrar reproductor|Fermer le lecteur|Player schließen
+Impostazioni|Settings|Ajustes|Réglages|Einstellungen
+Capitolo successivo|Next chapter|Capítulo siguiente|Chapitre suivant|Nächstes Kapitel
+Altre azioni|More actions|Más acciones|Plus d'actions|Weitere Aktionen
+Vista|View|Vista|Affichage|Ansicht
+Ferma|Stop|Detener|Arrêter|Stoppen
+Mescola|Shuffle|Mezclar|Mélanger|Mischen
+Precedente|Previous|Anterior|Précédent|Zurück
+Sposta giù|Move down|Bajar|Descendre|Nach unten
+Sposta su|Move up|Subir|Monter|Nach oben
+Successiva|Next|Siguiente|Suivante|Nächster
+Riproduci o metti in pausa|Play or pause|Reproducir o pausar|Lecture ou pause|Wiedergabe oder Pause
+Filtri|Filters|Filtros|Filtres|Filter
+Chiudi la selezione|Close selection|Cerrar selección|Fermer la sélection|Auswahl schließen
+Togli dalla coda|Remove from queue|Quitar de la cola|Retirer de la file|Aus der Warteschlange entfernen
 Cerca un podcast|Search podcasts|Buscar un podcast|Chercher un podcast|Podcast suchen
 Cerca una radio|Search stations|Buscar una radio|Chercher une radio|Sender suchen
 Cerca nelle puntate|Search episodes|Buscar episodios|Chercher un épisode|Folgen durchsuchen

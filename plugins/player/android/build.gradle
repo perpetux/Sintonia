@@ -21,6 +21,11 @@ android {
         consumerProguardFiles 'proguard-sintonia.pro' // regole di R8 per l'app (offuscamento chiesto da Google Play)
         minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
         targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 36
+        // libreria con la chiave di Telegram: stesse architetture di TDLib (src/main/jniLibs, scaricata durante la build)
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+    externalNativeBuild {
+        cmake { path 'src/main/cpp/CMakeLists.txt' }
     }
     lintOptions {
         abortOnError = false

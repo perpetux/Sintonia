@@ -25,11 +25,30 @@ final class CapitoliFile {
 
     private static final int MASSIMO_MOOV = 48 * 1024 * 1024;
 
+    /** Dove si leggono i byte: un file del telefono o un file di Telegram scaricato a pezzi (TgDati.Pezzi). */
+    interface Fonte {
+        int read(ByteBuffer b, long pos) throws Exception;
+        long size() throws Exception;
+    }
+
     static JSONArray leggi(Context c, Uri u, String nome) {
-        String est = Libri.estensione(nome == null ? "" : nome);
         try (ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(u, "r")) {
             if (pfd == null) return new JSONArray();
-            try (FileInputStream in = new FileInputStream(pfd.getFileDescriptor()); FileChannel ch = in.getChannel()) {
+            try (FileInputStream in = new FileInputStream(pfd.getFileDescriptor()); FileChannel fc = in.getChannel()) {
+                return leggi(new Fonte() {
+                    @Override public int read(ByteBuffer b, long pos) throws Exception { return fc.read(b, pos); }
+                    @Override public long size() throws Exception { return fc.size(); }
+                }, nome);
+            }
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    static JSONArray leggi(Fonte ch, String nome) {
+        String est = Libri.estensione(nome == null ? "" : nome);
+        try {
+            {
                 List<double[]> t = new ArrayList<>();
                 List<String> n = new ArrayList<>();
                 if (est.equals("mp3")) id3(ch, t, n);
@@ -49,7 +68,7 @@ final class CapitoliFile {
         }
     }
 
-    private static ByteBuffer leggiDa(FileChannel ch, long pos, int quanti) throws Exception {
+    private static ByteBuffer leggiDa(Fonte ch, long pos, int quanti) throws Exception {
         ByteBuffer b = ByteBuffer.allocate(quanti);
         while (b.hasRemaining()) { int k = ch.read(b, pos + b.position()); if (k < 0) break; }
         b.flip();
@@ -58,7 +77,7 @@ final class CapitoliFile {
 
     // ---------------- MP4 ----------------
 
-    private static void mp4(FileChannel ch, List<double[]> t, List<String> n) throws Exception {
+    private static void mp4(Fonte ch, List<double[]> t, List<String> n) throws Exception {
         long pos = 0, fine = ch.size();
         while (pos + 8 <= fine) {
             ByteBuffer h = leggiDa(ch, pos, 16);
@@ -130,7 +149,7 @@ final class CapitoliFile {
     }
 
     /** Traccia dei capitoli QuickTime: la trak audio indica con tref/chap l'id della traccia di testo coi titoli. */
-    private static boolean quicktime(FileChannel ch, ByteBuffer m, List<double[]> t, List<String> n) throws Exception {
+    private static boolean quicktime(Fonte ch, ByteBuffer m, List<double[]> t, List<String> n) throws Exception {
         List<Object[]> trak = new ArrayList<>();
         for (Object[] f : figli(m, 0, m.limit())) if ("trak".equals(f[2])) trak.add(f);
         long idCap = -1;
@@ -210,7 +229,7 @@ final class CapitoliFile {
 
     private static int sicuro(ByteBuffer b, int p) { return (b.get(p) & 0x7F) << 21 | (b.get(p + 1) & 0x7F) << 14 | (b.get(p + 2) & 0x7F) << 7 | (b.get(p + 3) & 0x7F); }
 
-    private static void id3(FileChannel ch, List<double[]> t, List<String> n) throws Exception {
+    private static void id3(Fonte ch, List<double[]> t, List<String> n) throws Exception {
         ByteBuffer h = leggiDa(ch, 0, 10);
         if (h.remaining() < 10 || h.get(0) != 'I' || h.get(1) != 'D' || h.get(2) != '3') return;
         int ver = h.get(3) & 0xFF, tot = sicuro(h, 6);

@@ -1,7 +1,7 @@
 /* Interfaccia di Sintonia: viste, fogli, lettore, trascinamento. */
 'use strict';
 
-var VERSIONE = '1.2.3';
+var VERSIONE = '1.3.0';
 var BUILD = ''; // numero della build, messo da GitHub Actions
 var CANALE = 'github'; // 'play' nelle versioni per il Play Store (tag v*)
 var SEZIONI_PROSSIME = false;
@@ -30,7 +30,7 @@ window.addEventListener('popstate', function () {
     setTimeout(function () { ca.classList.remove('aperto', 'chiude'); }, 170);
     V.cartella = null; V.riordinaCart = false; if (V.sel && V.sel.dove === 'cartella') V.sel = null; render();
   }
-  else if (n === 'pagina') { V.pila.pop(); V.selEp = null; V.anim = 'indietro'; render(); }
+  else if (n === 'pagina') { V.pila.pop(); V.selEp = null; V.anim = 'indietro'; if (!rimettiTenuta()) render(); }
   var f = attesaPop.shift();
   if (f) setTimeout(f, 0);
 });
@@ -46,7 +46,31 @@ Sistema.onIndietro(function () {
   if (V.scheda !== 'libreria') { vaiScheda('libreria'); return; }
   Sistema.esci();
 });
-function apri(p) { V.anim = 'avanti'; V.selEp = null; V.cercaEp = null; V.pila.push(p); apriStrato('pagina'); render(); vista.scrollTop = 0; }
+/* la libreria degli audiolibri resta in memoria mentre si guarda un libro, una serie o un autore: tornando indietro si rimette
+   così com'era (posizione compresa) invece di ridisegnarla con centinaia di copertine. Se nel frattempo è cambiato qualcosa
+   di importante (firma diversa) si ridisegna come sempre. */
+var vistaTenuta = null;
+function firmaLibreria() {
+  if (!window.inLibri || !inLibri() || V.scheda !== 'libreria') return '';
+  var f = [S.imp.libSez, S.imp.libFonte, S.imp.libVista, S.imp.libRagg, JSON.stringify(S.imp.libOrd || ''), VL.f, VL.q, JSON.stringify(VL.fil || ''), LINGUA, document.documentElement.dataset.tema || ''];
+  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; f.push(id + (l.gruppo || '') + (l.pref ? 'p' : '') + (l.nascosto ? 'n' : '') + l.titolo + (l.autore || '') + (l.serie || '') + (l.parte || '') + (l.cop || '') + (l.copV || '')); });
+  return hash(f.join('|')) + ':' + Object.keys(S.libri).length;
+}
+function apri(p) {
+  if (!V.pila.length) {
+    vistaTenuta = null; var fr = firmaLibreria(), nodo = vista.firstElementChild; if (fr && nodo) vistaTenuta = { nodo: nodo, scroll: vista.scrollTop, chiave: chiaveVista, firma: fr }; }
+  V.anim = 'avanti'; V.selEp = null; V.cercaEp = null; V.pila.push(p); apriStrato('pagina'); render(); vista.scrollTop = 0;
+}
+function rimettiTenuta() {
+  if (V.pila.length) return false;           // si torna a un'altra pagina: la libreria resta da parte
+  var t = vistaTenuta; vistaTenuta = null;
+  if (!t || t.firma !== firmaLibreria()) return false;
+  t.nodo.classList.remove('anim-avanti', 'anim-indietro', 'anim-scheda');
+  vista.replaceChildren(t.nodo); chiaveVista = t.chiave; V.anim = null;
+  vista.scrollTop = t.scroll;
+  if (window.aggiornaCarteLibri) aggiornaCarteLibri();
+  return true;
+}
 var scorriSchede = {}; // posizione di ogni scheda di ogni sezione, ritrovata tornandoci
 function chiaveScorri(s) { return (S.imp.sezione || 'podcast') + ':' + s; }
 function vaiScheda(s) {
@@ -345,7 +369,7 @@ function celVoce(o, m) {
 /* ---------- cartella aperta ---------- */
 function renderCartella() {
   var cid = V.cartella, c = S.cartelle[cid], el = $('#cartella');
-  if (!c) return;
+  if (!c) { if (el.classList.contains('aperto')) setTimeout(function () { chiudiStrato('cartella'); }, 0); return; } // cartella sparita: si chiude
   var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveDi(pid); }, 0);
   var vecchio = $('#cartella .pann'), scorri = vecchio && el.dataset.cid === cid ? vecchio.scrollTop : 0;
   el.dataset.cid = cid;
@@ -646,11 +670,7 @@ function regoleSenzaFile(perPod) {
   }).join('') + '</div>';
 }
 function ordineElementi() { return inRadio() ? radioPreferite() : inMusica() ? prefMusica() : ordinePodcast(); }
-function ordinePodcast() {
-  var l = [];
-  S.ordine.forEach(function (o) { if (o.t === 'p') l.push(o.id); else if (S.cartelle[o.id]) l = l.concat(S.cartelle[o.id].pids); });
-  return l.filter(function (pid) { return S.podcast[pid]; });
-}
+// ordinePodcast() è in playlist.js (una sola definizione: i nomi globali doppi si sovrascrivono)
 function seg(az, valori, att) {
   return '<div class="seg">' + valori.map(function (v) { return '<button class="' + (String(v[0]) === String(att) ? 'on' : '') + '" data-a="' + az + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
 }
@@ -723,7 +743,7 @@ function altroMusica() {
       : '<button class="voce" data-a="metaAvvia">' + I('spunta', 22) + '<span class="t">' + T('Correggi dati e copertine') + '</span></button>') +
     '<button class="voce" data-a="metaControlla"' + (n ? '' : ' disabled') + '>' + I('coda', 22) + '<span class="t">' + T('Da controllare') + '</span><span class="v">' + n + '</span>' + '</button>' +
     '<button class="voce" data-a="metaAuto">' + I('novita', 22) + '<span class="t">' + T('Controlla i nuovi album') + '</span><span class="int' + (S.imp.musAuto ? ' on' : '') + '"></span></button>' +
-    (fix ? '<button class="voce rosso" data-a="metaAnnullaTutto">' + I('indietroBase', 22) + '<span class="t">' + T('Togli tutte le correzioni') + '</span></button>' : '') + '</div>';
+    (fix ? '<button class="voce rosso" data-a="metaAnnullaTutto">' + I('indietroBase', 22) + '<span class="t">' + T('Togli tutte le correzioni') + '</span></button>' : '') + '</div>' + (window.righeTelegram ? righeTelegram() : '');
 }
 function altroRadio() {
   var np = radioPreferite().length;
@@ -753,6 +773,7 @@ function gestoInCorso() { return !!(tLungo || tocco && (tocco.armato || tocco.vi
 function render() {
   clearTimeout(tRender); tRender = null;
   if (gestoInCorso()) { tRender = setTimeout(render, 150); return; }
+  if (window.scriveLibri && scriveLibri()) { riempi($('#ris-libri'), corpoLibri()); return; }
   var top = V.pila[V.pila.length - 1], chiave, html;
   if (top && top.tipo === 'podcast') { chiave = 'pod:' + top.id; html = pagPodcast(top.id); }
   else if (top && top.tipo === 'segnalibri') { chiave = 'segnalibri'; html = pagSegnalibri(); }
@@ -762,6 +783,7 @@ function render() {
   else if (top && top.tipo === 'plRegole') { chiave = 'plr:' + top.id; html = pagRegolePl(top.id); }
   else if (top && top.tipo === 'plPod') { chiave = 'plp:' + top.id; html = pagPodcastPl(top.id); }
   else if (top && top.tipo === 'cerca') { chiave = 'cerca'; html = pagCerca(); }
+  else if (top && window.PAG_L && PAG_L[top.tipo]) { chiave = top.tipo + ':' + top.id; html = PAG_L[top.tipo](top.id); }
   else { chiave = V.scheda === 'libreria' && inLibri() ? 'libri:' + VL.f : V.scheda === 'libreria' && inRadio() ? 'radio:' + VR.f : V.scheda === 'libreria' && inMusica() ? chiaveMusica() : V.scheda; html = { libreria: pagLibreria, novita: pagNovita, coda: pagCoda, download: pagDownload, altro: pagAltro }[V.scheda](); }
   var sc = vista.scrollTop;
   var foc = document.activeElement && document.activeElement.id === 'campo-cerca', focR = document.activeElement && document.activeElement.id === 'campo-radio', focM = document.activeElement && document.activeElement.id === 'campo-mus', focL = document.activeElement && document.activeElement.id === 'campo-libri';
@@ -941,6 +963,14 @@ function ascolta(eid, pos, auto) { // auto = scelta dalla riproduzione intellige
   salvaPuntata(e); salvaStato();
   prepara(e, true, pos);
   render();
+}
+/* segnata come ascoltata a mano: se è quella nel lettore (in pausa o no) si ferma e il lettore si svuota, come in Pocket Casts */
+function segnaFatta(e) {
+  if (e.id === S.corrente) {
+    if (!altroOra()) { Lettore.ferma(); playing = false; inCarica = false; }
+    S.corrente = null;
+  }
+  segnaAscoltata(e, true);
 }
 function finita() {
   if (S.radioOra) return;
@@ -1297,7 +1327,7 @@ var AZ = {
     render();
   },
   selEpAscoltate: function () {
-    var l = puntateSel(); l.forEach(function (e) { if (e.id !== S.corrente) segnaAscoltata(e, true); });
+    var l = puntateSel(); l.forEach(segnaFatta);
     toast(l.length + (l.length === 1 ? ' ' + T('puntata segnata come ascoltata') : ' ' + T('puntate segnate come ascoltate'))); fineSelEp();
   },
   selEpDaAscoltare: function () { var l = puntateSel(); l.forEach(function (e) { segnaAscoltata(e, false); }); chiudiFoglio().then(function () { toast(l.length + ' da ascoltare'); fineSelEp(); }); },
@@ -1334,7 +1364,7 @@ var AZ = {
       var pid = m.k.slice(2), p = S.podcast[pid];
       conferma(T('Segnare come ascoltate tutte le puntate di') + ' ' + p.titolo + '?', T('Segna')).then(function (si) {
         if (!si) return;
-        (S.ep[pid] || []).forEach(function (e) { if (e.id !== S.corrente) { e.ascoltata = true; e.nuova = false; e.pos = 0; } });
+        (S.ep[pid] || []).forEach(function (e) { if (e.id === S.corrente) segnaFatta(e); else { e.ascoltata = true; e.nuova = false; e.pos = 0; } });
         S.coda = S.coda.filter(function (x) { return !idx[x] || !idx[x].ascoltata; }); salvaPodcast(pid); salvaStato(); render();
       });
     });
@@ -1382,7 +1412,7 @@ var AZ = {
     var pids = pidsSel();
     conferma(T('Segnare come ascoltate tutte le puntate di') + ' ' + pids.length + ' ' + T('podcast?'), T('Segna')).then(function (si) {
       if (!si) return;
-      pids.forEach(function (p) { (S.ep[p] || []).forEach(function (e) { if (e.id !== S.corrente) { e.ascoltata = true; e.nuova = false; e.pos = 0; } }); salvaPodcast(p); });
+      pids.forEach(function (p) { (S.ep[p] || []).forEach(function (e) { if (e.id === S.corrente) segnaFatta(e); else { e.ascoltata = true; e.nuova = false; e.pos = 0; } }); salvaPodcast(p); });
       S.coda = S.coda.filter(function (x) { return !idx[x] || !idx[x].ascoltata; }); salvaStato(); fineSel();
     });
   },
@@ -1517,13 +1547,13 @@ var AZ = {
   },
   chiudiCart: function () { chiudiStrato('cartella'); },
   rinominaCart: function () {
-    var c = S.cartelle[V.cartella];
+    var c = S.cartelle[V.cartella]; if (!c) { chiudiStrato('cartella'); return; } // cartella sparita (svuotata o tolta altrove)
     chiediTesto(T('Nome della cartella'), c.nome, T('Salva')).then(function (n) { if (n) { c.nome = n; salvaStato(); render(); } });
   },
-  dimCartAperta: function (el) { voce('c', V.cartella).dim = el.dataset.v; salvaStato(); render(); },
+  dimCartAperta: function (el) { var v = voce('c', V.cartella); if (!v) { chiudiStrato('cartella'); return; } v.dim = el.dataset.v; salvaStato(); render(); },
   riordinaCart: function () { V.riordinaCart = !V.riordinaCart; salvaStato(); renderCartella(); },
   aggiungiACart: function () {
-    var cid = V.cartella;
+    var cid = V.cartella; if (!S.cartelle[cid]) { chiudiStrato('cartella'); return; }
     foglioSeleziona(T('Aggiungi a') + ' ' + S.cartelle[cid].nome, S.cartelle[cid].pids, function (pids) {
       S.cartelle[cid].pids.slice().forEach(function (pid) { if (pids.indexOf(pid) < 0) spostaIn(pid, null); });
       pids.forEach(function (pid) { if (S.cartelle[cid].pids.indexOf(pid) < 0) spostaIn(pid, cid); });
@@ -1659,7 +1689,7 @@ var AZ = {
   },
   codaDopo: function (el) { inCoda(el.dataset.id, 'dopo'); chiudiFoglio(); toast(T('Dopo questa puntata')); render(); },
   codaFondo: function (el) { inCoda(el.dataset.id, 'fondo'); chiudiFoglio(); toast(T('In fondo alla coda')); render(); },
-  ascoltata: function (el) { var e = puntata(el.dataset.id); segnaAscoltata(e, !e.ascoltata); chiudiFoglio(); render(); },
+  ascoltata: function (el) { var e = puntata(el.dataset.id); if (e.ascoltata) segnaAscoltata(e, false); else segnaFatta(e); chiudiFoglio(); render(); },
   archivia: function (el) {
     var e = puntata(el.dataset.id), su = !e.archiviata;
     var rimetti = su ? archiviaLista([e]) : archivia(e, false); chiudiFoglio(); render();
@@ -1823,6 +1853,7 @@ document.addEventListener('pointerdown', function (ev) {
   var ctx = cont && TRASC[cont.dataset.trascina];
   if (ctx && ctx.attiva() && (!ctx.maniglia || ev.target.closest(ctx.maniglia))) {
     tocco = { el: el, k: el.dataset.k, ctx: ctx, cont: cont, x: ev.clientX, y: ev.clientY, via: false };
+    attivaMuoviTocco();
     // col dito il browser lega il movimento all'elemento toccato, che sparisce quando la griglia si ridisegna:
     // lo lego alla pagina, che resta
     try { document.documentElement.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -1866,18 +1897,21 @@ document.addEventListener('pointerdown', function (ev) {
       if (!document.body.contains(el)) return;
       el.classList.add('sollevato');
       tocco = { el: el, k: k, ctx: TRASC[dove], cont: cont, x: x0, y: y0, via: false, armato: true, dove: dove };
+      attivaMuoviTocco();
       bloccaScorrimento();
       try { document.documentElement.setPointerCapture(pid0); } catch (e) {}
     }, 420);
     document.addEventListener('pointermove', annulla); document.addEventListener('pointerup', annulla); document.addEventListener('pointercancel', annulla);
   }
 });
-// dopo la pressione lunga il dito sposta l'elemento: la pagina non deve scorrere
-document.addEventListener('touchmove', function (e) {
-  if (!tocco || !(tocco.armato || tocco.via)) return;
+// dopo la pressione lunga il dito sposta l'elemento: la pagina non deve scorrere. Il gestore "bloccante" si aggiunge solo
+// in quel momento: se restasse sempre attivo, il browser lo aspetterebbe a ogni movimento e lo scorrimento perderebbe fluidità
+function muoviTocco(e) {
+  if (!tocco || !(tocco.armato || tocco.via)) { document.removeEventListener('touchmove', muoviTocco, { passive: false }); return; }
   e.preventDefault();
   var t = e.touches[0]; if (t) muoviA(t.clientX, t.clientY);
-}, { passive: false });
+}
+function attivaMuoviTocco() { document.addEventListener('touchmove', muoviTocco, { passive: false }); }
 document.addEventListener('touchend', function () { if (tocco && (tocco.armato || tocco.via)) fineTocco(); });
 /* pizzico a due dita sulla griglia o nella cartella: selezione multipla (come il launcher Xiaomi) */
 var pizzico = null;
@@ -1889,17 +1923,18 @@ document.addEventListener('touchstart', function (e) {
   if (tocco && tocco.via) return; // un'icona è già in mano: il secondo dito non conta
   clearTimeout(tLungo); tLungo = null; tocco = null; tap = null; sbloccaScorrimento();
   pizzico = { d0: distTocchi(e.touches), dove: e.target.closest('#cartella') ? 'cartella' : 'libreria' };
+  document.addEventListener('touchmove', muoviPizzico, { passive: false }); // solo durante il pizzico (vedi muoviTocco)
 }, { passive: true });
-document.addEventListener('touchmove', function (e) {
-  if (!pizzico || e.touches.length !== 2) return;
+function muoviPizzico(e) {
+  if (!pizzico || e.touches.length !== 2) { if (!pizzico) document.removeEventListener('touchmove', muoviPizzico, { passive: false }); return; }
   e.preventDefault();
   if (distTocchi(e.touches) < pizzico.d0 * 0.72) {
     var dove = pizzico.dove; pizzico = null;
     if (dove === 'libreria' && (V.pila.length || V.scheda !== 'libreria' || inMusica())) return;
     if (!V.sel || !V.sel.multi) { if (V.sel) fineSel(); entraSel(dove, true); aggiornaSel(); if (navigator.vibrate) navigator.vibrate(12); }
   }
-}, { passive: false });
-document.addEventListener('touchend', function (e) { if (e.touches.length < 2) pizzico = null; });
+}
+document.addEventListener('touchend', function (e) { if (e.touches.length < 2) { pizzico = null; document.removeEventListener('touchmove', muoviPizzico, { passive: false }); } });
 document.addEventListener('touchcancel', function () { if (tocco && (tocco.armato || tocco.via)) fineTocco(); });
 /* ---------- trascinamento fluido (come nei launcher) ----------
    L'icona sollevata segue il dito; al suo posto resta uno spazio tratteggiato; quando il dito arriva al centro di
@@ -2038,6 +2073,7 @@ function muoviA(x, y) {
   return true;
 }
 function fineTocco() {
+  document.removeEventListener('touchmove', muoviTocco, { passive: false });
   if (!tocco) return;
   var t = tocco;
   tocco = null; ultimoPunto = null; sbloccaScorrimento();
@@ -2167,7 +2203,9 @@ function posizioniNative() {
     if (Object.keys(cambiati).length) { if ($('#lettore').classList.contains('aperto')) aggiornaTempo(); renderMini(); }
   }, function () {});
 }
-caricaTutto().then(controllaFile).then(posizioniNative).then(function () {
+// si parte quando tutti gli script sono caricati: l'archivio può rispondere prima (tra uno script e l'altro)
+new Promise(function (ok) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok); else ok(); })
+  .then(caricaTutto).then(controllaFile).then(posizioniNative).then(function () {
   if (window.inviaOpzMusica) inviaOpzMusica();
   assicuraCopertine();
   if (window.sincronizza) { syncPianifica(); if (S.imp.sync) setTimeout(function () { sincronizza('avvio').catch(function () {}); }, 2500); }
@@ -2192,3 +2230,31 @@ caricaTutto().then(controllaFile).then(posizioniNative).then(function () {
   }
   if (Date.now() - (S.imp.ultimoAgg || 0) > 36e5 && Object.keys(S.podcast).length) aggiornaTuttiUI(true);
 }, function (e) { vista.innerHTML = '<div class="pagina"><div class="vuoto">' + T('Errore all\'avvio') + ': ' + esc(e && e.message) + '</div></div>'; });
+
+/* ---------- nomi dei pulsanti con la sola icona, per TalkBack (non cambiano l'aspetto) ---------- */
+var NOMI_TASTI = {
+  aggiornaPod: 'Aggiorna', archiviaTutte: 'Archivia tutte', campanello: 'Notifiche', capScegli: 'Scegli', cartApri: 'Apri',
+  cerca: 'Cerca', cercaEp: 'Cerca nelle puntate', chiudiCart: 'Chiudi', chiudiLettore: 'Chiudi il lettore', radioCuore: 'Preferita',
+  dl: 'Download', impPod: 'Impostazioni', indietro: 'Indietro', iscriviRis: 'Iscriviti', libAggiungiMenu: 'Aggiungi',
+  libCapSucc: 'Capitolo successivo', libCopQ: 'Cerca', libMenu: 'Altre azioni', libOrdina: 'Ordina', libPlay: 'Riproduci',
+  libSegnoModifica: 'Modifica', libSegnoVia: 'Elimina', libVelPasso: 'Velocità', libVista: 'Vista', menuPiu: 'Aggiungi',
+  menuPod: 'Altre azioni', metaFerma: 'Ferma', mischia: 'Mescola', musAltro: 'Altre azioni', musCasuale: 'Casuale',
+  musCasualeTutti: 'Casuale', musMenuEl: 'Altre azioni', musOrdina: 'Ordina', musPrec: 'Precedente', musPrefPlay: 'Riproduci',
+  musRipeti: 'Ripeti', musSchedaGiu: 'Sposta giù', musSchedaSu: 'Sposta su', musSucc: 'Successivo', musSu: 'Indietro',
+  playEp: 'Riproduci', playlist: 'Playlist', plMenu: 'Altre azioni', plNuova: 'Nuova playlist', plTogli: 'Togli',
+  poiInCoda: 'In coda', pp: 'Riproduci o metti in pausa', radioCerca: 'Cerca', radioFiltro: 'Filtri', radioPrec: 'Precedente',
+  radioSucc: 'Successiva', regoleDl: 'Regole dei download', segnNome: 'Rinomina', segnVia: 'Elimina', selEpFine: 'Chiudi la selezione',
+  selFine: 'Chiudi la selezione', serieTogli: 'Togli', togliCoda: 'Togli dalla coda'
+};
+function nominaTasti(radice) {
+  var l = radice.matches && radice.matches('[data-a]') ? [radice] : [];
+  l = l.concat(Array.prototype.slice.call(radice.querySelectorAll ? radice.querySelectorAll('[data-a]') : []));
+  l.forEach(function (x) {
+    var n = NOMI_TASTI[x.dataset.a];
+    if (n && !x.hasAttribute('aria-label') && !x.textContent.trim()) x.setAttribute('aria-label', T(n));
+  });
+}
+if (window.MutationObserver) new MutationObserver(function (m) {
+  m.forEach(function (r) { r.addedNodes.forEach(function (n) { if (n.nodeType === 1) nominaTasti(n); }); });
+}).observe(document.body, { childList: true, subtree: true });
+nominaTasti(document.body);

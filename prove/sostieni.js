@@ -13,7 +13,7 @@ const path = require('path');
   const att = (ms = 300) => pg.waitForTimeout(ms);
   await pg.goto('http://127.0.0.1:8765/www/index.html'); await att(700);
   // GitHub, pagina Ko-fi non ancora indicata: niente sezione
-  await pg.evaluate(() => vaiScheda('altro')); await att();
+  await pg.evaluate(() => { window._kofi = KOFI; KOFI = ''; vaiScheda('altro'); }); await att();
   v('GitHub senza pagina Ko-fi: nessuna sezione Sostieni', await pg.evaluate(() => !/Sostieni Sintonia/.test(vista.textContent)));
   await pg.evaluate(() => { KOFI = 'https://ko-fi.com/provaA'; render(); }); await att();
   v('GitHub: link a Ko-fi, nessuna mancia di Google', await pg.evaluate(() => !!document.querySelector('a[href="https://ko-fi.com/provaA"]') && !document.querySelector('[data-a="mancia"]')));

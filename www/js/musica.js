@@ -190,16 +190,52 @@ function pagCartScelta() {
   return h + '<div class="mus-tasti"><button class="btn' + (tutti === 'on' ? '' : ' l') + '" data-a="cartTutte" data-v="1">' + T('Tutte') + '</button><button class="btn' + (tutti === 'off' ? '' : ' l') + '" data-a="cartTutte" data-v="">' + T('Nessuna') + '</button></div>' +
     '<div class="mc-albero">' + cima.map(function (n) { return riga(n, 0); }).join('') + '</div>';
 }
+/* copia della libreria sul telefono (IndexedDB): alla riapertura elenco, conteggi e copertine compaiono subito,
+   poi MediaStore si rilegge in silenzio e si ridisegna solo se qualcosa è cambiato */
+var CACHE_M = 'musica-cache';
+function salvaCacheM() {
+  clearTimeout(M.tCache);
+  M.tCache = setTimeout(function () {
+    if (!M.grezzi) return;
+    var mie = {};
+    Object.keys(M.copFileMio).forEach(function (id) { if (M.copMia[id]) mie[id] = { da: M.copMia[id].da, f: M.copFileMio[id] }; });
+    DB.scrivi(CACHE_M, { v: 1, grezzi: M.grezzi, cop: M.copFile, mie: mie }).catch(function () {});
+  }, 1500);
+}
+function srcFile(f) { return f && NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(f) : ''; }
+function leggiCacheM() {
+  return DB.leggi(CACHE_M).then(function (c) {
+    if (!c || c.v !== 1 || !c.grezzi || M.brani) return false;
+    Object.keys(c.cop || {}).forEach(function (k) { if (c.cop[k]) { M.copFile[k] = c.cop[k]; M.cop[k] = srcFile(c.cop[k]); } });
+    Object.keys(c.mie || {}).forEach(function (id) { var x = c.mie[id]; M.copMia[id] = { da: x.da, src: srcFile(x.f) }; M.copFileMio[id] = x.f; });
+    M.grezzi = c.grezzi; indicizza(braniScelti(c.grezzi));
+    return true;
+  }, function () { return false; });
+}
+function firmaGrezzi(l) { return l ? l.length + ':' + hash(JSON.stringify(l)) : ''; }
+function ridisegnaMusica() { if (inMusica() && V.scheda === 'libreria') render(); else if (S.musicaOra) renderMini(); }
 function caricaLib(forza) {
   if (M.prom) return M.prom;
   if (M.brani && !forza) return Promise.resolve();
   M.car = true; M.ko = false;
-  return M.prom = Musica.permesso(false).then(function (si) {
+  var daCache = false, cambiato = true;
+  return M.prom = (M.brani ? Promise.resolve(false) : leggiCacheM()).then(function (c) {
+    daCache = c;
+    if (c) { M.car = false; ridisegnaMusica(); }
+    return Musica.permesso(false);
+  }).then(function (si) {
     M.permesso = si;
-    if (si) return Musica.brani().then(function (l) { M.grezzi = l; indicizza(braniScelti(l)); if (window.dopoLetturaMusica) dopoLetturaMusica(); });
-  }).catch(function (e) { M.ko = true; console.warn(e); }).then(function () {
+    if (si) return Musica.brani().then(function (l) {
+      cambiato = !daCache || firmaGrezzi(l) !== firmaGrezzi(M.grezzi);
+      M.grezzi = l;
+      if (cambiato) indicizza(braniScelti(l));
+      salvaCacheM();
+      if (window.dopoLetturaMusica) dopoLetturaMusica();
+    });
+    if (daCache) { M.grezzi = null; M.brani = null; } // permesso tolto dalle impostazioni
+  }).catch(function (e) { if (!daCache) M.ko = true; console.warn(e); }).then(function () {
     M.car = false; M.prom = null;
-    if (inMusica() && V.scheda === 'libreria') render(); else if (S.musicaOra) renderMini();
+    if (cambiato) ridisegnaMusica();
   });
 }
 
@@ -218,6 +254,7 @@ function chiediCop(id) {
         M.cop[i] = f && NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(f) : '';
         if (M.cop[i] && !(M.copMia[i] && M.copMia[i].src)) mostraCop(i, M.cop[i]);
       });
+      salvaCacheM();
     }, function () {});
     if (M.copCoda.length) chiediCop(M.copCoda.pop());
   }, 40);
@@ -232,7 +269,7 @@ function assicuraCopMia(a) {
   Scarichi.copertina(chiave, c.cop).then(function (r) {
     if (!r || !r.file || !M.copMia[id] || M.copMia[id].da !== c.cop) return;
     M.copMia[id].src = Capacitor.convertFileSrc(r.file); M.copFileMio[id] = r.file;
-    mostraCop(id, M.copMia[id].src);
+    mostraCop(id, M.copMia[id].src); salvaCacheM();
   }, function () {});
 }
 /* copertina di un singolo brano sciolto: quella scelta nell'app, se c'è, altrimenti l'immagine dentro il file */
@@ -250,6 +287,7 @@ function chiediCopB(k) {
         M.cop[x] = f && NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(f) : '';
         if (M.cop[x] && !(M.copMia[x] && M.copMia[x].src)) mostraCop(x, M.cop[x]);
       });
+      salvaCacheM();
     }, function () {});
     if (M.copCodaB.length) chiediCopB(M.copCodaB.pop());
   }, 40);
@@ -262,7 +300,7 @@ function assicuraCopB(b) {
   Scarichi.copertina('mb' + hash(b.k0 + '|' + u), u).then(function (r) {
     if (!r || !r.file || !M.copMia[k] || M.copMia[k].da !== u) return;
     M.copMia[k].src = Capacitor.convertFileSrc(r.file); M.copFileMio[k] = r.file;
-    mostraCop(k, M.copMia[k].src);
+    mostraCop(k, M.copMia[k].src); salvaCacheM();
   }, function () {});
 }
 function copPer(b, singolo) { // copertina da mostrare per un brano (righe, mini lettore, lettore)

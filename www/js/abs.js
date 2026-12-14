@@ -87,7 +87,7 @@ var Abs = {
       }));
     }).then(function (tutte) {
       var visti = {};
-      tutte.forEach(function (x) { x.el.forEach(function (it) { visti[absLibroDa(it, x.lib).id] = 1; }); });
+      tutte.forEach(function (x) { x.el.filter(absHaAudio).forEach(function (it) { visti[absLibroDa(it, x.lib).id] = 1; }); });
       // libri tolti dal server (o da librerie escluse): si tolgono, tranne quello in ascolto
       Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'abs' && !visti[id] && id !== S.libroOra) delete S.libri[id]; });
       return Abs.chiamata('GET', '/api/me');
@@ -121,6 +121,13 @@ var Abs = {
   }
 };
 
+/* solo libri con audio: gli ebook (nessuna traccia, solo il file epub/pdf) restano fuori */
+function absHaAudio(it) {
+  var m = it.media || {};
+  if (m.numAudioFiles > 0 || m.numTracks > 0 || m.duration > 0 || (m.audioFiles && m.audioFiles.length) || (m.tracks && m.tracks.length)) return true;
+  // server che non dice nulla dell'audio: si tiene, a meno che non sia chiaramente un ebook
+  return !(m.ebookFormat || m.ebookFile || m.numAudioFiles === 0 || m.numTracks === 0 || (m.audioFiles && !m.audioFiles.length));
+}
 /* elemento di Audiobookshelf → libro (si conservano posizione, segnalibri, scelte locali) */
 function absLibroDa(it, lib) {
   var s = absSrv(), id = 'b' + hash(s.url + '|' + it.id), l = S.libri[id];
@@ -128,9 +135,18 @@ function absLibroDa(it, lib) {
   if (!l) l = S.libri[id] = { id: id, src: 'abs', abs: { item: it.id, lib: lib }, titolo: '', autore: '', file: [], pos: { i: 0, t: 0 }, gruppo: 'nuovo', aggiunto: Date.now(), ultimo: 0, segni: [] };
   l.abs = { item: it.id, lib: lib };
   if (!l.titoloMan) l.titolo = md.title || l.titolo || '';
-  if (!l.autoreMan) l.autore = md.authorName || l.autore || '';
+  if (!l.autoreMan) l.autore = window.pulisciAutore ? pulisciAutore(md.authorName || l.autore || '') : md.authorName || l.autore || '';
   var sr = String(md.seriesName || ''), mm = /^(.*?)\s*#\s*([\d.]+)\s*$/.exec(sr.split(',')[0]);
   if (!l.serieMan) { l.serie = mm ? mm[1] : sr.split(',')[0].trim(); l.parte = mm ? mm[2] : ''; }
+  // tutte le serie del libro (per i filtri): "Saga #3, Altra saga #1"
+  l.serieTutte = sr.split(',').map(function (x) { var k = /^(.*?)\s*#\s*([\d.]+)\s*$/.exec(x.trim()); return k ? { n: k[1], p: k[2] } : { n: x.trim(), p: '' }; }).filter(function (x) { return x.n; });
+  l.narr = md.narratorName || '';
+  l.generi = (md.genres || []).slice(0, 20);
+  l.tag = (m.tags || []).slice(0, 20);
+  l.lingua = md.language || '';
+  l.anno = md.publishedYear || '';
+  if (md.description) l.descr = String(md.description).slice(0, 3000);
+  if (it.addedAt) l.aggiunto = it.addedAt;
   l.durAbs = m.duration || l.durAbs || 0;
   if (!l.copMan) { l.cop = s.url + '/api/items/' + it.id + '/cover?width=600&format=jpeg'; }
   return l;
@@ -148,7 +164,10 @@ function absUnisciProgresso(lista) {
     var p = per[l.abs.item]; if (!p) return;
     var srvT = p.lastUpdate || 0;
     if (l.absInviare && l.absInviare.q > srvT) return;   // la nostra è più recente: va inviata
-    if (l.posT && l.posT > srvT + 2000) return;
+    if (l.posT && l.posT > srvT + 2000) {                 // ascoltato qui (anche in auto ad app chiusa): il server va aggiornato
+      if (Math.abs(posAssoluta(l) - (p.currentTime || 0)) > 2) l.absInviare = { t: posAssoluta(l), d: durLibro(l), fine: l.gruppo === 'finito', q: l.posT };
+      return;
+    }
     if (l.id === S.libroOra && playing) return;           // non si sposta il libro mentre suona
     absPosDa(l, p.currentTime || 0); l.posT = srvT;
     l.gruppo = p.isFinished ? 'finito' : (p.currentTime || 0) > 0 ? 'corrente' : l.gruppo === 'finito' ? 'nuovo' : l.gruppo;
@@ -179,8 +198,9 @@ function absInviaInSospeso() {
 
 /* prima dell'ascolto: sessione con le tracce e i capitoli (se il server non risponde e il libro è scaricato, si va offline) */
 function absPrepara(l) {
-  var s = absSrv();
-  return Abs.sessione(l).then(function (ses) {
+  var s = absSrv(), pr = null;
+  // avanzamento salvato sul server, con l'ora vera dell'ultimo salvataggio (la sessione nuova ha sempre l'ora di adesso)
+  return Abs.chiamata('GET', '/api/me/progress/' + l.abs.item).then(function (x) { pr = x; }, function () {}).then(function () { return Abs.sessione(l); }).then(function (ses) {
     var vecchi = {}; l.file.forEach(function (f) { vecchi[f.uri] = f; });
     var tracce = (ses.audioTracks || []).slice().sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
     l.file = tracce.map(function (t, k) {
@@ -195,12 +215,15 @@ function absPrepara(l) {
     });
     l.file.forEach(function (f) { if (f.cap && f.cap.length < 2) delete f.cap; });
     // posizione: la più recente tra quella del telefono e quella del server
-    var srvT = ses.currentTime || 0;
+    var srvT = pr ? pr.currentTime || 0 : ses.currentTime || 0, srvQ = pr ? pr.lastUpdate || 0 : 0, locale = false;
     if (l.posAbs != null) { absPosDa(l, l.posAbs); delete l.posAbs; }
-    else if (!l.posT || (ses.updatedAt || 0) > l.posT + 2000) absPosDa(l, srvT);
+    else if (l.absInviare && l.absInviare.q > srvQ) locale = true;      // posizione nostra non ancora inviata
+    else if (!l.posT || srvQ > l.posT + 2000) absPosDa(l, srvT);        // il server è più recente (altro dispositivo)
+    else locale = true;
     if (l.segniAbs) { absUnisciSegni(l.segniAbs.map(function (b) { return Object.assign({}, b, { libraryItemId: l.abs.item }); })); delete l.segniAbs; }
-    VA.sess = { id: ses.id, libro: l.id, ultimo: Date.now() };
+    VA.sess = { id: ses.id, libro: l.id, ultimo: Date.now() }; l.absSess = ses.id;
     VA.pronti[l.id] = true;
+    if (locale && Math.abs(posAssoluta(l) - srvT) > 2) Abs.sincronizza(l);   // il server riceve subito la posizione del telefono
     salvaStato();
   });
 }
@@ -295,8 +318,7 @@ var AZA = {
     var l = S.libri[el.dataset.id]; if (!l) return;
     chiudiFoglio().then(function () { return l.file.length ? null : absPrepara(l); }).then(function () { absScarica(l); }, function () { toast(T('Server non raggiungibile')); });
   },
-  absTogliDl: function (el) { var l = S.libri[el.dataset.id]; chiudiFoglio().then(function () { if (l) absTogliDownload(l); }); },
-  libFonte: function (el) { VL.src = el.dataset.v; render(); }
+  absTogliDl: function (el) { var l = S.libri[el.dataset.id]; chiudiFoglio().then(function () { if (l) absTogliDownload(l); }); }
 };
 Object.assign(AZ, AZA);
 

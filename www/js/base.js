@@ -37,6 +37,19 @@ function byte(n) {
   if (n > 1e9) return decim((n / 1e9).toFixed(1)) + ' GB';
   return Math.max(1, Math.round(n / 1e6)) + ' MB';
 }
+/* sostituisce il contenuto tenendo le immagini già caricate: niente copertine che spariscono e ricompaiono */
+function riempi(el, html) {
+  var vecchie = {};
+  el.querySelectorAll('img').forEach(function (i) { var k = i.getAttribute('src'); if (k && i.complete && i.naturalWidth) (vecchie[k] = vecchie[k] || []).push(i); });
+  el.innerHTML = html;
+  el.querySelectorAll('img').forEach(function (n) {
+    var a = vecchie[n.getAttribute('src')]; if (!a || !a.length) return;
+    var o = a.shift();
+    Array.prototype.slice.call(o.attributes).forEach(function (x) { if (!n.hasAttribute(x.name)) o.removeAttribute(x.name); });
+    Array.prototype.slice.call(n.attributes).forEach(function (x) { if (x.name !== 'src') o.setAttribute(x.name, x.value); });
+    n.parentNode.replaceChild(o, n);
+  });
+}
 function rimbalzo(f, ms) { var t; return function () { clearTimeout(t); t = setTimeout(f, ms); }; }
 
 /* ---------- archivio: un solo object store chiave → valore ---------- */

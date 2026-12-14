@@ -3,7 +3,7 @@
    Scheda "Testo" del lettore: la riga in corso segue l'audio, un tocco salta lì, ricerca nel testo. */
 'use strict';
 
-var VT = { cache: {}, carico: {}, q: '', manuale: 0, ora: -1 };
+var VTR = { cache: {}, carico: {}, q: '', manuale: 0, ora: -1 };
 var ORDINE_TR = ['application/json', 'text/vtt', 'application/x-subrip', 'application/srt', 'text/srt', 'text/html', 'text/plain'];
 
 function haTrascrizione(e) { return !!(e && e.trascr && e.trascr.length); }
@@ -57,9 +57,9 @@ function analizzaTrascrizione(testo, tipo) {
 
 /* ---------- download e cache ---------- */
 function caricaTrascrizione(e) {
-  if (VT.cache[e.id]) return Promise.resolve(VT.cache[e.id]);
-  if (VT.carico[e.id]) return VT.carico[e.id];
-  VT.carico[e.id] = DB.leggi('tr:' + e.id).then(function (gia) {
+  if (VTR.cache[e.id]) return Promise.resolve(VTR.cache[e.id]);
+  if (VTR.carico[e.id]) return VTR.carico[e.id];
+  VTR.carico[e.id] = DB.leggi('tr:' + e.id).then(function (gia) {
     if (gia && gia.length) return gia;
     var s = sceltaTrascrizione(e);
     return fetch(s.url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (t) {
@@ -67,30 +67,30 @@ function caricaTrascrizione(e) {
       if (seg.length) DB.scrivi('tr:' + e.id, seg);
       return seg;
     });
-  }).then(function (seg) { VT.cache[e.id] = seg; delete VT.carico[e.id]; return seg; },
-    function (err) { delete VT.carico[e.id]; VT.cache[e.id] = []; VT.errore = e.id; throw err; });
-  return VT.carico[e.id];
+  }).then(function (seg) { VTR.cache[e.id] = seg; delete VTR.carico[e.id]; return seg; },
+    function (err) { delete VTR.carico[e.id]; VTR.cache[e.id] = []; VTR.errore = e.id; throw err; });
+  return VTR.carico[e.id];
 }
 /* trascrizioni già scaricate (per la ricerca in tutte le puntate) */
 function trascrizioniSalvate() {
   var ids = []; Object.keys(S.ep).forEach(function (pid) { S.ep[pid].forEach(function (e) { if (haTrascrizione(e)) ids.push(e.id); }); });
   return Promise.all(ids.map(function (id) {
-    return VT.cache[id] ? Promise.resolve([id, VT.cache[id]]) : DB.leggi('tr:' + id).then(function (s) { return [id, s || null]; }, function () { return [id, null]; });
+    return VTR.cache[id] ? Promise.resolve([id, VTR.cache[id]]) : DB.leggi('tr:' + id).then(function (s) { return [id, s || null]; }, function () { return [id, null]; });
   })).then(function (l) { var r = {}; l.forEach(function (x) { if (x[1] && x[1].length) r[x[0]] = x[1]; }); return r; });
 }
 
 /* ---------- scheda Testo ---------- */
 function corpoTesto(e) {
-  var seg = VT.cache[e.id];
+  var seg = VTR.cache[e.id];
   if (!seg) {
     caricaTrascrizione(e).then(function () { if (lettoreAperto() && V.lt === 'testo') renderLettore(); }, function () { if (lettoreAperto() && V.lt === 'testo') renderLettore(); });
     return '<div class="vuoto"><div class="carica"></div></div>';
   }
   if (!seg.length) return '<div class="vuoto">' + I('capitoli', 40, 1.4) + '<span>' + T('Testo non disponibile') + '</span></div>';
-  var q = VT.q.trim().toLowerCase(), conTempi = seg[0].t != null, k = conTempi ? indiceTesto(seg, e.pos) : -1;
-  VT.ora = k;
+  var q = VTR.q.trim().toLowerCase(), conTempi = seg[0].t != null, k = conTempi ? indiceTesto(seg, e.pos) : -1;
+  VTR.ora = k;
   var trovati = q ? seg.filter(function (g) { return g.x.toLowerCase().indexOf(q) >= 0; }).length : 0;
-  return '<div class="tr-cerca"><input class="campo" id="campo-tr" type="search" enterkeyhint="search" placeholder="' + T('Cerca nel testo') + '" value="' + esc(VT.q) + '">' + (q ? '<span>' + trovati + '</span>' : '') + '</div>' +
+  return '<div class="tr-cerca"><input class="campo" id="campo-tr" type="search" enterkeyhint="search" placeholder="' + T('Cerca nel testo') + '" value="' + esc(VTR.q) + '">' + (q ? '<span>' + trovati + '</span>' : '') + '</div>' +
     '<div class="tr-testo">' + seg.map(function (g, i) {
       var x = esc(g.x);
       if (q) x = x.replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>');
@@ -102,17 +102,17 @@ function indiceTesto(seg, pos) { var k = -1; for (var i = 0; i < seg.length; i++
 /* chiamata a ogni aggiornamento del tempo: evidenzia la riga e, se l'utente non sta scorrendo, la porta al centro */
 function tempoTesto(e) {
   if (V.lt !== 'testo' || !lettoreAperto()) return;
-  var seg = VT.cache[e.id]; if (!seg || !seg.length || seg[0].t == null) return;
-  var k = indiceTesto(seg, e.pos); if (k === VT.ora) return;
+  var seg = VTR.cache[e.id]; if (!seg || !seg.length || seg[0].t == null) return;
+  var k = indiceTesto(seg, e.pos); if (k === VTR.ora) return;
   var box = $('.tr-testo'); if (!box) return;
   var a = box.querySelector('p.ora'); if (a) a.classList.remove('ora');
-  var b = box.querySelector('p[data-i="' + k + '"]'); if (b) { b.classList.add('ora'); if (Date.now() - VT.manuale > 5000 && !VT.q) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  VT.ora = k;
+  var b = box.querySelector('p[data-i="' + k + '"]'); if (b) { b.classList.add('ora'); if (Date.now() - VTR.manuale > 5000 && !VTR.q) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  VTR.ora = k;
 }
 function collegaTesto() {
   var c = $('#campo-tr');
-  if (c) c.addEventListener('input', rimbalzo(function () { VT.q = c.value; var e = puntata(S.corrente); if (!e) return; var x = $('#lt-corpo'); if (x) { x.innerHTML = corpoTesto(e); collegaTesto(); var f = $('#campo-tr'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } var m = x.querySelector('mark'); if (m) m.scrollIntoView({ block: 'center' }); } }, 350));
+  if (c) c.addEventListener('input', rimbalzo(function () { VTR.q = c.value; var e = puntata(S.corrente); if (!e) return; var x = $('#lt-corpo'); if (x) { x.innerHTML = corpoTesto(e); collegaTesto(); var f = $('#campo-tr'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } var m = x.querySelector('mark'); if (m) m.scrollIntoView({ block: 'center' }); } }, 350));
   var corpo = $('#lt-corpo');
-  if (corpo) ['touchstart', 'wheel'].forEach(function (n) { corpo.addEventListener(n, function () { VT.manuale = Date.now(); }, { passive: true }); });
+  if (corpo) ['touchstart', 'wheel'].forEach(function (n) { corpo.addEventListener(n, function () { VTR.manuale = Date.now(); }, { passive: true }); });
 }
-AZ.trVai = function (el) { var t = +el.dataset.t; var e = puntata(S.corrente); if (!e) return; e.pos = t; Lettore.vai(t); VT.manuale = 0; tempoTesto(e); };
+AZ.trVai = function (el) { var t = +el.dataset.t; var e = puntata(S.corrente); if (!e) return; e.pos = t; Lettore.vai(t); VTR.manuale = 0; tempoTesto(e); };

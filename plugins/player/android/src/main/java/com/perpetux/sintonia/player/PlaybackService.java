@@ -177,6 +177,11 @@ public class PlaybackService extends MediaLibraryService {
     static final String ABS = "sintonia-abs";
     static String absHost(Context c) { return c.getSharedPreferences(ABS, 0).getString("host", ""); }
     static String absToken(Context c) { return c.getSharedPreferences(ABS, 0).getString("token", ""); }
+    /** Libro di Audiobookshelf: elemento, sessione d'ascolto, inizio di ogni file nel libro, durata (li scrive l'app). */
+    static void absLibro(Context c, String bid, org.json.JSONObject info) {
+        if (info == null || bid == null || bid.isEmpty() || info.optString("item").isEmpty()) return;
+        c.getSharedPreferences(ABS, 0).edit().putString("libro:" + bid, info.toString()).apply();
+    }
     static boolean perAbs(Context c, Uri u) {
         String h = absHost(c);
         return u != null && !h.isEmpty() && h.equalsIgnoreCase(u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : ""));
@@ -417,12 +422,46 @@ public class PlaybackService extends MediaLibraryService {
             getSharedPreferences(POSIZIONI, 0).edit()
                     .putString(p[0], player.getCurrentPosition() + "|" + System.currentTimeMillis() + "|" + (d > 0 ? d : 0) + "|" + p[1])
                     .apply();
+            absAvanzamento(p[0], p[1], player.getCurrentPosition());
             return;
         }
         if (!m.mediaId.startsWith("e")) return;
         getSharedPreferences(POSIZIONI, 0).edit()
                 .putString(m.mediaId, player.getCurrentPosition() + "|" + System.currentTimeMillis() + "|" + (d > 0 ? d : 0))
                 .apply();
+    }
+
+    // Audiobookshelf: la posizione va al server anche quando l'app è chiusa (ascolto in auto), ogni 30 s e a ogni pausa.
+    // Si usa la sessione aperta dall'app; il tempo d'ascolto lo conta l'app (0 qui, per non contarlo due volte).
+    private long absUltimo = 0;
+    private void absAvanzamento(String bid, String indice, long posMs) {
+        long ora = System.currentTimeMillis();
+        if (player.isPlaying() && ora - absUltimo < 30_000) return;
+        android.content.SharedPreferences sp = getSharedPreferences(ABS, 0);
+        String info = sp.getString("libro:" + bid, ""), base = sp.getString("url", ""), tok = sp.getString("token", "");
+        if (info.isEmpty() || base.isEmpty() || tok.isEmpty()) return;
+        absUltimo = ora;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(info);
+            String sess = o.optString("sess", ""); if (sess.isEmpty()) return;
+            org.json.JSONArray in = o.optJSONArray("in"); int i = Integer.parseInt(indice);
+            double t = (in != null && i < in.length() ? in.optDouble(i, 0) : 0) + posMs / 1000.0, d = o.optDouble("dur", 0);
+            final byte[] corpo = new org.json.JSONObject().put("currentTime", t).put("timeListened", 0).put("duration", d).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            final String url = base + "/api/session/" + Uri.encode(sess) + "/sync";
+            new Thread(() -> {
+                java.net.HttpURLConnection c = null;
+                try {
+                    c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(10_000); c.setReadTimeout(10_000);
+                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setRequestProperty("Authorization", "Bearer " + tok);
+                    try (java.io.OutputStream os = c.getOutputStream()) { os.write(corpo); }
+                    c.getResponseCode();
+                } catch (Exception ignorata) { // senza rete o sessione chiusa: lo farà l'app alla prossima apertura
+                } finally { if (c != null) c.disconnect(); }
+            }).start();
+        } catch (Exception ignorata) { }
     }
 
     // ---------- statistiche d'ascolto: tempo vero e tempo dell'audio, per giorno e contenuto ----------
@@ -524,9 +563,11 @@ public class PlaybackService extends MediaLibraryService {
                 .setUserAgent("Sintonia/0.1 (Android)")
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
-        DefaultDataSource.Factory base = new DefaultDataSource.Factory(this, http);
         final Context ctx = this;
-        ResolvingDataSource.Factory dati = new ResolvingDataSource.Factory(base, spec -> {
+        DefaultDataSource.Factory base = new DefaultDataSource.Factory(this, http);
+        // "tg://<chat>/<messaggio>": audio di Telegram letto mentre TDLib lo scarica (TgDati)
+        DataSource.Factory conTg = () -> new TgDati.Scelta(base.createDataSource(), new TgDati(ctx));
+        ResolvingDataSource.Factory dati = new ResolvingDataSource.Factory(conTg, spec -> {
             if (!perAbs(ctx, spec.uri)) return spec;
             String t = absToken(ctx);
             return t.isEmpty() ? spec : spec.withAdditionalHeaders(java.util.Collections.singletonMap("Authorization", "Bearer " + t));
