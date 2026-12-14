@@ -47,7 +47,7 @@ function htmlLocale(q) {
 }
 AZ.locVai = function (el) {
   var x = V.cerca.loc[+el.dataset.i]; if (!x) return;
-  if (x.t != null) { ascolta(x.e.id, x.t); AZ.apriLettore(); if (window.VT) VT.q = ''; return; } // trovata nella trascrizione: si parte da lì
+  if (x.t != null) { ascolta(x.e.id, x.t); AZ.apriLettore(); if (window.VTR) VTR.q = ''; return; } // trovata nella trascrizione: si parte da lì
   foglioEp(x.e.id);
 };
 AZ.locTutte = function () { V.cerca.locTutte = true; $('#ris').innerHTML = risCerca(); };

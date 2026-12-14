@@ -80,8 +80,9 @@ const { chromium } = require('playwright'); const path = require('path');
   v('autore nella pagina del libro → pagina dell\'autore', await pg.evaluate(() => /Autore C/.test(($('.pa-testa h2') || {}).textContent || '')));
   // fonti: menu nella testata
   await pg.evaluate(() => { history.back(); }); await att(300); await pg.evaluate(() => { history.back(); }); await att(300);
-  await pg.evaluate(() => { S.libri.t1 = { id: 't1', src: 'tg', tg: { chat: '1' }, titolo: 'Libro T', autore: 'Autore T', file: [{ uri: 'tg://1/1', nome: 'a.mp3', dur: 10 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', aggiunto: 10, ultimo: 0, segni: [] }; render(); }); await att(300);
+  await pg.evaluate(() => { S.tg = { attivo: true, canali: {} }; S.libri.t1 = { id: 't1', src: 'tg', tg: { chat: '1' }, titolo: 'Libro T', autore: 'Autore T', file: [{ uri: 'tg://1/1', nome: 'a.mp3', dur: 10 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', aggiunto: 10, ultimo: 0, segni: [] }; render(); }); await att(300);
   v('due fonti: menu nella testata', await pg.evaluate(() => !!document.querySelector('.fonte-l') && !document.querySelector('.lib-fonti')));
+  v('uscita da Telegram: i suoi libri spariscono dalla libreria', await pg.evaluate(() => { S.tg.attivo = false; var ok = fontiLibri().indexOf('tg') < 0 && libriVisibili().every(l => l.src !== 'tg'); S.tg.attivo = true; return ok; }));
   await clic('.fonte-l'); await att(400); await clic('#foglio [data-a="libFonteV"][data-v="tg"]'); await att(500);
   v('fonte Telegram: solo i suoi libri', await pg.evaluate(() => /Telegram/.test($('.fonte-l').textContent) && [...document.querySelectorAll('#vista .lib-c b')].map(x => x.textContent).join() === 'Libro T'), await testi('#vista .lib-c b'));
   await pg.evaluate(() => { S.libri.b2.autore = 'Autore A, Utente B - traduttore'; }); await att(100);

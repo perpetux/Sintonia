@@ -670,11 +670,7 @@ function regoleSenzaFile(perPod) {
   }).join('') + '</div>';
 }
 function ordineElementi() { return inRadio() ? radioPreferite() : inMusica() ? prefMusica() : ordinePodcast(); }
-function ordinePodcast() {
-  var l = [];
-  S.ordine.forEach(function (o) { if (o.t === 'p') l.push(o.id); else if (S.cartelle[o.id]) l = l.concat(S.cartelle[o.id].pids); });
-  return l.filter(function (pid) { return S.podcast[pid]; });
-}
+// ordinePodcast() è in playlist.js (una sola definizione: i nomi globali doppi si sovrascrivono)
 function seg(az, valori, att) {
   return '<div class="seg">' + valori.map(function (v) { return '<button class="' + (String(v[0]) === String(att) ? 'on' : '') + '" data-a="' + az + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
 }

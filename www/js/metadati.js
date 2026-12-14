@@ -97,7 +97,7 @@ function simile(a, b) { // come somiglia, ma senza il "contiene" (Live ≠ Live 
   if (!a || !b) return 0;
   return a === b ? 1 : 1 - distanza(a, b) / Math.max(a.length, b.length);
 }
-function punteggio(album, artista, xAlbum, xArtista) {
+function punteggioAlbum(album, artista, xAlbum, xArtista) {
   var pa = simile(pulisciAlbum(album, artista), pulisciAlbum(xAlbum, xArtista));
   var pr = artista ? Math.max(simile(pulisciArtista(artista), pulisciArtista(xArtista)), simile(artista, xArtista)) : 0.6;
   return pa * 0.7 + pr * 0.3;
@@ -106,14 +106,14 @@ function copDeezer(q, album, artista) { // [{url, album, artista, p}]
   return jsonDa(META.deezer + '?limit=15&q=' + encodeURIComponent(q)).then(function (j) {
     return (j.data || []).map(function (x) {
       var ar = x.artist && x.artist.name || '';
-      return { url: x.cover_xl || x.cover_big || '', album: x.title, artista: ar, p: punteggio(album, artista, x.title, ar), da: 'deezer' };
+      return { url: x.cover_xl || x.cover_big || '', album: x.title, artista: ar, p: punteggioAlbum(album, artista, x.title, ar), da: 'deezer' };
     }).filter(function (x) { return x.url && !/\/cover\/\/|\/images\/cover\/\//.test(x.url); });
   }, function () { return []; });
 }
 function copItunesQ(q, album, artista) {
   return jsonDa(META.itunes + '?media=music&entity=album&limit=15&term=' + encodeURIComponent(q)).then(function (j) {
     return (j.results || []).map(function (x) {
-      return { url: String(x.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'), album: x.collectionName, artista: x.artistName, p: punteggio(album, artista, x.collectionName, x.artistName), da: 'itunes' };
+      return { url: String(x.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'), album: x.collectionName, artista: x.artistName, p: punteggioAlbum(album, artista, x.collectionName, x.artistName), da: 'itunes' };
     }).filter(function (x) { return x.url; });
   }, function () { return []; });
 }
@@ -220,11 +220,11 @@ function relItunes(al, brani) {
 function albumAltrove(o) { // [rel] da Deezer e iTunes per gli album che MusicBrainz non conosce
   var al = pulisciAlbum(o.album, o.artista), ar = pulisciArtista(o.artista), q = (ar ? ar + ' ' : '') + al;
   var dz = jsonDa(META.deezer + '?limit=5&q=' + encodeURIComponent(ar ? 'artist:"' + ar + '" album:"' + al + '"' : 'album:"' + al + '"')).then(function (j) {
-    var c = (j.data || []).filter(function (x) { return punteggio(o.album, o.artista, x.title, x.artist && x.artist.name) >= 0.7; }).slice(0, 2);
+    var c = (j.data || []).filter(function (x) { return punteggioAlbum(o.album, o.artista, x.title, x.artist && x.artist.name) >= 0.7; }).slice(0, 2);
     return Promise.all(c.map(function (x) { return jsonDa('https://api.deezer.com/album/' + x.id + '/tracks?limit=200').then(function (t) { return relDeezer(x, t.data || []); }, function () { return null; }); }));
   }, function () { return []; });
   var it = jsonDa(META.itunes + '?media=music&entity=album&limit=5&term=' + encodeURIComponent(q)).then(function (j) {
-    var c = (j.results || []).filter(function (x) { return punteggio(o.album, o.artista, x.collectionName, x.artistName) >= 0.7; }).slice(0, 2);
+    var c = (j.results || []).filter(function (x) { return punteggioAlbum(o.album, o.artista, x.collectionName, x.artistName) >= 0.7; }).slice(0, 2);
     return Promise.all(c.map(function (x) { return jsonDa('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + x.collectionId).then(function (t) { return relItunes(x, (t.results || []).filter(function (r) { return r.wrapperType === 'track'; })); }, function () { return null; }); }));
   }, function () { return []; });
   return Promise.all([dz, it]).then(function (r) { return r[0].concat(r[1]).filter(Boolean); });

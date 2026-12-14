@@ -55,7 +55,9 @@ function fineCapLibro() {
   var caps = capitoliLibro(l), c = caps[capIndice(l, caps)], f = l.file[c.i] || {};
   return f.cap && f.cap.length > 1 && c.f < (f.dur || 0) - .5 ? c.f : null;
 }
-function libriVisibili() { return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto; }); }
+/* i libri di Telegram si vedono solo con l'accesso attivo (uscendo, TDLib cancella i file scaricati) e mai nella versione Play */
+function tgLibriAttivi() { return CANALE !== 'play' && !!(S.tg && S.tg.attivo); }
+function libriVisibili() { var tg = tgLibriAttivi(); return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto && (tg || l.src !== 'tg'); }); }
 
 /* ---------- come sono organizzate le cartelle (i tre modi di Voice) ---------- */
 function modoProposto(voci) {
@@ -559,7 +561,7 @@ function corpoLibri() {
   // "Continua ad ascoltare": l'ultimo libro in ascolto
   var correnti = tutti.filter(function (l) { return l.gruppo === 'corrente'; }).sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); });
   var eroe = !q && correnti[0];
-  if (eroe) h += '<div class="lib-eroe" data-a="libApri" data-id="' + eroe.id + '"><div class="c">' + copL(eroe) + '</div><div class="t"><small>' + T('Continua ad ascoltare') + '</small><b>' + esc(eroe.titolo) + '</b><span>' + esc(nomeCap(eroe, eroe.pos.i)) + '</span>' +
+  if (eroe) h += '<div class="lib-eroe" data-a="libApri" data-id="' + eroe.id + '"><div class="c">' + copL(eroe) + '</div><div class="t"><small>' + T('Continua ad ascoltare') + '</small><b>' + esc(eroe.titolo) + '</b><span>' + esc(capitoloOra(eroe)) + '</span>' +
     '<div class="prog"><i style="width:' + percLibro(eroe) + '%"></i></div><span>' + esc(testoManca(eroe)) + '</span></div>' +
     '<button class="play-t" data-a="libPlay" data-id="' + eroe.id + '">' + I(suonaLibro(eroe.id) ? 'pausa' : 'play', 22) + '</button></div>';
   var prefL = tutti.filter(function (x) { return x.pref && x !== eroe; });

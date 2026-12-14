@@ -282,6 +282,9 @@ var AZT = {
       if (!si) return;
       TgN.chiedi({ '@type': 'logOut' }).catch(function () {});
       if (S.tg) S.tg.attivo = false;
+      // TDLib all'uscita cancella i file: i libri restano (posizione, serie) ma vanno riscaricati dopo un nuovo accesso
+      Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'tg') l.file.forEach(function (f) { f.loc = ''; }); });
+      VT.dl = {}; VTL.pronti = {};
       VT.me = null; VT.chat = null; VT.foto = {};
       salvaStato(); render();
     });
