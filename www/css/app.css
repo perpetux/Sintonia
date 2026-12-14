@@ -842,3 +842,7 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .testa-l .testa { position: static; margin: 0 -16px; }
 .testa-l .sez-l { margin: -4px -16px 0; }
 .lib-eroe b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Home degli audiolibri: niente spazio vuoto in fondo, così se tutto entra nello schermo la pagina non scorre */
+.pagina:has(> .testa-l) { padding-bottom: 4px; }
+#ris-libri > .scaff:last-child { margin-bottom: 0; }
+#ris-libri > .scaff:last-child .fila { padding-bottom: 0; }
