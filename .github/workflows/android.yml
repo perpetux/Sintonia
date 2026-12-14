@@ -45,6 +45,8 @@ jobs:
             unzip -q "/tmp/tdlib-$C.zip" -d /tmp/td
             mkdir -p plugins/player/android/src/main/jniLibs
             cp -r /tmp/td/tdlib/libs/* plugins/player/android/src/main/jniLibs/
+            # x86_64 serve solo all'emulatore delle prove (ramo prova-android): fuori dall'APK pubblico (-19 MB)
+            rm -rf plugins/player/android/src/main/jniLibs/x86_64
             find plugins/player/android/src/main/jniLibs -name '*.so' -exec ls -la {} \;
           else
             echo "TDLib non ancora compilata: Telegram spento in questa build"
