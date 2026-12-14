@@ -17,6 +17,25 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+finito|finished|terminado|terminé|beendet
+Home|Home|Inicio|Accueil|Start
+Autori|Authors|Autores|Auteurs|Autoren
+Continua la serie|Continue the series|Continuar la serie|Continuer la série|Reihe fortsetzen
+Aggiunti di recente|Recently added|Añadidos recientemente|Ajoutés récemment|Kürzlich hinzugefügt
+Ascolta di nuovo|Listen again|Escuchar de nuevo|Réécouter|Erneut hören
+finiti|finished|terminados|terminés|beendet
+Nessuna serie|No series|Ninguna serie|Aucune série|Keine Reihen
+letto da|read by|leído por|lu par|gelesen von
+Nessun libro|No books|Ningún libro|Aucun livre|Keine Bücher
+Rinomina la serie|Rename series|Renombrar la serie|Renommer la série|Reihe umbenennen
+Aggiungi un libro|Add a book|Añadir un libro|Ajouter un livre|Buch hinzufügen
+Forse fanno parte della serie|Maybe part of the series|Quizá forman parte de la serie|Peut-être dans la série|Vielleicht Teil der Reihe
+numero|number|número|numéro|Nummer
+titolo simile|similar title|título similar|titre similaire|ähnlicher Titel
+stesso autore|same author|mismo autor|même auteur|gleicher Autor
+Aggiunto alla serie|Added to the series|Añadido a la serie|Ajouté à la série|Zur Reihe hinzugefügt
+Libri|Books|Libros|Livres|Bücher
+serie|series|series|séries|Reihen
 Aggiorna gli audiolibri|Refresh audiobooks|Actualizar audiolibros|Actualiser les livres audio|Hörbücher aktualisieren
 Ferma il download|Stop download|Detener la descarga|Arrêter le téléchargement|Download stoppen
 Accedi a Telegram|Sign in to Telegram|Iniciar sesión en Telegram|Se connecter à Telegram|Bei Telegram anmelden

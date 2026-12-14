@@ -763,6 +763,7 @@ function render() {
   else if (top && top.tipo === 'plRegole') { chiave = 'plr:' + top.id; html = pagRegolePl(top.id); }
   else if (top && top.tipo === 'plPod') { chiave = 'plp:' + top.id; html = pagPodcastPl(top.id); }
   else if (top && top.tipo === 'cerca') { chiave = 'cerca'; html = pagCerca(); }
+  else if (top && window.PAG_L && PAG_L[top.tipo]) { chiave = top.tipo + ':' + top.id; html = PAG_L[top.tipo](top.id); }
   else { chiave = V.scheda === 'libreria' && inLibri() ? 'libri:' + VL.f : V.scheda === 'libreria' && inRadio() ? 'radio:' + VR.f : V.scheda === 'libreria' && inMusica() ? chiaveMusica() : V.scheda; html = { libreria: pagLibreria, novita: pagNovita, coda: pagCoda, download: pagDownload, altro: pagAltro }[V.scheda](); }
   var sc = vista.scrollTop;
   var foc = document.activeElement && document.activeElement.id === 'campo-cerca', focR = document.activeElement && document.activeElement.id === 'campo-radio', focM = document.activeElement && document.activeElement.id === 'campo-mus', focL = document.activeElement && document.activeElement.id === 'campo-libri';
@@ -2176,7 +2177,9 @@ function posizioniNative() {
     if (Object.keys(cambiati).length) { if ($('#lettore').classList.contains('aperto')) aggiornaTempo(); renderMini(); }
   }, function () {});
 }
-caricaTutto().then(controllaFile).then(posizioniNative).then(function () {
+// si parte quando tutti gli script sono caricati: l'archivio può rispondere prima (tra uno script e l'altro)
+new Promise(function (ok) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok); else ok(); })
+  .then(caricaTutto).then(controllaFile).then(posizioniNative).then(function () {
   if (window.inviaOpzMusica) inviaOpzMusica();
   assicuraCopertine();
   if (window.sincronizza) { syncPianifica(); if (S.imp.sync) setTimeout(function () { sincronizza('avvio').catch(function () {}); }, 2500); }

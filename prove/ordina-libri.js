@@ -23,20 +23,20 @@ const { chromium } = require('playwright'); const path = require('path');
       ba1: L('ba1', 'abs', 'Remoto Uno', 'Autore R', { abs: { item: 'I1' }, anno: '2001' }),
       ba2: L('ba2', 'abs', 'Remoto Due', 'Autore R', { abs: { item: 'I2' }, anno: '2020' })
     };
-    S.imp.libVista = 'griglia'; S.imp.sezione = 'libri'; Abs.aggiorna = () => Promise.resolve(); vaiScheda('libreria');
+    S.imp.libVista = 'griglia'; S.imp.sezione = 'libri'; S.imp.libSez = 'libreria'; Abs.aggiorna = () => Promise.resolve(); vaiScheda('libreria');
   });
   await att(500); await foto('1-telefono');
-  v('due schede: Sul telefono e Audiobookshelf', await pg.evaluate(() => [...document.querySelectorAll('.lib-fonti [data-a="libFonte"]')].map(x => x.dataset.v).join() === 'tel,abs'));
+  v('due librerie: Sul telefono e Audiobookshelf nel menu della testata', await pg.evaluate(() => !!document.querySelector('.fonte-l') && fontiLibri().join() === 'tel,abs'));
   v('scheda Telefono: solo i libri del telefono', JSON.stringify((await titoli()).sort()) === JSON.stringify(['Albero', 'Bosco', 'Cielo']), await titoli());
   v('automatico: da iniziare per autore', JSON.stringify(await titoli()) === JSON.stringify(['Cielo', 'Bosco', 'Albero']), await titoli());
-  await clic('[data-a="libFonte"][data-v="abs"]'); await att(300); await foto('2-abs');
+  await pg.evaluate(() => { AZ.libFonteMenu(); document.querySelector('#foglio [data-a="libFonteV"][data-v="abs"]').click(); }); await att(400); await att(300); await foto('2-abs');
   v('scheda Audiobookshelf: solo i libri del server', JSON.stringify((await titoli()).sort()) === JSON.stringify(['Remoto Due', 'Remoto Uno']), await titoli());
   v('scelta ricordata', await pg.evaluate(() => S.imp.libFonte === 'abs'));
   await clic('[data-a="libOrdina"]'); await att(400); await foto('3-ordina');
   v('foglio Ordina: 9 criteri, Automatico scelto', await pg.evaluate(() => document.querySelectorAll('#foglio [data-a="libOrdV"]').length === 9 && !!document.querySelector('#foglio [data-k="auto"] .dx')));
   await clic('#foglio [data-a="libOrdV"][data-k="anno"]'); await att(500);
   v('anno di pubblicazione: prima il più recente', JSON.stringify(await titoli()) === JSON.stringify(['Remoto Due', 'Remoto Uno']), await titoli());
-  await clic('[data-a="libFonte"][data-v="tel"]'); await att(300);
+  await pg.evaluate(() => { AZ.libFonteMenu(); document.querySelector('#foglio [data-a="libFonteV"][data-v="tel"]').click(); }); await att(400); await att(300);
   await clic('[data-a="libOrdina"]'); await att(400);
   await clic('#foglio [data-a="libOrdV"][data-k="titolo"]'); await att(500);
   v('titolo: A-Z', JSON.stringify(await titoli()) === JSON.stringify(['Albero', 'Bosco', 'Cielo']), await titoli());

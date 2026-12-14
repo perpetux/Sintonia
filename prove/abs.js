@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return j(r, { error: 'non previsto ' + u.pathname }, 404);
   });
   await pg.goto('http://127.0.0.1:8765/www/index.html'); await att(800);
-  await pg.evaluate(() => { S.imp.sezione = 'libri'; vaiScheda('libreria'); }); await att(300);
+  await pg.evaluate(() => { S.imp.sezione = 'libri'; S.imp.libSez = 'libreria'; vaiScheda('libreria'); }); await att(300);
   v('libreria vuota: tasto Audiobookshelf', await pg.evaluate(() => !!document.querySelector('.vuoto [data-a="absCollega"]')));
   // ---- accesso: prima con la password sbagliata
   await clic('.vuoto [data-a="absCollega"]'); await att(450);

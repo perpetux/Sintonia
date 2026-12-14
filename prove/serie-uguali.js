@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     S.cartLibri = [{ uri: 'content://A', nome: 'Audiolibri', modo: 'cartelle' }];
     S.libri = { b1: L('b1', 'Uno', 'Saga dei Venti', '1'), b2: L('b2', 'Due', 'saga dei venti', '2'), b3: L('b3', 'Tre', 'Saga  dei Venti', '3'),
       b4: L('b4', 'Quattro', 'Città Nascosta', '1'), b5: L('b5', 'Cinque', 'citta nascosta', '2', { serieMan: true }), b6: L('b6', 'Sei', 'Altra', '') };
-    S.imp.sezione = 'libri'; S.imp.libRagg = 'serie'; vaiScheda('libreria');
+    S.imp.sezione = 'libri'; S.imp.libSez = 'libreria'; S.imp.libRagg = 'serie'; vaiScheda('libreria');
   });
   await pg.waitForTimeout(400);
   const sez = await pg.evaluate(() => [...document.querySelectorAll('#vista h3.sez')].map(h => h.textContent));

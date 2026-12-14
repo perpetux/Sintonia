@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       S.libri[id] = { id, src: 'tel', titolo: t, autore: 'Autore ' + 'ABCDE'[i % 5], cop: 'http://cop.prova/' + i + '.png', file: [{ uri: 'x', nome: t + '.mp3', dur: 1000 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', aggiunto: i, ultimo: 0, segni: [] };
     }
     S.cartLibri = [{ uri: 'content://A', nome: 'Audiolibri', modo: 'cartelle' }];
-    S.imp.libVista = 'griglia'; S.imp.sezione = 'libri'; vaiScheda('libreria');
+    S.imp.libVista = 'griglia'; S.imp.sezione = 'libri'; S.imp.libSez = 'libreria'; vaiScheda('libreria');
   });
   await att(400);
   await pg.evaluate(() => { VL.f = 'cerca'; VL.q = ''; render(); const c = $('#campo-libri'); c.focus(); c.dataset.prova = '1'; });

@@ -424,6 +424,7 @@ function testaLibri() {
   var el = S.imp.libVista === 'elenco';
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('libro', 28, 1.8) + '<h1>' + T('Audiolibri') + '</h1></button><span class="spazio"></span>' +
     (VL.scan || VL.dati ? '<div class="carica piccola-s"></div>' : '') +
+    (dueLibrerie() ? '<button class="fonte-l" data-a="libFonteMenu">' + esc(nomeFonte(fonteL())) + I('giu', 14, 2.6) + '</button>' : '') +
     (haFontiLibri() ? '<button class="tb" data-a="libOrdina">' + I('ordina', 22) + '</button><button class="tb" data-a="libVista">' + I(el ? 'griglia' : 'filtro', 22) + '</button>' : '') +
     '<button class="tb" data-a="libAggiungiMenu">' + I('piu', 22, 2.2) + '</button></div>';
 }
@@ -439,6 +440,7 @@ function pagLibri() {
     '<button class="btn l" data-a="libAggiungiFile" style="margin-top:8px">' + I('libro', 18) + ' ' + T('Scegli un file') + '</button>' +
     '<button class="btn l" data-a="absCollega" style="margin-top:8px">' + I('nuvola', 18) + ' Audiobookshelf</button>' +
     (window.tgUsabile && tgUsabile() ? '<button class="btn l" data-a="' + (tgPronto() ? 'tgCanali' : 'tgAccedi') + '" style="margin-top:8px">' + I('chat', 18) + ' Telegram</button>' : '') + '</div>';
+  if (VL.f !== 'cerca' && window.corpoSezioneLibri) return h + barraSezioniLibri() + '<div id="ris-libri">' + corpoSezioneLibri() + '</div>';
   return h + '<div id="ris-libri">' + corpoLibri() + '</div>';
 }
 /* la stessa serie scritta in modi diversi ("Saga dei venti", "saga dei Venti", "Saga  dei venti"): un nome solo per tutti i
@@ -531,8 +533,7 @@ function corpoLibri() {
   // libreria del telefono e libreria di Audiobookshelf: schede separate (URS §0)
   if (dueLibrerie()) {
     var fo = fonteL();
-    var nomi = { tel: I('libro', 18) + T('Sul telefono'), abs: I('nuvola', 18) + 'Audiobookshelf', tg: I('chat', 18) + 'Telegram' };
-    h += '<div class="lib-fonti">' + seg('libFonte', fontiLibri().map(function (k) { return [k, nomi[k]]; }), fo) + '</div>';
+    // la fonte si sceglie dal menu nella testata (scaffali.js); qui solo il filtro
     tutti = tutti.filter(function (l) { return fonteDi(l) === fo; });
   }
   var cat = FILTRI_L.filter(function (x) { return Object.keys(conteggiL(tutti, x[0])).length > 0; });
@@ -636,11 +637,11 @@ function vistaLibri(l) { return S.imp.libVista === 'elenco' ? l.map(rigaLibro).j
 function serieTesto(l) { return l.serie ? l.serie + (l.parte ? ' ' + l.parte : '') : ''; }
 function suonaLibro(id) { return playing && S.libroOra === id; }
 function cartaLibro(l) {
-  return '<div class="lib-c" data-a="libApri" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="cc">' + copL(l) + '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>' +
+  return '<div class="lib-c" data-a="libPagina" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="cc">' + copL(l) + '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>' +
     '<button class="lib-menu" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 18) + '</button>' + segnoFonte(l) + '</div><b>' + esc(l.titolo) + '</b><span>' + esc(S.imp.libRagg === 'autore' && l.serie ? serieTesto(l) : l.autore || serieTesto(l)) + '</span></div>';
 }
 function rigaLibro(l) {
-  return '<div class="riga" data-a="libApri" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="c">' + copL(l) + '</div><div class="t"><b>' + esc(l.titolo) + '</b><span>' + esc([l.autore, serieTesto(l), testoManca(l) || durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</span>' + (l.src === 'abs' ? '<small class="abs-dl" data-absdl="' + l.id + '">' + esc(testoDlAbs(l)) + '</small>' : '') +
+  return '<div class="riga" data-a="libPagina" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="c">' + copL(l) + '</div><div class="t"><b>' + esc(l.titolo) + '</b><span>' + esc([l.autore, serieTesto(l), testoManca(l) || durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</span>' + (l.src === 'abs' ? '<small class="abs-dl" data-absdl="' + l.id + '">' + esc(testoDlAbs(l)) + '</small>' : '') +
     '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div></div><button class="ib" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 20) + '</button></div>';
 }
 function aggiornaCarteLibri() {
