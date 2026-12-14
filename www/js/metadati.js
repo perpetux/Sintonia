@@ -654,6 +654,12 @@ var AZD = {
       cercaSciolti(a).then(function () { salvaStato(); ricostruisci(); var n = a.brani.filter(function (b) { var f = S.musicaFix[b.k0]; return f && f.album; }).length; toast(n + ' ' + T('brani messi nel loro album')); }, function () { toast(T('Senza rete')); });
     });
   },
+  metaCopSceltaB: function (el) { // copertina di un brano senza album, scelta tra quelle trovate
+    var b = M.perK0[window._metaB], u = (window._metaCopie || [])[+el.dataset.i]; if (!b || !u) return;
+    var f = S.musicaFix[b.k0] || (S.musicaFix[b.k0] = { manuale: true }); f.cop = u; salvaStato();
+    delete M.copMia['b' + b.id.slice(1)]; delete M.copFileMio['b' + b.id.slice(1)];
+    chiudiFoglio().then(function () { ricostruisci(); toast(T('Copertina cambiata')); });
+  },
   metaCopTogliB: function () {
     var b = M.perK0[window._metaB], f = b && S.musicaFix[b.k0]; if (!f) return;
     delete f.cop; if (Object.keys(f).every(function (k) { return k === 'auto' || k === 'manuale'; })) delete S.musicaFix[b.k0];

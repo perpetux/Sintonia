@@ -354,6 +354,24 @@ Avanti|Next|Siguiente|Suivant|Weiter
 Caricamento…|Loading…|Cargando…|Chargement…|Wird geladen…
 Cartella|Folder|Carpeta|Dossier|Ordner
 Cerca|Search|Buscar|Rechercher|Suchen
+Archivia tutte|Archive all|Archivar todos|Tout archiver|Alle archivieren
+Scegli|Choose|Elegir|Choisir|Auswählen
+Chiudi|Close|Cerrar|Fermer|Schließen
+Chiudi il lettore|Close player|Cerrar reproductor|Fermer le lecteur|Player schließen
+Impostazioni|Settings|Ajustes|Réglages|Einstellungen
+Capitolo successivo|Next chapter|Capítulo siguiente|Chapitre suivant|Nächstes Kapitel
+Altre azioni|More actions|Más acciones|Plus d'actions|Weitere Aktionen
+Vista|View|Vista|Affichage|Ansicht
+Ferma|Stop|Detener|Arrêter|Stoppen
+Mescola|Shuffle|Mezclar|Mélanger|Mischen
+Precedente|Previous|Anterior|Précédent|Zurück
+Sposta giù|Move down|Bajar|Descendre|Nach unten
+Sposta su|Move up|Subir|Monter|Nach oben
+Successiva|Next|Siguiente|Suivante|Nächster
+Riproduci o metti in pausa|Play or pause|Reproducir o pausar|Lecture ou pause|Wiedergabe oder Pause
+Filtri|Filters|Filtros|Filtres|Filter
+Chiudi la selezione|Close selection|Cerrar selección|Fermer la sélection|Auswahl schließen
+Togli dalla coda|Remove from queue|Quitar de la cola|Retirer de la file|Aus der Warteschlange entfernen
 Cerca un podcast|Search podcasts|Buscar un podcast|Chercher un podcast|Podcast suchen
 Cerca una radio|Search stations|Buscar una radio|Chercher une radio|Sender suchen
 Cerca nelle puntate|Search episodes|Buscar episodios|Chercher un épisode|Folgen durchsuchen

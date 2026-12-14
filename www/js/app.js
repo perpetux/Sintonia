@@ -2230,3 +2230,31 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
   }
   if (Date.now() - (S.imp.ultimoAgg || 0) > 36e5 && Object.keys(S.podcast).length) aggiornaTuttiUI(true);
 }, function (e) { vista.innerHTML = '<div class="pagina"><div class="vuoto">' + T('Errore all\'avvio') + ': ' + esc(e && e.message) + '</div></div>'; });
+
+/* ---------- nomi dei pulsanti con la sola icona, per TalkBack (non cambiano l'aspetto) ---------- */
+var NOMI_TASTI = {
+  aggiornaPod: 'Aggiorna', archiviaTutte: 'Archivia tutte', campanello: 'Notifiche', capScegli: 'Scegli', cartApri: 'Apri',
+  cerca: 'Cerca', cercaEp: 'Cerca nelle puntate', chiudiCart: 'Chiudi', chiudiLettore: 'Chiudi il lettore', radioCuore: 'Preferita',
+  dl: 'Download', impPod: 'Impostazioni', indietro: 'Indietro', iscriviRis: 'Iscriviti', libAggiungiMenu: 'Aggiungi',
+  libCapSucc: 'Capitolo successivo', libCopQ: 'Cerca', libMenu: 'Altre azioni', libOrdina: 'Ordina', libPlay: 'Riproduci',
+  libSegnoModifica: 'Modifica', libSegnoVia: 'Elimina', libVelPasso: 'Velocità', libVista: 'Vista', menuPiu: 'Aggiungi',
+  menuPod: 'Altre azioni', metaFerma: 'Ferma', mischia: 'Mescola', musAltro: 'Altre azioni', musCasuale: 'Casuale',
+  musCasualeTutti: 'Casuale', musMenuEl: 'Altre azioni', musOrdina: 'Ordina', musPrec: 'Precedente', musPrefPlay: 'Riproduci',
+  musRipeti: 'Ripeti', musSchedaGiu: 'Sposta giù', musSchedaSu: 'Sposta su', musSucc: 'Successivo', musSu: 'Indietro',
+  playEp: 'Riproduci', playlist: 'Playlist', plMenu: 'Altre azioni', plNuova: 'Nuova playlist', plTogli: 'Togli',
+  poiInCoda: 'In coda', pp: 'Riproduci o metti in pausa', radioCerca: 'Cerca', radioFiltro: 'Filtri', radioPrec: 'Precedente',
+  radioSucc: 'Successiva', regoleDl: 'Regole dei download', segnNome: 'Rinomina', segnVia: 'Elimina', selEpFine: 'Chiudi la selezione',
+  selFine: 'Chiudi la selezione', serieTogli: 'Togli', togliCoda: 'Togli dalla coda'
+};
+function nominaTasti(radice) {
+  var l = radice.matches && radice.matches('[data-a]') ? [radice] : [];
+  l = l.concat(Array.prototype.slice.call(radice.querySelectorAll ? radice.querySelectorAll('[data-a]') : []));
+  l.forEach(function (x) {
+    var n = NOMI_TASTI[x.dataset.a];
+    if (n && !x.hasAttribute('aria-label') && !x.textContent.trim()) x.setAttribute('aria-label', T(n));
+  });
+}
+if (window.MutationObserver) new MutationObserver(function (m) {
+  m.forEach(function (r) { r.addedNodes.forEach(function (n) { if (n.nodeType === 1) nominaTasti(n); }); });
+}).observe(document.body, { childList: true, subtree: true });
+nominaTasti(document.body);
