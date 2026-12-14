@@ -1,0 +1,41 @@
+Unable to find image 'ghcr.io/advplyr/audiobookshelf:latest' locally
+latest: Pulling from advplyr/audiobookshelf
+44136fa355b3: Already exists
+65d0724ec89f: Pulling fs layer
+487164e95a66: Pulling fs layer
+1d1e9336ebc9: Pulling fs layer
+7b62b8e38bea: Pulling fs layer
+ecbcd7be661f: Pulling fs layer
+55835756b899: Pulling fs layer
+e1e687ff3a6b: Pulling fs layer
+3657a7aaa0e0: Pulling fs layer
+916b0eb93fde: Pulling fs layer
+ecbcd7be661f: Download complete
+e1e687ff3a6b: Download complete
+7b62b8e38bea: Download complete
+916b0eb93fde: Download complete
+487164e95a66: Download complete
+55835756b899: Download complete
+1d1e9336ebc9: Download complete
+916b0eb93fde: Pull complete
+3657a7aaa0e0: Download complete
+7ed15ae9f9bf: Download complete
+65d0724ec89f: Download complete
+3657a7aaa0e0: Pull complete
+7b62b8e38bea: Pull complete
+487164e95a66: Pull complete
+e1e687ff3a6b: Pull complete
+65d0724ec89f: Pull complete
+1d1e9336ebc9: Pull complete
+ecbcd7be661f: Pull complete
+55835756b899: Pull complete
+Digest: sha256:2a75a62a6f03133ec03a9464f925269fb97c9ccc2d044a469641d79297cf10ed
+Status: Downloaded newer image for ghcr.io/advplyr/audiobookshelf:latest
+397929671e7184abd691579a2951ce2d9171f64bfa03d11ea318659ae11b784b
+{"app":"audiobookshelf","serverVersion":"2.39.0","isInit":false,"language":"en-us","authMethods":["local"],"authFormData":{"authLoginCustomMessage":""},"ConfigPath":"/config","MetadataPath":"/metadata"}
+OK
+{"user":{"id":"fe18cfa7-7c22-4356-b83a-c6def7ee8b15","username":"root","email":null,"type":"root","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJmZTE4Y2ZhNy03YzIyLTQzNTYtYjgzYS1jNmRlZjdlZThiMTUiLCJ1c2VybmFtZSI6InJvb3QiLCJpYXQiOjE3OTcyNzAwMjB9.hYBGGpE-OjqyRTUwL11oXWkXc-RKOCkmLhlt7_wv_xg","mediaProgress":[],"seriesHideFromContinueListening":[],"bookmarks":[],"isActive":true,"isLocked":false,"lastSeen":null,"createdAt":1797270020108,"permissions":{"download":true,"update":true,"delete":true,"upload":true,"createEreader":true,"accessAllLibraries":true,"accessAllTags":true,"accessExplicitContent":true,"selectedTagsNotAccessible":false},"librariesAccessible":[],"itemTagsSelected":[],"hasOpenIDLink":false,"refreshToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJmZTE4Y2ZhNy03YzIyLTQzNTYtYjgzYS1jNmRlZjdlZThiMTUiLCJ1c2VybmFtZSI6InJvb3QiLCJqdGkiOiJmZGY5MWY0NS0wNmNlLTRiNzQtYWE3MC0yZDNjMWM0ZDY3OGUiLCJ0eXBlIjoicmVmcmVzaCIsImlhdCI6MTc5NzI3MDAyMCwiZXhwIjoxNzk5ODYyMDIwfQ.4PYVXODpzOTluI2AdJi8m9Lx90a1mB7hpussAds0suY","accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJmZTE4Y2ZhNy03YzIyLTQzNTYtYjgzYS1jNmRlZjdlZThiMTUiLCJ1c2VybmFtZSI6InJvb3QiLCJqdGkiOiJmNWI2MzRkYy04M2QzLTQ5ZDYtODdmMC0xNGRhZDljNDk1OTYiLCJ0eXBlIjoiYWNjZXNzIiwiaWF0IjoxNzk3MjcwMDIwLCJleHAiOjE3OTcyNzM2MjB9.6jLPTVAKgOLgF287EBLihkOqAP3c9lcbVt5CY-Lpikc"},"userDefaultLibraryId":null,"serverSettings":{"id":"server-settings","scannerFindCovers":false,"scannerCoverProvider":"google","scannerParseSubtitle":false,"scannerPreferMatchedMetadata":false,"scannerDisableWatcher":false,"storeCoverWithItem":false,"storeMetadataWithItem":false,"metadataFileFormat":"json","rateLimitLoginRequests":10,"rateLimitLoginWindow":600000,"allowIframe":false,"backupPath":"/metadata/backups","backupSchedule":false,"backupsToKeep":2,"maxBackupSize":1,"loggerDailyLogsToKeep":7,"loggerScannerLogsToKeep":2,"homeBookshelfView":1,"bookshelfView":1,"podcastEpisodeSchedule":"0 * * * *","sortingIgnorePrefix":false,"sortingPrefixes":["the","a"],"chromecastEnabled":false,"dateFormat":"MM/dd/yyyy","timeFormat":"HH:mm","language":"en-us","allowedOrigins":[],"logLevel":2,"version":"2.39.0","buildNumber":1,"authLoginCustomMessage":null,"authActiveAuthMethods":["local"],"authOpenIDIssuerURL":null,"authOpenIDAuthorizationURL":null,"authOpenIDTokenURL":null,"authOpenIDUserInfoURL":null,"authOpenIDJwksURL":null,"authOpenIDLogoutURL":null,"authOpenIDTokenSigningAlgorithm":"RS256","authOpenIDButtonText":"Login with OpenId","authOpenIDAutoLaunch":false,"authOpenIDAutoRegister":false,"authOpenIDMatchExistingBy":null,"timeZone":"UTC"},"ereaderDevices":[],"Source":"docker"}token: eyJhbGciOiJI…
+{"id":"bfad920c-aaf9-40e0-8bef-40753ed2e03b","name":"Libri","folders":[{"id":"0a5055d4-8dd3-4336-afb7-02786f7c9034","fullPath":"/audiobooks","libraryId":"bfad920c-aaf9-40e0-8bef-40753ed2e03b","addedAt":1797270020174}],"displayOrder":1,"icon":"database","mediaType":"book","provider":"google","settings":{"coverAspectRatio":1,"disableWatcher":false,"autoScanCronExpression":null,"skipMatchingMediaWithAsin":false,"skipMatchingMediaWithIsbn":false,"audiobooksOnly":false,"epubsAllowScriptedContent":false,"hideSingleBookSeries":false,"onlyShowLaterBooksInContinueSeries":false,"metadataPrecedence":["folderStructure","audioMetatags","nfoFile","txtFiles","opfFile","absMetadata"],"markAsFinishedPercentComplete":null,"markAsFinishedTimeRemaining":10},"lastScan":null,"createdAt":1797270020171,"lastUpdate":1797270020171}libreria: bfad920c-aaf9-40e0-8bef-40753ed2e03b
+OKlibri nella libreria: 1
+{"id":"7e4a2170-e41b-4f0d-b0e2-8cd58d37624c","media":{"duration":300,"metadata":{"title":"Libro ABS","titleIgnorePrefix":"Libro ABS","subtitle":null,"authorName":"Autore R","authorNameLF":"R, Autore","narratorName":"","seriesName":"","genres":[],"publishedYear":null,"publishedDate":null,"publisher":null,"description":null,"isbn":null,"asin":null,"language":null,"explicit":false,"abridged":false}}}
+elemento: 7e4a2170-e41b-4f0d-b0e2-8cd58d37624c
