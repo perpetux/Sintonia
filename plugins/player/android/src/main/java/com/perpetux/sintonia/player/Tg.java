@@ -131,6 +131,9 @@ final class Tg {
             String r;
             try { r = JsonClient.receive(30.0); } catch (Throwable t) { return; }
             if (r == null) continue;
+            // dopo l'accesso TDLib manda migliaia di aggiornamenti (chat, messaggi, utenti): si leggono solo quelli utili
+            if (!r.contains("\"@extra\"") && !r.startsWith("{\"@type\":\"updateAuthorizationState\"")
+                    && !r.startsWith("{\"@type\":\"updateConnectionState\"") && !r.startsWith("{\"@type\":\"updateFile\"")) continue;
             try { gestisci(new JSONObject(r)); } catch (Exception ignorata) { }
         }
     }
@@ -164,7 +167,10 @@ final class Tg {
             }
             case "updateFile": {
                 synchronized (segnale) { segnale.notifyAll(); }
-                JSObject d = new JSObject(); d.put("file", o.getJSONObject("file"));
+                // all'app solo la fine (o l'arresto) di un download: l'avanzamento continuo dello streaming la rallenterebbe
+                JSONObject f = o.getJSONObject("file"), loc = f.optJSONObject("local");
+                if (loc == null || !loc.optBoolean("is_downloading_completed") && loc.optBoolean("is_downloading_active")) return;
+                JSObject d = new JSObject(); d.put("file", f);
                 emetti("tgFile", d);
                 return;
             }

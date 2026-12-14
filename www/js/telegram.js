@@ -176,7 +176,7 @@ function tgFoto(c) {
   var metti = function (p) {
     VT.foto[c.id] = p;
     var im = document.querySelector('[data-tgf="' + c.id + '"]');
-    if (im) im.outerHTML = cop({ titolo: c.t, id: c.id }, srcTg(p));
+    if (im) im.innerHTML = cop({ titolo: c.t, id: c.id }, srcTg(p));
   };
   if (f.local && f.local.is_downloading_completed && f.local.path) { metti(f.local.path); return; }
   TgN.chiedi({ '@type': 'downloadFile', file_id: f.id, priority: 1, offset: 0, limit: 0, synchronous: true })
@@ -306,7 +306,12 @@ function tgFile(m) { // {nome, file, dur, tit, aut} del file del messaggio (audi
   return null;
 }
 function tgCarico(m) { var f = tgFile(m); return !!f && (TG_AUDIO.test(f.nome) || TG_EBOOK.test(f.nome) || TG_ARCH.test(f.nome)); }
-function tgFotoMsg(m) { var c = m.content || {}; if (c['@type'] !== 'messagePhoto' || !c.photo) return null; var s = c.photo.sizes || []; var x = s[s.length - 1]; return x && x.photo || null; }
+function tgFotoMsg(m) { // la misura più piccola che basta per la copertina (≥ 360 px), non l'originale
+  var c = m.content || {}; if (c['@type'] !== 'messagePhoto' || !c.photo) return null;
+  var s = (c.photo.sizes || []).slice().sort(function (a, b) { return (a.width || 0) - (b.width || 0); });
+  var x = s.find(function (z) { return (z.width || 0) >= 360; }) || s[s.length - 1];
+  return x && x.photo || null;
+}
 
 /* didascalia → {titolo, autore, narr, serie, asin} (null se non è un formato riconosciuto) */
 function tgDidascalia(t) {
