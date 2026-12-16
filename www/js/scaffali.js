@@ -147,7 +147,7 @@ function tinteCopertina(l, src) {
 function pagLibro(id) {
   var l = S.libri[id]; if (!l) return testa('', '', true);
   var caps = capitoliLibro(l), k = capIndice(l, caps), sfondo = copLibro(l);
-  var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '';
+  var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '', dm = durMostrata(l);
   var avviato = l.gruppo === 'corrente' && posAssoluta(l) > 5;
   if (sfondo && (!l.tinte || l.tinteDi !== sfondo)) setTimeout(function () { tinteCopertina(l, sfondo); }, 0);
   var h = '<div class="pl-testa"><div class="pl-sfondo" style="background:' + sfondoTinte(l) + '"></div>' +
@@ -156,11 +156,12 @@ function pagLibro(id) {
     '<h2>' + esc(l.titolo) + '</h2>' +
     '<p>' + (l.autore ? '<button class="lnk" data-a="autoreApri" data-k="' + esc(pulisciAutore(l.autore).split(/\s*,\s*/)[0]) + '">' + esc(pulisciAutore(l.autore)) + '</button>' : '') + (l.narr ? ' · ' + T('letto da') + ' ' + esc(l.narr) : '') + '</p>' +
     (serie ? '<button class="pl-serie" data-a="serieApri" data-k="' + esc(chiaveSerie(l.serie)) + '">' + I('capitoli', 15, 2.4) + esc(serie) + '</button>' : '') +
-    '<div class="pl-dati">' + [durLibro(l) ? '<span><b>' + esc(durataBreve(durLibro(l))) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
+    '<div class="pl-dati">' + [dm ? '<span><b>' + esc((dm.circa ? T('circa') + ' ' : '') + durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
     '<div class="pl-tasti"><button class="btn" data-a="libPlay" data-id="' + l.id + '">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 20) +
     (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
+  if (!dm && l.descr && !l.durCercata && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // solo la durata
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
   else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
@@ -342,10 +343,17 @@ function sinossiGoogle(l) {
   });
 }
 function cercaDatiLibro(l) {
-  if (!l || l.descr || l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5) return Promise.resolve();
-  l.descrCercata = Date.now(); VL.cercaDescr = l.id;
+  if (!l) return Promise.resolve();
+  var serveDescr = !l.descr && !(l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5);
+  var serveDur = !durNota(l) && !l.durAbs && !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
+  if (!serveDescr && !serveDur) return Promise.resolve();
+  if (serveDescr) l.descrCercata = Date.now();
+  if (serveDur) l.durCercata = Date.now();
+  VL.cercaDescr = l.id;
   return schedaAudible(l).catch(function () { return null; }).then(function (p) {
     if (p) {
+      if (p.runtime_length_min > 0 && !l.durCat) l.durCat = p.runtime_length_min * 60; // durata dal catalogo (minuti)
+      if (!serveDescr) return;
       var d = testoDaHtml(p.publisher_summary || p.merchandising_summary || '');
       if (d) { l.descr = d.slice(0, 3000); l.descrDa = 'Audible'; }
       if (!l.narr && p.narrators && p.narrators.length) l.narr = p.narrators.map(function (n) { return n.name; }).join(', ');
@@ -356,7 +364,7 @@ function cercaDatiLibro(l) {
       }
       if (!l.asin && p.asin) l.asinTrovato = p.asin;
     }
-    if (l.descr) return;
+    if (l.descr || !serveDescr) return;
     return sinossiGoogle(l).catch(function () { return ''; }).then(function (d) { if (d) { l.descr = testoDaHtml(d).slice(0, 3000); l.descrDa = 'Google Books'; } });
   }).then(function () {
     VL.cercaDescr = null; salvaStato();

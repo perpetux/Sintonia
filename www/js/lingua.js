@@ -312,6 +312,7 @@ Fissa tra i preferiti|Pin to favorites|Fijar en favoritos|Épingler aux favoris|
 Togli dai preferiti|Remove from favorites|Quitar de favoritos|Retirer des favoris|Aus Favoriten entfernen
 Sul telefono|On this phone|En el teléfono|Sur le téléphone|Auf dem Telefon
 Durata|Duration|Duración|Durée|Dauer
+circa|about|aprox.|environ|etwa
 Numero di brani|Song count|Número de canciones|Nombre de titres|Anzahl der Titel
 Data di aggiunta|Date added|Fecha de adición|Date d'ajout|Hinzugefügt am
 Ordinamento intelligente|Intelligent sorting|Orden inteligente|Tri intelligent|Intelligente Sortierung

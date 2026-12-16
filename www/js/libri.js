@@ -23,6 +23,15 @@ function copLibro(l) {
   return NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(l.cop) + '?v=' + (l.copV || 0) : l.cop;
 }
 function copL(l) { return cop({ titolo: l.titolo, id: l.id }, copLibro(l)); }
+/* durata da mostrare nella pagina del libro: somma dei file solo se le durate sono tutte note (i file di Telegram mandati come
+   documento e quelli non ancora letti non ce l'hanno), altrimenti Audiobookshelf o il catalogo di Audible (con "circa") */
+function durNota(l) { return l.file.length > 0 && l.file.every(function (f) { return f.dur > 0; }); }
+function durMostrata(l) {
+  if (durNota(l)) return { s: durLibro(l) };
+  if (!l.file.length && l.durAbs) return { s: l.durAbs };
+  if (l.durCat) return { s: l.durCat, circa: true };
+  return null;
+}
 function durLibro(l) { return l.file.length ? l.file.reduce(function (s, f) { return s + (f.dur || 0); }, 0) : l.durAbs || 0; }
 function posAssoluta(l) { if (!l.file.length && l.posAbs != null) return l.posAbs; var t = 0; for (var i = 0; i < l.pos.i && i < l.file.length; i++) t += l.file[i].dur || 0; return t + (l.pos.t || 0); }
 function mancaLibro(l) { return Math.max(0, durLibro(l) - posAssoluta(l)); }
