@@ -1,6 +1,6 @@
 <it-IT>
-Audiolibri rinnovati: Home a scaffali (continua ad ascoltare, continua la serie, preferiti, aggiunti di recente), Libreria, Serie e Autori, con pagine del libro, della serie e dell'autore e sinossi cercata online. Filtri per autore, serie, narratore, genere e lingua, nove ordinamenti, preferiti. Audiobookshelf riprende dal punto giusto dopo l'auto. Interfaccia più veloce e scorrimento più fluido. Correzioni: puntate segnate ascoltate per errore, ricerca degli audiolibri.
+Correzioni: le trascrizioni delle puntate tornano a funzionare; "Correggi dati e copertine" della Musica di nuovo attivo; la copertina scelta per un brano senza album ora si applica; una cartella svuotata non resta più aperta a schermo. Musica più rapida: libreria e copertine compaiono subito alla riapertura. Capitolo attuale nella scheda "Continua ad ascoltare". Pulsanti con sola icona leggibili con TalkBack.
 </it-IT>
 <en-US>
-Redesigned audiobooks: Home with shelves (continue listening, continue series, favourites, recently added), Library, Series and Authors, with book, series and author pages and synopsis fetched online. Filters by author, series, narrator, genre and language, nine sort orders, favourites. Audiobookshelf resumes at the right spot after Android Auto. Faster interface and smoother scrolling. Fixes: episodes wrongly marked as played, audiobook search.
+Fixes: episode transcripts work again; Music "Fix data and covers" works again; the cover chosen for a track without an album is now applied; an emptied folder no longer stays open on screen. Faster Music: library and covers appear instantly when you reopen it. Current chapter on the "Continue listening" card. Icon-only buttons now have TalkBack labels.
 </en-US>
