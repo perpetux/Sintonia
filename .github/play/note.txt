@@ -1,6 +1,6 @@
 <it-IT>
-Correzioni: le trascrizioni delle puntate tornano a funzionare; "Correggi dati e copertine" della Musica di nuovo attivo; la copertina scelta per un brano senza album ora si applica; una cartella svuotata non resta più aperta a schermo. Musica più rapida: libreria e copertine compaiono subito alla riapertura. Capitolo attuale nella scheda "Continua ad ascoltare". Pulsanti con sola icona leggibili con TalkBack.
+Android Auto: a fine puntata parte la seguente (coda o riproduzione intelligente) anche se l'app sul telefono è chiusa. Staccando l'auto durante un audiolibro, riaprendo l'app si ritrova il libro al punto giusto. Selezione delle puntate: nel menu "Altro" compaiono solo le azioni che servono.
 </it-IT>
 <en-US>
-Fixes: episode transcripts work again; Music "Fix data and covers" works again; the cover chosen for a track without an album is now applied; an emptied folder no longer stays open on screen. Faster Music: library and covers appear instantly when you reopen it. Current chapter on the "Continue listening" card. Icon-only buttons now have TalkBack labels.
+Android Auto: when an episode ends the next one starts (queue or smart playback) even if the app on the phone is closed. After disconnecting the car during an audiobook, reopening the app brings you back to the book at the right point. Episode selection: the "More" menu only shows the actions that apply.
 </en-US>
