@@ -99,4 +99,4 @@ Segnalazioni, idee e traduzioni sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUT
 
 ## Licenza
 
-Tutti i diritti riservati, vedi [LICENSE](LICENSE). Le versioni pubblicate fino al 16 dicembre 2026 restano MIT.
+Tutti i diritti riservati, vedi [LICENSE](LICENSE).

@@ -118,4 +118,4 @@ Translations live in `www/js/lingua.js` (one line per text, five columns).
 
 ## License
 
-All rights reserved, see [LICENSE](LICENSE). Versions published up to 16 December 2026 remain MIT.
+All rights reserved, see [LICENSE](LICENSE).
