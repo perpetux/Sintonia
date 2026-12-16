@@ -212,6 +212,18 @@ function leggiCacheM() {
     return true;
   }, function () { return false; });
 }
+/* numero dei brani senza aprire la sezione (menu Sezioni): copia sul telefono, altrimenti MediaStore se il permesso c'è già */
+function contaMusica() {
+  if (M.brani) return Promise.resolve(M.brani.length);
+  return DB.leggi(CACHE_M).then(function (c) { return c && c.v === 1 && c.grezzi ? c.grezzi : null; }, function () { return null; }).then(function (g) {
+    return g || Musica.permesso(false).then(function (si) { return si ? Musica.brani() : null; });
+  }).then(function (g) {
+    if (!g) return null;
+    var n = M.brani ? M.brani.length : braniScelti(g).length;
+    try { localStorage.setItem('sintonia-mus-n', String(n)); } catch (e) {}
+    return n;
+  }).catch(function () { return null; });
+}
 function firmaGrezzi(l) { return l ? l.length + ':' + hash(JSON.stringify(l)) : ''; }
 function ridisegnaMusica() { if (inMusica() && V.scheda === 'libreria') render(); else if (S.musicaOra) renderMini(); }
 function caricaLib(forza) {

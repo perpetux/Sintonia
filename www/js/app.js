@@ -1290,6 +1290,11 @@ var AZ = {
     var nm = M.brani ? M.brani.length : localStorage.getItem('sintonia-mus-n') != null ? +localStorage.getItem('sintonia-mus-n') : null; // anche prima di aprire la Musica
     apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v">' + r('podcast', 'mic', T('Podcast'), '#e2531f', Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), '#3d5a80', nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
       r('radio', 'radio', T('Radio'), '#8a5a44', np + (np === 1 ? ' ' + T('preferita') : ' ' + T('preferite'))) + r('musica', 'nota', T('Musica'), '#6d597a', nm != null ? nm + ' ' + (nm === 1 ? T('brano') : T('brani')) : '') + '</div>');
+    // numero mai salvato (Musica non ancora aperta con questa versione): contato ora dalla copia sul telefono o da MediaStore
+    if (nm == null && window.contaMusica) contaMusica().then(function (n) {
+      var el = n != null && $('#foglio [data-v="musica"] small');
+      if (el) el.textContent = n + ' ' + (n === 1 ? T('brano') : T('brani'));
+    });
   },
   selInizia: function (el) {
     var dove = el.dataset.dove || 'libreria';
