@@ -159,6 +159,33 @@ final class AutoLibreria {
         return null;
     }
 
+    /** Puntata da far partire dopo "fin" quando l'app non c'è: catena della coda, poi la scelta della riproduzione
+     *  intelligente fatta dall'app, poi le Novità; "gia" = già suonate in questa sessione. null = fermarsi. */
+    static String seguente(Context c, String fin, java.util.Set<String> gia) {
+        JSONObject d = dati(c);
+        String modo = d.optString("modo", "");
+        if (!"intelligente".equals(modo) && !"podcast".equals(modo)) return null;
+        JSONObject dopo = d.optJSONObject("dopo");
+        String s = dopo != null ? dopo.optString(fin, "") : "";
+        if (ok(d, s, fin, gia)) return s;
+        s = d.optString("primaCoda", "");
+        if (ok(d, s, fin, gia)) return s;
+        if (!"intelligente".equals(modo)) return null;
+        s = d.optString("poi", "");
+        if (ok(d, s, fin, gia)) return s;
+        JSONArray nov = d.optJSONArray("novita");
+        for (int i = 0; nov != null && i < nov.length(); i++) if (ok(d, nov.optString(i), fin, gia)) return nov.optString(i);
+        return null;
+    }
+
+    private static boolean ok(JSONObject d, String id, String fin, java.util.Set<String> gia) {
+        if (id == null || id.isEmpty() || id.equals(fin) || gia.contains(id)) return false;
+        JSONObject ep = d.optJSONObject("ep"), e = ep != null ? ep.optJSONObject(id) : null;
+        if (e == null) return false;
+        double dur = e.optDouble("dur", 0), pos = e.optDouble("pos", 0);
+        return !(dur > 0 && pos > dur - 30); // già sentita fino in fondo
+    }
+
     /** Punto da cui riprendere una puntata: posizione salvata dal servizio, altrimenti quella dell'app. */
     static long posizione(Context c, String eid) {
         String[] p = c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getString(eid, "").split("\\|");

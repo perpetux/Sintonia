@@ -633,6 +633,8 @@ selezionati|selected|seleccionados|sélectionnés|ausgewählt
 spostati|moved|movidos|déplacés|verschoben
 creata|created|creada|créé|erstellt
 tolte dall'archivio|unarchived|desarchivados|désarchivés|aus Archiv geholt
+Nessun'altra azione|No other actions|Ninguna otra acción|Aucune autre action|Keine weiteren Aktionen
+da ascoltare|to listen to|por escuchar|à écouter|zum Anhören
 tolti dalla cartella|removed from folder|quitados de la carpeta|retirés du dossier|aus Ordner entfernt
 errore|error|error|erreur|Fehler
 File OPML non leggibile|Unreadable OPML file|Archivo OPML ilegible|Fichier OPML illisible|OPML-Datei nicht lesbar

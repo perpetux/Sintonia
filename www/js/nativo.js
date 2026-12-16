@@ -40,6 +40,8 @@ var Lettore = (function () {
       statistiche: function () { return Plug.statistiche().then(function (r) { return r && r.lista || []; }, function () { return []; }); },
       posizioni: function () { return Plug.posizioni().then(function (r) { return r && r.lista || []; }, function () { return []; }); },
       posizioniLette: function (fatti) { return Plug.posizioniLette({ fatti: fatti }).catch(function () {}); },
+      // puntate finite ad app ferma, dopo le quali il servizio è passato da solo alla seguente (letta e svuotata)
+      finite: function () { return Plug.finite().then(function (r) { return r && r.lista || []; }, function () { return []; }); },
       // musica: elenco gestito da Media3
       caricaMusica: function (o) { return Plug.caricaMusica(o); },
       // audiolibri: un libro è un elenco di file (capitoli), id "<idLibro>:<indice>"
@@ -128,6 +130,7 @@ var Lettore = (function () {
     statistiche: function () { var l = window._statNative || []; window._statNative = []; return Promise.resolve(l); },
     posizioni: function () { return Promise.resolve(window._posNative || []); },
     posizioniLette: function (fatti) { window._posLette = fatti; window._posNative = []; return Promise.resolve(); },
+    finite: function () { var l = window._finiteNative || []; window._finiteNative = []; return Promise.resolve(l); },
     caricaLibro: function (o) {
       mus = { l: o.elenco.slice(), i: o.indice || 0, casuale: false, ripeti: 'no' };
       window._libroCaricato = o;

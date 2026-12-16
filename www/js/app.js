@@ -1019,8 +1019,26 @@ Lettore.on('fine', function (d) {
   // una puntata è finita solo vicino alla fine: un "finito" spurio appena caricata (stato rimasto da prima) non conta
   var e = !altroOra() && S.corrente && puntata(S.corrente);
   if (e && e.dur > 120 && (e.pos || 0) < e.dur - 60) return;
-  finita();
+  if (!e) { finita(); return; }
+  Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {
+    var ora = st && st.pronto && st.id ? String(st.id) : '';
+    if (ora && ora !== e.id && ora.charAt(0) === 'e' && S.corrente === e.id) { finitaNativa(e); if (window.adottaNativo) adottaNativo(st); return; }
+    finita();
+  });
 });
+/* puntata finita mentre l'app era ferma (Android Auto, schermo spento): il servizio è già passato alla seguente */
+function finitaNativa(e) {
+  if (!e || e.ascoltata) return;
+  segnaAscoltata(e, true);
+  if (window.registraFine) registraFine(e);
+  if (impPod(e.pid).dopoAscolto === 0 && e.file) eliminaFile(e);
+}
+function finiteNative() {
+  return Lettore.finite().then(function (l) {
+    l.forEach(function (id) { finitaNativa(puntata(id)); });
+    if (l.length) { salvaStato(); render(); }
+  }, function () {});
+}
 Lettore.on('errore', function (d) {
   if (S.radioOra) { if (d.riprova) { inCarica = true; aggiornaRadio(); } else radioErrore(); return; }
   if (S.musicaOra) { playing = false; inCarica = false; aggiornaPlay(); toast(T('Brano non riproducibile')); console.warn(d); return; }
@@ -1319,10 +1337,13 @@ var AZ = {
     fineSelEp();
     if (l.length) toastAzione(l.length + (l.length === 1 ? ' ' + T('puntata archiviata') : ' ' + T('puntate archiviate')), T('Annulla'), function () { rimetti(); render(); });
   },
-  selEpAltro: function () {
-    apriFoglio('<div class="menu-v"><button data-a="selEpDaAscoltare">' + I('aggiorna', 22) + T('Segna da ascoltare') + '</button>' +
-      '<button data-a="selEpDisarchivia">' + I('archivia', 22) + T('Togli dall\'archivio') + '</button>' +
-      '<button class="rosso" data-a="selEpElimina">' + I('cestino', 22) + T('Elimina file scaricati') + '</button></div>');
+  selEpAltro: function () { // solo le voci che valgono per almeno una delle puntate scelte
+    var l = puntateSel(), v = '';
+    if (l.some(function (e) { return e.ascoltata; })) v += '<button data-a="selEpDaAscoltare">' + I('aggiorna', 22) + T('Segna da ascoltare') + '</button>';
+    if (l.some(function (e) { return e.archiviata; })) v += '<button data-a="selEpDisarchivia">' + I('archivia', 22) + T('Togli dall\'archivio') + '</button>';
+    if (l.some(function (e) { return e.file || S.dl[e.id]; })) v += '<button class="rosso" data-a="selEpElimina">' + I('cestino', 22) + T('Elimina file scaricati') + '</button>';
+    if (!v) { toast(T('Nessun\'altra azione')); return; }
+    apriFoglio('<div class="menu-v">' + v + '</div>');
   },
   selEpDisarchivia: function () { var l = puntateSel(); l.forEach(function (e) { archivia(e, false); }); chiudiFoglio().then(function () { toast(l.length + ' ' + T('tolte dall\'archivio')); fineSelEp(); }); },
   cercaEp: function () { if (V.cercaEp != null) { V.cercaEp = null; } else { V.cercaEp = ''; V.cercaEpFuoco = true; } render(); },
@@ -1336,7 +1357,7 @@ var AZ = {
     var l = puntateSel(); l.forEach(segnaFatta);
     toast(l.length + (l.length === 1 ? ' ' + T('puntata segnata come ascoltata') : ' ' + T('puntate segnate come ascoltate'))); fineSelEp();
   },
-  selEpDaAscoltare: function () { var l = puntateSel(); l.forEach(function (e) { segnaAscoltata(e, false); }); chiudiFoglio().then(function () { toast(l.length + ' da ascoltare'); fineSelEp(); }); },
+  selEpDaAscoltare: function () { var l = puntateSel(); l.forEach(function (e) { segnaAscoltata(e, false); }); chiudiFoglio().then(function () { toast(l.length + ' ' + T('da ascoltare')); fineSelEp(); }); },
   selEpCoda: function () { var l = puntateSel(); l.forEach(function (e) { inCoda(e.id, 'fondo'); }); toast(l.length + ' ' + T('in coda')); fineSelEp(); },
   selEpScarica: function () { var l = puntateSel().filter(function (e) { return !e.file; }); l.forEach(scarica); toast(l.length + ' ' + T('download avviati')); fineSelEp(); },
   selEpElimina: function () {
@@ -2137,7 +2158,7 @@ window.addEventListener('resize', rimbalzo(function () {
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     temaDiSistema();
-    posizioniNative();
+    posizioniNative(); finiteNative();
     riprendiDownload(); pulizia(); aggiornaRete().then(scaricaInAttesa);
     if (inMusica() && M.permesso === false) caricaLib(true); // permesso dato dalle impostazioni
     Lettore.stato().then(function (st) { if (window.adottaNativo && adottaNativo(st)) return; if (S.musicaOra) { if (st && st.pronto) { musicaStato(st); aggiornaPlay(); } return; } if (S.libroOra) { if (st && st.pronto) { libroStato(st); aggiornaPlay(); } return; } if (S.radioOra) { if (st && st.pronto) { radioStato(st); aggiornaPlay(); } return; } if (st && st.pronto && st.id === S.corrente) { playing = !!st.playing; var e = puntata(S.corrente); if (e && st.pos) e.pos = st.pos; aggiornaPlay(); } });
@@ -2211,7 +2232,7 @@ function posizioniNative() {
 }
 // si parte quando tutti gli script sono caricati: l'archivio può rispondere prima (tra uno script e l'altro)
 new Promise(function (ok) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok); else ok(); })
-  .then(caricaTutto).then(controllaFile).then(posizioniNative).then(function () {
+  .then(caricaTutto).then(controllaFile).then(posizioniNative).then(finiteNative).then(function () {
   if (window.inviaOpzMusica) inviaOpzMusica();
   assicuraCopertine();
   if (window.sincronizza) { syncPianifica(); if (S.imp.sync) setTimeout(function () { sincronizza('avvio').catch(function () {}); }, 2500); }
@@ -2224,16 +2245,18 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
   if (erroreNativo) toast(T('Lettore nativo non disponibile') + ': ' + erroreNativo);
   aggiornaSpazio();
   Lettore.salti(S.imp.indietro, S.imp.avanti);
-  Lettore.stato().then(function (st) { if (window.adottaNativo) adottaNativo(st); }, function () {}); // partito dall'auto con l'app chiusa
-  if (S.musicaOra) Lettore.stato().then(function (st) { if (st && st.pronto) musicaStato(st); aggiornaPlay(); });
-  else if (S.libroOra && window.avvioLibro) avvioLibro();
-  else if (S.radioOra) Lettore.stato().then(function (st) { if (st && st.pronto) radioStato(st); aggiornaPlay(); });
-  else if (S.corrente && puntata(S.corrente)) {
-    Lettore.stato().then(function (st) {
+  // prima si guarda cosa c'è nel lettore: se è partito altro dall'auto (anche se ora è in pausa) l'app lo prende come suo
+  // e non ci ricarica sopra la sua puntata (prima un audiolibro ascoltato in auto veniva sostituito da un pezzo di podcast)
+  Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {
+    if (window.adottaNativo && adottaNativo(st)) return;
+    if (S.musicaOra) { if (st && st.pronto) musicaStato(st); aggiornaPlay(); }
+    else if (S.libroOra && window.avvioLibro) avvioLibro();
+    else if (S.radioOra) { if (st && st.pronto) radioStato(st); aggiornaPlay(); }
+    else if (S.corrente && puntata(S.corrente)) {
       if (st && st.pronto && st.id === S.corrente) { playing = !!st.playing; aggiornaPlay(); }
       else prepara(puntata(S.corrente), false);
-    });
-  }
+    }
+  });
   if (Date.now() - (S.imp.ultimoAgg || 0) > 36e5 && Object.keys(S.podcast).length) aggiornaTuttiUI(true);
   if (window.aggAvvio) aggAvvio();
 }, function (e) { vista.innerHTML = '<div class="pagina"><div class="vuoto">' + T('Errore all\'avvio') + ': ' + esc(e && e.message) + '</div></div>'; });

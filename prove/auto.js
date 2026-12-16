@@ -38,7 +38,21 @@ const { chromium } = require('playwright'); const path = require('path');
   v('adottata la radio', await pg.evaluate(() => S.radioOra === 'rA'));
   await pg.evaluate(() => adottaNativo({ pronto: true, id: 'bL:0', playing: true, vuole: true, pos: 5 }));
   v('adottato il libro', await pg.evaluate(() => S.libroOra === 'bL' && !S.radioOra && S.libri.bL.pos.i === 0));
-  v('in pausa non si adotta niente', await pg.evaluate(id => !adottaNativo({ pronto: true, id, playing: false, vuole: false }), altro));
+  // staccata l'auto il lettore è in pausa: quello che contiene si adotta lo stesso (prima l'app ci ricaricava sopra la puntata)
+  await pg.evaluate(id => { ascolta(id); S.imp.sezione = 'podcast'; }, ids[0]);
+  v('libro in pausa adottato', await pg.evaluate(() => adottaNativo({ pronto: true, id: 'bL:1', playing: false, vuole: false, pos: 77 }) && S.libroOra === 'bL' && !playing));
+  v('l\'app passa alla sezione Audiolibri', await pg.evaluate(() => S.imp.sezione === 'libri'));
+  v('stesso elemento: niente da adottare', await pg.evaluate(() => !adottaNativo({ pronto: true, id: 'bL:1', playing: false, vuole: false })));
+  // a fine puntata con l'app ferma il servizio sceglie da auto.json
+  const d2 = await pg.evaluate(id => { S.imp.sezione = 'podcast'; ascolta(id); S.imp.fineCoda = 'intelligente'; autoUltimo = ''; scriviAutoOra(); return window._auto; }, ids[0]);
+  v('dopo la puntata in ascolto viene la coda', d2.dopo[ids[0]] === ids[1] && d2.primaCoda === ids[1], d2.dopo);
+  v('dopo l\'ultima della coda: scelta intelligente', !!d2.dopo[ids[1]] && d2.dopo[ids[1]] !== ids[1] && !!d2.ep[d2.dopo[ids[1]]], d2.dopo);
+  v('scelta generica e modo', d2.modo === 'intelligente' && !!d2.poi && !!d2.ep[d2.poi], [d2.modo, d2.poi]);
+  const d3 = await pg.evaluate(() => { S.imp.fineCoda = 'ferma'; autoUltimo = ''; scriviAutoOra(); return window._auto; });
+  v('con "Fermati" il servizio non continua', d3.modo === 'ferma' && !d3.poi, [d3.modo, d3.poi]);
+  // puntate finite dal servizio ad app ferma: segnate come ascoltate alla riapertura
+  await pg.evaluate(id => { window._finiteNative = [id]; return finiteNative(); }, ids[1]);
+  v('finita ad app ferma segnata come ascoltata', await pg.evaluate(id => puntata(id).ascoltata && S.coda.indexOf(id) < 0, ids[1]));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

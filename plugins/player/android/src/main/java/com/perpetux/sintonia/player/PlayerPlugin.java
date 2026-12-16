@@ -484,6 +484,18 @@ public class PlayerPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Puntate finite ad app ferma dopo le quali il servizio è passato alla seguente (PlaybackService.FINITE): lette e svuotate. */
+    @PluginMethod
+    public void finite(PluginCall call) {
+        android.content.SharedPreferences sp = getContext().getSharedPreferences(PlaybackService.FINITE, 0);
+        JSArray l = new JSArray();
+        for (String id : sp.getAll().keySet()) l.put(id);
+        sp.edit().clear().apply();
+        JSObject r = new JSObject();
+        r.put("lista", l);
+        call.resolve(r);
+    }
+
     /** "fatti" = id -> ora della voce letta: si toglie solo se nel frattempo il servizio non l'ha riscritta. */
     @PluginMethod
     public void posizioniLette(PluginCall call) {

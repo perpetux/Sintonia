@@ -386,6 +386,14 @@ public class PlaybackService extends MediaLibraryService {
         }
         @Override public void onPlaybackStateChanged(int st) {
             if (st == Player.STATE_ENDED && player != null && eRadio(player.getCurrentMediaItem())) riprova();
+            // puntata finita: di solito l'app sceglie la seguente; se entro 4 s non l'ha fatto (app chiusa, Android Auto,
+            // WebView fermata dal sistema) la sceglie il servizio da auto.json
+            if (st == Player.STATE_ENDED && player != null) {
+                MediaItem m = player.getCurrentMediaItem();
+                if (m != null && m.mediaId.startsWith("e") && !player.getPauseAtEndOfMediaItems()) { // con il timer "a fine puntata" ci si ferma
+                    String fin = m.mediaId; main.postDelayed(() -> continuaDopo(fin), 4000);
+                }
+            }
         }
         @Override public void onPlayerError(@NonNull PlaybackException e) {
             riprovo = false;
@@ -411,6 +419,26 @@ public class PlaybackService extends MediaLibraryService {
     // L'app (WebView) in secondo piano può essere fermata o uccisa dal sistema mentre l'audio continua:
     // qui la posizione si scrive ogni 5 s in ascolto, a ogni pausa o salto e alla chiusura; l'app la rilegge all'avvio.
     static final String POSIZIONI = "sintonia-posizioni";
+    /** Puntate finite ad app ferma (id -> ora): l'app le segna come ascoltate quando si riapre. */
+    static final String FINITE = "sintonia-finite";
+    private final java.util.Set<String> giaInAuto = new java.util.HashSet<>();
+
+    private void continuaDopo(String fin) {
+        if (player == null) return;
+        MediaItem ora = player.getCurrentMediaItem();
+        if (ora == null || !ora.mediaId.equals(fin) || player.getPlaybackState() != Player.STATE_ENDED) return; // l'app ha già scelto
+        getSharedPreferences(FINITE, 0).edit().putLong(fin, System.currentTimeMillis()).apply();
+        giaInAuto.add(fin);
+        String poi = AutoLibreria.seguente(this, fin, giaInAuto);
+        if (poi == null) return;
+        MediaItem x = AutoLibreria.voce(this, poi);
+        if (x == null || x.localConfiguration == null) return;
+        giaInAuto.add(poi);
+        attributi(false);
+        player.setMediaItem(x, AutoLibreria.posizione(this, poi));
+        player.prepare();
+        player.play();
+    }
 
     private void salvaPosizione() {
         if (player == null) return;
