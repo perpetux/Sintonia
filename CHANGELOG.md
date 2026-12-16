@@ -3,7 +3,18 @@
 Versioned releases are published on [GitHub Releases](https://github.com/perpetux/Sintonia/releases).
 Every change on `main` also produces a test build ("latest build").
 
-## Next version (in progress)
+## 1.3.1 (2026-12-16)
+- Fix: episode transcripts were broken in 1.3.0
+- Fix: Music "Fix data and covers" stopped working; the cover chosen for a track without an album was not applied
+- Fix: a folder emptied or removed elsewhere stayed open on screen
+- Music: library and covers are kept on the phone and appear instantly when reopening; the phone is re-read quietly in the background
+- Audiobooks: current chapter on the "Continue listening" card
+- Accessibility: TalkBack labels on every icon-only button, in 5 languages
+
+## 1.3.0 (2026-12-14)
+- Audiobooks redesigned: Home with shelves, Library, Series and Authors, with book, series and author pages and synopsis fetched online
+- Audiobooks: filters by author, series, narrator, genre and language, nine sort orders, favourites
+- Audiobookshelf resumes at the right spot after Android Auto
 - Fix: after an audiobook or a radio (also started from the car), a late "finished" signal could mark the newly chosen episode as played
 - Smaller, optimised app code (R8), as required by Google Play
 
