@@ -1,4 +1,4 @@
-Sintonia è un'app per podcast, radio e la musica del telefono. È gratuita e completa: nessuna funzione a pagamento, nessuna pubblicità, nessun account. È open source (MIT).
+Sintonia è un'app per podcast, radio e la musica del telefono. È gratuita e completa: nessuna funzione a pagamento, nessuna pubblicità, nessun account. Il codice è pubblico su GitHub.
 
 LA LIBRERIA COME LA VUOI
 • Griglia di copertine da riordinare col dito, con cartelle in quattro dimensioni come sulla schermata Home

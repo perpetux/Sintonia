@@ -22,7 +22,7 @@
 
 Molte app per podcast fanno pagare le parti migliori: cartelle, segnalibri, capitoli, temi, sincronizzazione.
 Sintonia dà tutto a tutti, gratis, e tiene i dati sul telefono. Non c'è un server e nessun tracciamento. Il codice è
-open source con licenza MIT.
+pubblico su GitHub.
 
 ## Funzioni
 
@@ -99,4 +99,4 @@ Segnalazioni, idee e traduzioni sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUT
 
 ## Licenza
 
-[MIT](LICENSE)
+Tutti i diritti riservati, vedi [LICENSE](LICENSE). Le versioni pubblicate fino al 16 dicembre 2026 restano MIT.

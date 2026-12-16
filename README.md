@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/perpetux/Sintonia/releases"><img alt="Release" src="https://img.shields.io/github/v/release/perpetux/Sintonia?include_prereleases&label=release&color=e2531f"></a>
   <a href="https://github.com/perpetux/Sintonia/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/perpetux/Sintonia/total?color=1f1c18"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1c18"></a>
+  <a href="LICENSE"><img alt="License: all rights reserved" src="https://img.shields.io/badge/license-all%20rights%20reserved-1f1c18"></a>
   <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-1f1c18">
   <a href="https://ko-fi.com/perpetux"><img alt="Ko-fi" src="https://img.shields.io/badge/support-Ko--fi-e2531f"></a>
 </p>
@@ -30,7 +30,7 @@
 
 Most podcast apps lock the good parts behind a subscription: folders, bookmarks, chapters, themes, sync.
 Sintonia gives everything to everyone, for free, and keeps your data on your phone. There is no server and no
-tracking. The code is open source under the MIT license.
+tracking. The source code is public on GitHub.
 
 ## Features
 
@@ -118,4 +118,4 @@ Translations live in `www/js/lingua.js` (one line per text, five columns).
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved, see [LICENSE](LICENSE). Versions published up to 16 December 2026 remain MIT.
