@@ -998,6 +998,32 @@ public class PlayerPlugin extends Plugin {
         Tg.di(getContext()).chiedi(call, q);
     }
 
+    /** Aggiornamento della versione GitHub (classe Aggiornamento): permesso, impostazione, scarica e apri l'installatore. */
+    @PluginMethod
+    public void aggPuoInstallare(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("value", Aggiornamento.puoInstallare(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void aggPermesso(PluginCall call) {
+        try { Aggiornamento.apriPermesso(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void aggScarica(PluginCall call) {
+        String url = call.getString("url");
+        new Thread(() -> {
+            try {
+                Aggiornamento.scaricaEInstalla(getContext(), url, p -> { JSObject o = new JSObject(); o.put("pct", p); notifyListeners("aggiornamento", o); });
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "scaricamento non riuscito");
+            }
+        }).start();
+    }
+
     /** Audiobookshelf: server (host:porta) e token d'accesso del momento, per lo streaming e i download. Vuoti = scollegato. */
     @PluginMethod
     public void absToken(PluginCall call) {

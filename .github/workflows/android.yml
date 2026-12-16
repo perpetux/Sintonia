@@ -74,6 +74,11 @@ jobs:
           sed -i "s/^var BUILD = '';/var BUILD = '${GITHUB_RUN_NUMBER}';/; s/^var VERSIONE = '[^']*';/var VERSIONE = '${VERSION}';/" www/js/app.js
           # versione per il Play Store solo dai tag v* (quando lo decide Salvo); le build di tutti i giorni sono solo APK
           if [ "${{ matrix.variante }}" = play ]; then sed -i "s/^var CANALE = '[^']*';/var CANALE = 'play';/" www/js/app.js; fi
+          # aggiornamento dall'app solo nella versione GitHub: Google Play vieta REQUEST_INSTALL_PACKAGES
+          if [ "${{ matrix.variante }}" = play ]; then
+            sed -i '/REQUEST_INSTALL_PACKAGES/d' plugins/player/android/src/main/AndroidManifest.xml
+            ! grep -q REQUEST_INSTALL_PACKAGES plugins/player/android/src/main/AndroidManifest.xml
+          fi
           # icona a tema di Android 13+: livello monocromatico (disegno nel plugin) aggiunto all'icona adattiva
           for f in android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml; do
             grep -q monochrome "$f" || sed -i 's#</adaptive-icon>#    <monochrome android:drawable="@drawable/ic_sintonia_monocromo"/>\n</adaptive-icon>#' "$f"
@@ -88,6 +93,10 @@ jobs:
         working-directory: android
         run: |
           if [ "${{ matrix.variante }}" = play ]; then ./gradlew --no-daemon bundleRelease; else ./gradlew --no-daemon assembleRelease; fi
+          # controllo sul manifest finale: il permesso d'installazione c'è solo nella versione GitHub
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "manifest: $M"; [ -n "$M" ]
+          if [ "${{ matrix.variante }}" = play ]; then ! grep -q REQUEST_INSTALL_PACKAGES "$M"; else grep -q REQUEST_INSTALL_PACKAGES "$M"; fi
 
       - name: Firma
         env:

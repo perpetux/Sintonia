@@ -761,7 +761,7 @@ function altroComune() {
     '<button class="voce" data-a="ripristina">' + I('aggiorna', 22) + '<span class="t">' + T('Ripristina una copia') + '</span></button></div>' +
     (window.syncRighe ? syncRighe() : '') +
     righeSostieni() +
-    '<h3 class="sez">Sintonia</h3><div class="lista"><div class="voce">' + I(S.imp.sostenitore ? 'cuore' : 'mic', 22) + '<span class="t">' + T('Versione') + '</span><span class="v">' + VERSIONE + (CANALE === 'play' ? '' : (BUILD ? ' · build ' + BUILD : '') + ' · GitHub') + '</span></div>' +
+    '<h3 class="sez">Sintonia</h3><div class="lista"><div class="voce">' + I(S.imp.sostenitore ? 'cuore' : 'mic', 22) + '<span class="t">' + T('Versione') + '</span><span class="v">' + VERSIONE + (CANALE === 'play' ? '' : (BUILD ? ' · build ' + BUILD : '') + ' · GitHub') + '</span></div>' + (window.rigaAggiorna ? rigaAggiorna() : '') +
     '<a class="voce" href="https://github.com/perpetux/Sintonia" target="_blank" style="color:inherit;text-decoration:none">' + I('link', 22) + '<span class="t">' + T('Codice sorgente') + '</span><span class="v">MIT</span></a>' +
     '<a class="voce" href="https://perpetux.github.io/Sintonia/privacy.html#' + LINGUA + '" target="_blank" style="color:inherit;text-decoration:none">' + I('scudo', 22) + '<span class="t">' + T('Privacy') + '</span></a></div>';
 }
@@ -2230,6 +2230,7 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
     });
   }
   if (Date.now() - (S.imp.ultimoAgg || 0) > 36e5 && Object.keys(S.podcast).length) aggiornaTuttiUI(true);
+  if (window.aggAvvio) aggAvvio();
 }, function (e) { vista.innerHTML = '<div class="pagina"><div class="vuoto">' + T('Errore all\'avvio') + ': ' + esc(e && e.message) + '</div></div>'; });
 
 /* ---------- nomi dei pulsanti con la sola icona, per TalkBack (non cambiano l'aspetto) ---------- */

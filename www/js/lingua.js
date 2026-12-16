@@ -17,6 +17,12 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Nuova versione|New version|Nueva versión|Nouvelle version|Neue Version
+Aggiorna ora|Update now|Actualizar ahora|Mettre à jour|Jetzt aktualisieren
+Cerca aggiornamenti|Check for updates|Buscar actualizaciones|Rechercher des mises à jour|Nach Updates suchen
+Nessun aggiornamento|Up to date|Actualizada|À jour|Aktuell
+Controllo non riuscito|Check failed|Error al comprobar|Échec de la vérification|Prüfung fehlgeschlagen
+Consenti l'installazione di app|Allow installing apps|Permite instalar aplicaciones|Autorisez l'installation d'applications|Installation von Apps erlauben
 Sinossi da|Synopsis from|Sinopsis de|Synopsis de|Inhalt von
 Cerca la sinossi|Search the synopsis|Buscar la sinopsis|Chercher le résumé|Inhalt suchen
 Sinossi non trovata|Synopsis not found|Sinopsis no encontrada|Résumé introuvable|Inhalt nicht gefunden
