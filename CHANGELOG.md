@@ -3,6 +3,10 @@
 Versioned releases are published on [GitHub Releases](https://github.com/perpetux/Sintonia/releases).
 Every change on `main` also produces a test build ("latest build").
 
+## Unreleased
+- License: GPL-3.0-or-later (open source), with an additional permission for Google Play services and Play Billing
+- User manual and full feature list in `guide/` (English and Italian)
+
 ## 1.3.2 (2026-12-16)
 - Android Auto: when an episode ends, the next one (queue or smart playback) starts even if the app on the phone is closed
 - Android Auto: after disconnecting during an audiobook, the app reopens on the book instead of loading a podcast over it

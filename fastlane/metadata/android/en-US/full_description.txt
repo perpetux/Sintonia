@@ -1,4 +1,4 @@
-Sintonia is an app for podcasts, radio and the music on your phone. It is free and complete: no paid features, no ads, no account. The source code is public on GitHub.
+Sintonia is an app for podcasts, radio and the music on your phone. It is free and complete: no paid features, no ads, no account. It is open source (GPL-3.0).
 
 YOUR LIBRARY, YOUR WAY
 • Artwork grid you arrange by dragging, with folders in four sizes, like on your home screen
