@@ -30,7 +30,7 @@ window.addEventListener('popstate', function () {
     setTimeout(function () { ca.classList.remove('aperto', 'chiude'); }, 170);
     V.cartella = null; V.riordinaCart = false; if (V.sel && V.sel.dove === 'cartella') V.sel = null; render();
   }
-  else if (n === 'pagina') { V.pila.pop(); V.selEp = null; V.anim = 'indietro'; if (!rimettiTenuta()) render(); }
+  else if (n === 'pagina') tornaPagina();
   var f = attesaPop.shift();
   if (f) setTimeout(f, 0);
 });
@@ -59,7 +59,16 @@ function firmaLibreria() {
 function apri(p) {
   if (!V.pila.length) {
     vistaTenuta = null; var fr = firmaLibreria(), nodo = vista.firstElementChild; if (fr && nodo) vistaTenuta = { nodo: nodo, scroll: vista.scrollTop, chiave: chiaveVista, firma: fr }; }
+  scorriPila[V.pila.length] = vista.scrollTop; scorriPila.length = V.pila.length + 1;
   V.anim = 'avanti'; V.selEp = null; V.cercaEp = null; V.pila.push(p); apriStrato('pagina'); render(); vista.scrollTop = 0;
+}
+/* posizione di ogni livello (0 = la scheda, 1 = la prima pagina aperta…): tornando indietro si ritrova anche quando la
+   pagina va ridisegnata (dati cambiati in sottofondo, pagina dentro un'altra pagina) */
+var scorriPila = [];
+function tornaPagina() {
+  V.pila.pop(); V.selEp = null; V.anim = 'indietro';
+  if (rimettiTenuta()) return;
+  render(); var sc = scorriPila[V.pila.length]; if (sc) vista.scrollTop = sc;
 }
 function rimettiTenuta() {
   if (V.pila.length) return false;           // si torna a un'altra pagina: la libreria resta da parte
