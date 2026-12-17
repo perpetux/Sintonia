@@ -161,7 +161,7 @@ function pagLibro(id) {
     (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
-  if (!dm && l.descr && !l.durCercata && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // solo la durata
+  if (!dm && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata dal catalogo (anche se la sinossi c'è già o non si è trovata)
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
   else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
@@ -182,7 +182,7 @@ function pagSerieL(k) {
   var s = serieDaChiave(k);
   if (!s) return testa(T('Serie'), '', true) + '<div class="vuoto"><span>' + T('Nessun libro') + '</span></div>';
   var mod = VL.modSerie === k;
-  var dur = s.libri.reduce(function (a, l) { return a + durLibro(l); }, 0);
+  var dur = s.libri.reduce(function (a, l) { return a + durStimata(l); }, 0);
   var h = testa('', '<button class="tb testo" data-a="serieModifica">' + (mod ? T('Fatto') : T('Modifica')) + '</button>', true) +
     '<div class="ps-testa">' + pilaSerie(s) + '<div><h2>' + esc(s.nome) + '</h2><p>' + esc([s.autore, s.libri.length + ' ' + (s.libri.length === 1 ? T('libro') : T('libri'))].filter(Boolean).join(' · ')) +
     '<br>' + esc([dur ? durataBreve(dur) : '', s.finiti ? s.finiti + ' ' + (s.finiti === 1 ? T('finito') : T('finiti')) : ''].filter(Boolean).join(' · ')) + '</p></div></div>';
@@ -230,7 +230,7 @@ function metteInSerie(l, nome, num) {
 function pagAutoreL(nome) {
   var a = autoriDi(libriVisibili()).find(function (x) { return piega(x.nome) === piega(nome); });
   if (!a) return testa(nome, '', true);
-  var serie = serieDi(a.libri), dur = a.libri.reduce(function (x, l) { return x + durLibro(l); }, 0);
+  var serie = serieDi(a.libri), dur = a.libri.reduce(function (x, l) { return x + durStimata(l); }, 0);
   var h = testa('', '', true) + '<div class="pa-testa"><div class="f" style="background:' + colAutore(a.nome) + '">' + esc(iniziali(a.nome)) + '</div><div><h2>' + esc(a.nome) + '</h2><p>' +
     esc([a.libri.length + ' ' + (a.libri.length === 1 ? T('libro') : T('libri')), serie.length ? serie.length + ' ' + T('serie') : ''].filter(Boolean).join(' · ')) + (dur ? '<br>' + esc(durataBreve(dur)) : '') + '</p></div></div>';
   if (serie.length) h += scaffale(T('Serie'), serie.map(cartaSerie).join(''));
@@ -350,7 +350,7 @@ function cercaDatiLibro(l) {
   if (serveDescr) l.descrCercata = Date.now();
   if (serveDur) l.durCercata = Date.now();
   VL.cercaDescr = l.id;
-  return schedaAudible(l).catch(function () { return null; }).then(function (p) {
+  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
     if (p) {
       if (p.runtime_length_min > 0 && !l.durCat) l.durCat = p.runtime_length_min * 60; // durata dal catalogo (minuti)
       if (!serveDescr) return;

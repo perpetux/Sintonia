@@ -32,6 +32,9 @@ function durMostrata(l) {
   if (l.durCat) return { s: l.durCat, circa: true };
   return null;
 }
+/* durata migliore che si conosce (per elenchi, serie e autori); testoDur la scrive con "circa" se viene dal catalogo */
+function durStimata(l) { var d = durMostrata(l); return d ? d.s : 0; }
+function testoDur(l) { var d = durMostrata(l); return d ? (d.circa ? T('circa') + ' ' : '') + durataBreve(d.s) : ''; }
 function durLibro(l) { return l.file.length ? l.file.reduce(function (s, f) { return s + (f.dur || 0); }, 0) : l.durAbs || 0; }
 function posAssoluta(l) { if (!l.file.length && l.posAbs != null) return l.posAbs; var t = 0; for (var i = 0; i < l.pos.i && i < l.file.length; i++) t += l.file[i].dur || 0; return t + (l.pos.t || 0); }
 function mancaLibro(l) { return Math.max(0, durLibro(l) - posAssoluta(l)); }
@@ -383,7 +386,7 @@ function foglioCapitoli() {
   if (VL.segF && !tipi.some(function (x) { return x[0] === VL.segF; })) VL.segF = '';
   var segni = tutti.filter(function (g) { return !VL.segF || g.tipo === VL.segF; });
   var caps = capitoliLibro(l);
-  apriFoglio('<h2>' + T('Capitoli') + '</h2><div class="sotto">' + esc(l.titolo) + ' · ' + durataBreve(durLibro(l)) + '</div>' +
+  apriFoglio('<h2>' + T('Capitoli') + '</h2><div class="sotto">' + esc([l.titolo, testoDur(l)].filter(Boolean).join(' · ')) + '</div>' +
     (tutti.length ? '<h3 class="sez">' + T('Segnalibri') + '</h3>' +
       (tipi.length ? '<div class="chips">' + [['', T('Tutti')]].concat(tipi.map(function (x) { return [x[0], T(x[1])]; })).map(function (x) {
         return '<button class="chip' + ((VL.segF || '') === x[0] ? ' on' : '') + '" data-a="libSegniF" data-v="' + x[0] + '">' + x[1] + '</button>';
@@ -653,7 +656,7 @@ function cartaLibro(l) {
     '<button class="lib-menu" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 18) + '</button>' + segnoFonte(l) + '</div><b>' + esc(l.titolo) + '</b><span>' + esc(S.imp.libRagg === 'autore' && l.serie ? serieTesto(l) : l.autore || serieTesto(l)) + '</span></div>';
 }
 function rigaLibro(l) {
-  return '<div class="riga" data-a="libPagina" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="c">' + copL(l) + '</div><div class="t"><b>' + esc(l.titolo) + '</b><span>' + esc([l.autore, serieTesto(l), testoManca(l) || durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</span>' + (l.src === 'abs' ? '<small class="abs-dl" data-absdl="' + l.id + '">' + esc(testoDlAbs(l)) + '</small>' : '') +
+  return '<div class="riga" data-a="libPagina" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="c">' + copL(l) + '</div><div class="t"><b>' + esc(l.titolo) + '</b><span>' + esc([l.autore, serieTesto(l), testoManca(l) || testoDur(l)].filter(Boolean).join(' · ')) + '</span>' + (l.src === 'abs' ? '<small class="abs-dl" data-absdl="' + l.id + '">' + esc(testoDlAbs(l)) + '</small>' : '') +
     '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div></div><button class="ib" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 20) + '</button></div>';
 }
 function aggiornaCarteLibri() {
@@ -829,7 +832,7 @@ var AZL = {
   libPlay: function (el) { var id = el.dataset.id; if (S.libroOra === id) ppLibro(); else ascoltaLibro(id); },
   libMenu: function (el) {
     var l = S.libri[el.dataset.id]; if (!l) return;
-    apriFoglio('<h2>' + esc(l.titolo) + '</h2><div class="sotto">' + esc([l.autore, l.src === 'abs' ? 'Audiobookshelf' : l.src === 'tg' ? 'Telegram · ' + l.file.length + ' ' + T('file') : l.file.length + ' ' + T('file'), durataBreve(durLibro(l))].filter(Boolean).join(' · ')) + '</div>' +
+    apriFoglio('<h2>' + esc(l.titolo) + '</h2><div class="sotto">' + esc([l.autore, l.src === 'abs' ? 'Audiobookshelf' : l.src === 'tg' ? 'Telegram · ' + l.file.length + ' ' + T('file') : l.file.length + ' ' + T('file'), testoDur(l)].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="azioni">' +
       '<button data-a="libPlay" data-id="' + l.id + '" data-chiudi="1">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 24) + (suonaLibro(l.id) ? T('Pausa') : T('Ascolta')) + '</button>' +
       GRUPPI_L.map(function (g) { return g[0] === l.gruppo ? '' : '<button data-a="libGruppo" data-id="' + l.id + '" data-v="' + g[0] + '">' + I(g[0] === 'finito' ? 'spunta' : g[0] === 'nuovo' ? 'aggiorna' : 'play', 24) + T(g[1]) + '</button>'; }).join('') +
