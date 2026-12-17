@@ -23,18 +23,19 @@ function copLibro(l) {
   return NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(l.cop) + '?v=' + (l.copV || 0) : l.cop;
 }
 function copL(l) { return cop({ titolo: l.titolo, id: l.id }, copLibro(l)); }
-/* durata da mostrare nella pagina del libro: somma dei file solo se le durate sono tutte note (i file di Telegram mandati come
-   documento e quelli non ancora letti non ce l'hanno), altrimenti Audiobookshelf o il catalogo di Audible (con "circa") */
+/* durata da mostrare (Salvo, 2026-12-17: "preferenzialmente deve sempre cercare su Audible"): prima quella del catalogo di
+   Audible; se il libro non c'è, la somma dei file se le durate sono tutte note (i file di Telegram mandati come documento e
+   quelli non ancora letti non ce l'hanno), poi Audiobookshelf */
 function durNota(l) { return l.file.length > 0 && l.file.every(function (f) { return f.dur > 0; }); }
 function durMostrata(l) {
+  if (l.durCat) return { s: l.durCat };
   if (durNota(l)) return { s: durLibro(l) };
   if (!l.file.length && l.durAbs) return { s: l.durAbs };
-  if (l.durCat) return { s: l.durCat, circa: true };
   return null;
 }
-/* durata migliore che si conosce (per elenchi, serie e autori); testoDur la scrive con "circa" se viene dal catalogo */
+/* durata migliore che si conosce (per elenchi, serie e autori) */
 function durStimata(l) { var d = durMostrata(l); return d ? d.s : 0; }
-function testoDur(l) { var d = durMostrata(l); return d ? (d.circa ? T('circa') + ' ' : '') + durataBreve(d.s) : ''; }
+function testoDur(l) { var d = durMostrata(l); return d ? durataBreve(d.s) : ''; }
 function durLibro(l) { return l.file.length ? l.file.reduce(function (s, f) { return s + (f.dur || 0); }, 0) : l.durAbs || 0; }
 function posAssoluta(l) { if (!l.file.length && l.posAbs != null) return l.posAbs; var t = 0; for (var i = 0; i < l.pos.i && i < l.file.length; i++) t += l.file[i].dur || 0; return t + (l.pos.t || 0); }
 function mancaLibro(l) { return Math.max(0, durLibro(l) - posAssoluta(l)); }

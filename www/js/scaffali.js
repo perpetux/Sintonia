@@ -14,7 +14,17 @@ function barraSezioniLibri() {
   var s = sezL();
   return '<div class="sez-l">' + SEZ_L.map(function (x) { return '<button class="' + (x[0] === s ? 'on' : '') + '" data-a="libSez" data-v="' + x[0] + '">' + T(x[1]) + '</button>'; }).join('') + '</div>';
 }
+/* durata di Audible per tutti i libri, uno ogni 3 s in sottofondo (una passata per avvio, quando si apre la sezione) */
+function durateAudible() {
+  if (VL.durGiro) return; VL.durGiro = 1;
+  (function prossimo() {
+    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5); });
+    if (!l) return;
+    cercaDatiLibro(l).then(function () { setTimeout(prossimo, 3000); });
+  })();
+}
 function corpoSezioneLibri() {
+  setTimeout(durateAudible, 4000);
   uniformaSerie();
   var s = sezL();
   if (s === 'libreria') return corpoLibri();
@@ -156,12 +166,12 @@ function pagLibro(id) {
     '<h2>' + esc(l.titolo) + '</h2>' +
     '<p>' + (l.autore ? '<button class="lnk" data-a="autoreApri" data-k="' + esc(pulisciAutore(l.autore).split(/\s*,\s*/)[0]) + '">' + esc(pulisciAutore(l.autore)) + '</button>' : '') + (l.narr ? ' · ' + T('letto da') + ' ' + esc(l.narr) : '') + '</p>' +
     (serie ? '<button class="pl-serie" data-a="serieApri" data-k="' + esc(chiaveSerie(l.serie)) + '">' + I('capitoli', 15, 2.4) + esc(serie) + '</button>' : '') +
-    '<div class="pl-dati">' + [dm ? '<span><b>' + esc((dm.circa ? T('circa') + ' ' : '') + durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
+    '<div class="pl-dati">' + [dm ? '<span><b>' + esc(durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
     '<div class="pl-tasti"><button class="btn" data-a="libPlay" data-id="' + l.id + '">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 20) +
     (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
-  if (!dm && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata dal catalogo (anche se la sinossi c'è già o non si è trovata)
+  if (!l.durCat && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata di Audible, sempre preferita
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
   else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
@@ -345,7 +355,7 @@ function sinossiGoogle(l) {
 function cercaDatiLibro(l) {
   if (!l) return Promise.resolve();
   var serveDescr = !l.descr && !(l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5);
-  var serveDur = !durNota(l) && !l.durAbs && !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
+  var serveDur = !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
   if (!serveDescr && !serveDur) return Promise.resolve();
   if (serveDescr) l.descrCercata = Date.now();
   if (serveDur) l.durCercata = Date.now();
