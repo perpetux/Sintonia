@@ -701,6 +701,11 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .schede-m .sch-r { display: flex; align-items: center; gap: 4px; }
 .schede-m .sch-t { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; text-align: left; font-weight: 600; }
 .schede-m .ib[disabled] { opacity: .25; }
+/* le regole di .menu-v button (larghezza piena, linea sotto) non valgono per le frecce tonde né per la riga */
+.schede-m .sch-r { border-bottom: 1px solid var(--linea); }
+.schede-m .sch-r:last-child { border-bottom: 0; }
+.schede-m .sch-t { width: auto; border-bottom: 0; }
+.schede-m .ib { width: 40px; min-height: 40px; flex: none; border-bottom: 0; justify-content: center; }
 
 .mus-trovati { margin-top: 10px; max-height: 60vh; overflow-y: auto; }
 .mus-trovati button { align-items: center; }
