@@ -55,7 +55,7 @@ Elenco aggiornato alla versione 1.3.2.
   ordine delle puntate, notifiche
 
 ## Lettore
-- Schede **Ascolto · Note · Capitoli · Trascrizione · Segnalibri**
+- Schede **Ascolto · Note · Capitoli · Testo (trascrizione) · Segnalibri**
 - Velocità per podcast o per libro
 - **Togli i silenzi** delicato (accorcia solo le pause oltre 350 ms, senza tagliare le parole)
 - **Voce più forte**, **voce più chiara** (equalizzatore del parlato e compressione leggera) e **volume uniforme**

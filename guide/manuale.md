@@ -143,7 +143,7 @@ Accendi il campanello sui podcast che ti interessano. La frequenza del controllo
 ## 8. Il lettore
 
 ### Schede
-**Ascolto · Note · Capitoli · Trascrizione · Segnalibri** (Capitoli e Trascrizione solo se la puntata li ha).
+**Ascolto · Note · Capitoli · Testo · Segnalibri** (Capitoli e Testo solo se la puntata li ha).
 
 ### Comandi
 - **Indietro / Avanti** di 10–30 s e 15–60 s (si scelgono in Altro → Lettore).
