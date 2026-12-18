@@ -18,7 +18,7 @@ function barraSezioniLibri() {
 function durateAudible() {
   if (VL.durGiro) return; VL.durGiro = 1;
   (function prossimo() {
-    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5) || serieDaCercare(x); });
+    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5) || serieDaCercare(x) || copDaCercare(x); });
     if (!l) return;
     cercaDatiLibro(l).then(function () { setTimeout(prossimo, 3000); });
   })();
@@ -363,20 +363,31 @@ function serieAudible(l, p) {
   l.serieAud = { n: String(s.title).trim(), p: String(s.sequence || '').trim() };
   if (!l.serieMan && (l.src === 'tg' ? l.serieDa !== 'dida' : !l.serie)) { l.serie = l.serieAud.n; l.parte = l.serieAud.p; }
 }
+/* copertina da Audible per i libri che non ne hanno una (nel canale di Telegram manca la foto) */
+function copDaCercare(l) {
+  if (l.cop || l.copMan || l.src === 'abs' || l.tg && l.tg.foto) return false;
+  return !(l.copCercata && Date.now() - l.copCercata < 30 * 864e5);
+}
+function copAudible(l, p) {
+  var im = p && p.product_images || {}, k = Object.keys(im).sort(function (a, b) { return b - a; })[0];
+  if (k && !l.cop && !l.copMan) { l.cop = String(im[k]).replace(/^http:/, 'https:'); l.copV = Date.now(); l.copDa = 'Audible'; }
+}
 function cercaDatiLibro(l) {
   if (!l) return Promise.resolve();
-  var serveSerie = serieDaCercare(l);
+  var serveSerie = serieDaCercare(l), serveCop = copDaCercare(l);
   var serveDescr = !l.descr && !(l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5);
   var serveDur = !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
-  if (!serveDescr && !serveDur && !serveSerie) return Promise.resolve();
+  if (!serveDescr && !serveDur && !serveSerie && !serveCop) return Promise.resolve();
   if (serveSerie) l.serieCercata = Date.now();
+  if (serveCop) l.copCercata = Date.now();
   if (serveDescr) l.descrCercata = Date.now();
   if (serveDur) l.durCercata = Date.now();
   VL.cercaDescr = l.id;
-  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; if (serveSerie) l.serieCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
+  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; if (serveSerie) l.serieCercata = Date.now() - 30 * 864e5 + 6e5; if (serveCop) l.copCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
     if (p) {
       if (p.runtime_length_min > 0 && !l.durCat) l.durCat = p.runtime_length_min * 60; // durata dal catalogo (minuti)
       if (serveSerie) serieAudible(l, p);
+      if (serveCop) copAudible(l, p);
       if (!serveDescr) return;
       var d = testoDaHtml(p.publisher_summary || p.merchandising_summary || '');
       if (d) { l.descr = d.slice(0, 3000); l.descrDa = 'Audible'; }
@@ -394,8 +405,12 @@ function cercaDatiLibro(l) {
     VL.cercaDescr = null; salvaStato();
     var top = V.pila[V.pila.length - 1];
     if (top && top.tipo === 'libroL' && top.id === l.id) render();
+    else if ((serveCop && l.cop || serveSerie && l.serieAud) && typeof inLibri === 'function' && inLibri()) ridisegnaLibri();
   });
 }
 Object.assign(AZ, {
   libDescrRiprova: function (el) { var l = S.libri[el.dataset.id]; if (!l) return; l.descrCercata = 0; l.descr = ''; render(); cercaDatiLibro(l).then(function () { if (!l.descr) toast(T('Sinossi non trovata')); }); }
 });
+
+/* più copertine o serie arrivate di fila: un solo ridisegno ogni 10 s (render aspetta da solo la fine dei gesti) */
+var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) render(); }, 10000); }; })();

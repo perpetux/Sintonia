@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const err = []; pg.on('pageerror', e => err.push(e.message));
   let ok = true; const v = (n, c, x) => { console.log((c ? 'OK   ' : 'NO   ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); ok = ok && c; };
   let richieste = 0;
-  await pg.route(/api\.audible\./, r => { richieste++; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ products: [{ asin: 'B0TEST0001', title: 'Libro A', authors: [{ name: 'Autore A' }], runtime_length_min: 600, series: [{ asin: 'B0SERIE001', title: 'Saga Audible', sequence: '4' }] }] }) }); });
+  await pg.route(/api\.audible\./, r => { richieste++; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ products: [{ asin: 'B0TEST0001', title: 'Libro A', authors: [{ name: 'Autore A' }], runtime_length_min: 600, product_images: { '500': 'https://m.media-amazon.com/images/I/test500.jpg', '1024': 'https://m.media-amazon.com/images/I/test1024.jpg' }, series: [{ asin: 'B0SERIE001', title: 'Saga Audible', sequence: '4' }] }] }) }); });
   await pg.goto('http://127.0.0.1:8765/www/index.html');
   await pg.waitForTimeout(800);
 
@@ -29,16 +29,16 @@ const { chromium } = require('playwright');
     S.imp.sezione = 'libri';
     const lib = (id, x) => Object.assign({ id, src: 'tg', titolo: 'Libro A', autore: 'Autore A', file: [{ uri: 'tg://1/' + id, nome: 'Uno', dur: 0 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descr: 'x', durCat: 1 }, x);
     S.libri.bA = lib('bA', { serieDa: '' });                                  // nessuna serie: Audible
-    S.libri.bB = lib('bB', { serie: 'Saga B', parte: '1', serieDa: 'dida' }); // didascalia: resta
+    S.libri.bB = lib('bB', { serie: 'Saga B', parte: '1', serieDa: 'dida', cop: 'tg-foto.jpg' }); // didascalia: resta
     S.libri.bC = lib('bC', { serie: 'Nome file', parte: '', serieDa: 'nome' }); // dal nome del file: Audible vince
     S.libri.bD = lib('bD', { serie: 'Mia', parte: '9', serieMan: true });     // scelta a mano: resta
     S.libri.bE = lib('bE', { src: 'abs', serie: 'Server', parte: '2' });      // Audiobookshelf: resta
-    S.libri.bF = lib('bF', { src: 'tel', serie: 'Cartella', parte: '' });     // telefono con serie: resta
+    S.libri.bF = lib('bF', { src: 'tel', serie: 'Cartella', parte: '', cop: 'mia.jpg' });     // telefono con serie: resta
     S.libri.bG = lib('bG', { src: 'tel' });                                   // telefono senza serie: Audible
     window.tgLibriAttivi = () => true; // come con l'accesso a Telegram fatto
     VL.durGiro = 0; durateAudible();
   });
-  await pg.waitForTimeout(20000);
+  await pg.waitForTimeout(24000);
   const s = await pg.evaluate(() => Object.fromEntries(Object.values(S.libri).map(l => [l.id, (l.serie || '') + '#' + (l.parte || '')])));
   v('senza serie: serie di Audible', s.bA === 'Saga Audible#4', s.bA);
   v('riga della didascalia: non cambia', s.bB === 'Saga B#1', s.bB);
@@ -47,6 +47,9 @@ const { chromium } = require('playwright');
   v('Audiobookshelf: non cambia', s.bE === 'Server#2', s.bE);
   v('telefono con serie: non cambia', s.bF === 'Cartella#', s.bF);
   v('telefono senza serie: serie di Audible', s.bG === 'Saga Audible#4', s.bG);
+  const c = await pg.evaluate(() => ({ a: S.libri.bA.cop, b: S.libri.bB.cop, f: S.libri.bF.cop }));
+  v('libro senza copertina: copertina grande di Audible', c.a === 'https://m.media-amazon.com/images/I/test1024.jpg', c.a);
+  v('copertina già presente o foto nel canale: non toccata', c.b === 'tg-foto.jpg' && c.f === 'mia.jpg', c);
   const prima = richieste;
   await pg.evaluate(() => { VL.durGiro = 0; durateAudible(); }); await pg.waitForTimeout(4000);
   v('niente ricerche ripetute', richieste === prima, richieste - prima);

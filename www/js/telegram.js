@@ -465,6 +465,13 @@ function tgUnisciLibri(chatId, libri) {
   return Object.keys(visti).length;
 }
 function tgCopertine() { // una alla volta: le foto dei libri del canale, salvate da TDLib sul telefono
+  var loc = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && l.cop && l.cop.charAt(0) === '/'; });
+  return (loc.length && NATIVO ? Scarichi.mancanti(loc.map(function (l) { return l.cop; })) : Promise.resolve([])).catch(function () { return []; }).then(function (m) {
+    var via = {}; m.forEach(function (f) { via[f] = 1; }); loc.forEach(function (l) { if (via[l.cop]) { delete l.cop; delete l.copV; } });
+    return tgScaricaCopertine();
+  });
+}
+function tgScaricaCopertine() {
   var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto; });
   return l.reduce(function (p, x) {
     return p.then(function () {
