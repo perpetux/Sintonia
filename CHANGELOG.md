@@ -6,6 +6,7 @@ Every change on `main` also produces a test build ("latest build").
 ## Unreleased
 - License: GPL-3.0-or-later (open source), with an additional permission for Google Play services and Play Billing
 - User manual and full feature list in `guide/` (English and Italian)
+- Telegram audiobooks: series taken from the Audible catalogue when the caption has no series line; series lines found in every caption of a book, "Volume 2 - Series" understood, series lines no longer read as the author
 
 ## 1.3.2 (2026-12-16)
 - Android Auto: when an episode ends, the next one (queue or smart playback) starts even if the app on the phone is closed

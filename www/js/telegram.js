@@ -327,7 +327,8 @@ function tgDidascalia(t) {
   for (var i = 0; i < Math.min(6, righe.length); i++) {
     if (righe[i].charAt(0) === '✍') { o = { titolo: righe[0].replace(TG_EMOJI, ''), autore: righe[i].replace(TG_EMOJI, '') }; break; }
   }
-  if (!o && righe.length >= 2 && righe.length <= 3 && righe.every(function (x) { return x.length < 120; })) o = { titolo: righe[0], autore: righe[1] };
+  var base = righe.filter(function (x) { return !/^(🔅|🔖)/.test(x); }); // righe aggiunte per serie e ASIN
+  if (!o && base.length >= 2 && base.length <= 3 && base.every(function (x) { return x.length < 120; })) o = { titolo: base[0], autore: base[1] };
   if (!o) return null;
   righe.forEach(function (r) {
     if (/^🎙/.test(r) || /^🎤/.test(r)) o.narr = r.replace(TG_EMOJI, '');
@@ -347,6 +348,7 @@ function tgSerieDidascalia(t) { // "🔅 Serie, vol 3" e "📚 Serie #3"
   if (!r) return null;
   r = r.replace(TG_EMOJI, '').replace(/\([^)]*\)?/g, '').trim();
   var m = /^(.*?)\s*#\s*([\d.,]+)\s*$/.exec(r); if (m) return tgPulisciSerie(m[1], m[2]);
+  m = new RegExp('^' + TG_SEQ + '\\s*' + TG_NUM + '\\s*[-–:]\\s*(.+)$', 'i').exec(r); if (m) return tgPulisciSerie(m[2], m[1]); // "Volume 3 - Serie"
   if (new RegExp('[,\\s]*' + TG_SEQ + '?\\s*\\d+\\s*(?:-|e|–)\\s*\\d+', 'i').test(r)) return tgPulisciSerie(r.split(',')[0].replace(/\s+\d+\s*(?:-|e|–).*$/, ''), null);
   if (r.indexOf(',') >= 0) {
     var p = r.split(','), k = new RegExp('^\\s*' + TG_SEQ + '?\\s*(\\d+(?:[.,]\\d+)?|[ivx]+)\\b', 'i').exec(p.slice(1).join(','));
@@ -355,6 +357,7 @@ function tgSerieDidascalia(t) { // "🔅 Serie, vol 3" e "📚 Serie #3"
   m = new RegExp('^(.+?)\\s+' + TG_SEQ + '?\\s*' + TG_NUM + '$', 'i').exec(r);
   return m ? tgPulisciSerie(m[1], m[2]) : tgPulisciSerie(r, null);
 }
+function tgSerieDide(dida) { for (var i = 0; i < dida.length; i++) { var s = tgSerieDidascalia(dida[i]); if (s) return s; } return null; }
 function tgSerieNome(nome) {
   var s = nome.replace(/\.[^.]+$/, '').replace(/_ /g, ': ').replace(/_/g, ' ').replace(/\[(B0[A-Z0-9]{8}|\d{9}[\dX])\]/g, '').replace(/꞉/g, ':');
   var m = new RegExp('^[\\[(]\\s*(.+?)\\s*' + TG_NUM + '\\s*[\\])]').exec(s); if (m) return tgPulisciSerie(m[1], m[2]);
@@ -400,14 +403,15 @@ function tgLibriDaBlocchi(chatId, blocchi) {
       var f0 = tgFile(g[0]), dn = tgTitoloNome(f0.nome);
       var tit = unico && d ? d.titolo : f0.tit && g.length === 1 && !dn.autore ? f0.tit : dn.titolo;
       var aut = unico && d ? d.autore : dn.autore || f0.aut || '';
-      var serie = (unico && dida.length ? tgSerieDidascalia(dida[0]) : null) || tgSerieNome(f0.nome);
-      var asin = unico && d && d.asin || (/\b(B0[A-Z0-9]{8})\b/.exec(f0.nome) || [])[1] || '';
+      var serieD = unico && dida.length ? tgSerieDide(dida) : null, serie = serieD || tgSerieNome(f0.nome);
+      var asinK = unico && d && d.asin || (/\b(B0[A-Z0-9]{8})\b/.exec(f0.nome) || [])[1] || ''; // per la chiave: non cambiarla, cambierebbe l'id del libro
+      var asin = asinK || unico && (/🔖\s*([A-Z0-9]{10})\b/.exec(dida.join('\n')) || [])[1] || '';
       // parti "i/n" in ordine di numero (l'ultima copia di ogni parte), altrimenti in ordine di messaggio
       var file = g.map(function (m) { var f = tgFile(m), p = TG_PARTE.exec(tgTesto(m)); return { msg: m.id, nome: f.nome, dur: f.dur, dim: f.file && (f.file.size || f.file.expected_size) || 0, fid: f.file && f.file.id, parte: p ? +p[1] : 0 }; });
       if (file.every(function (x) { return x.parte; })) { var per = {}; file.forEach(function (x) { per[x.parte] = x; }); file = Object.keys(per).sort(function (a, b) { return a - b; }).map(function (k) { return per[k]; }); }
-      var chiave = asin || chatId + ':' + g[0].id;
+      var chiave = asinK || chatId + ':' + g[0].id;
       if (visti[chiave]) { var i = libri.indexOf(visti[chiave]); if (i >= 0) libri.splice(i, 1); } // ricaricato: vale l'ultima copia
-      var l = { chiave: chiave, titolo: tit || dn.titolo, autore: aut, narr: unico && d && d.narr || '', serie: serie ? serie.n : '', parte: serie ? serie.p : '', asin: asin, foto: unico ? foto : null, file: file, data: (g[0].date || 0) * 1000 };
+      var l = { chiave: chiave, titolo: tit || dn.titolo, autore: aut, narr: unico && d && d.narr || '', serie: serie ? serie.n : '', parte: serie ? serie.p : '', serieDa: serieD ? 'dida' : serie ? 'nome' : '', asin: asin, foto: unico ? foto : null, file: file, data: (g[0].date || 0) * 1000 };
       visti[chiave] = l; libri.push(l);
     });
   });
@@ -444,7 +448,8 @@ function tgUnisciLibri(chatId, libri) {
     l.tg = { chat: String(chatId), asin: x.asin || '', foto: x.foto ? { id: x.foto.id } : null };
     if (!l.titoloMan) l.titolo = x.titolo;
     if (!l.autoreMan) l.autore = window.pulisciAutore ? pulisciAutore(x.autore) : x.autore;
-    if (!l.serieMan) { l.serie = x.serie; l.parte = x.parte; }
+    l.serieDa = x.serieDa || '';
+    if (!l.serieMan) { var sa = x.serieDa !== 'dida' && l.serieAud; l.serie = sa ? sa.n : x.serie; l.parte = sa ? sa.p : x.parte; } // didascalia, poi Audible, poi nome del file
     l.narr = x.narr || l.narr || '';
     var vecchi = {}; l.file.forEach(function (f) { vecchi[f.uri] = f; });
     l.file = x.file.map(function (f) {

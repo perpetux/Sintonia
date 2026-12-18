@@ -18,7 +18,7 @@ function barraSezioniLibri() {
 function durateAudible() {
   if (VL.durGiro) return; VL.durGiro = 1;
   (function prossimo() {
-    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5); });
+    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5) || serieDaCercare(x); });
     if (!l) return;
     cercaDatiLibro(l).then(function () { setTimeout(prossimo, 3000); });
   })();
@@ -352,17 +352,31 @@ function sinossiGoogle(l) {
     return v ? v.description : '';
   });
 }
+/* serie da Audible: libri di Telegram senza riga di serie nella didascalia, libri del telefono senza serie (mai Audiobookshelf né scelte a mano) */
+function serieDaCercare(l) {
+  if (l.serieMan || l.src === 'abs' || (l.src === 'tg' ? l.serieDa === 'dida' : !!l.serie)) return false;
+  return !(l.serieCercata && Date.now() - l.serieCercata < 30 * 864e5);
+}
+function serieAudible(l, p) {
+  var s = p && (p.series || []).find(function (x) { return x && x.title; });
+  if (!s) return;
+  l.serieAud = { n: String(s.title).trim(), p: String(s.sequence || '').trim() };
+  if (!l.serieMan && (l.src === 'tg' ? l.serieDa !== 'dida' : !l.serie)) { l.serie = l.serieAud.n; l.parte = l.serieAud.p; }
+}
 function cercaDatiLibro(l) {
   if (!l) return Promise.resolve();
+  var serveSerie = serieDaCercare(l);
   var serveDescr = !l.descr && !(l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5);
   var serveDur = !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
-  if (!serveDescr && !serveDur) return Promise.resolve();
+  if (!serveDescr && !serveDur && !serveSerie) return Promise.resolve();
+  if (serveSerie) l.serieCercata = Date.now();
   if (serveDescr) l.descrCercata = Date.now();
   if (serveDur) l.durCercata = Date.now();
   VL.cercaDescr = l.id;
-  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
+  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; if (serveSerie) l.serieCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
     if (p) {
       if (p.runtime_length_min > 0 && !l.durCat) l.durCat = p.runtime_length_min * 60; // durata dal catalogo (minuti)
+      if (serveSerie) serieAudible(l, p);
       if (!serveDescr) return;
       var d = testoDaHtml(p.publisher_summary || p.merchandising_summary || '');
       if (d) { l.descr = d.slice(0, 3000); l.descrDa = 'Audible'; }
