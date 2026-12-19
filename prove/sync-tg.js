@@ -65,7 +65,7 @@ const { chromium } = require('playwright'); const path = require('path');
   // Altro: riga Telegram e scelta della destinazione
   await A.evaluate(() => { vaiScheda('altro'); }); await A.waitForTimeout(600);
   v('Altro: riga Telegram nella sincronizzazione', await A.evaluate(() => !!document.querySelector('[data-a="syncTgInt"]')));
-  v('Altro: anche Google Drive (versione GitHub)', await A.evaluate(() => !!document.querySelector('[data-a="syncInt"]')));
+  v('Altro: Google Drive solo fuori da Sintonia YT', await A.evaluate(() => !!document.querySelector('[data-a="syncInt"]') === (CANALE !== 'yt')));
   await A.evaluate(() => document.querySelector('[data-a="syncTgInt"]').click());
   await A.waitForSelector('#foglio [data-a="syncTgDest"]', { timeout: 5000 });
   const dest = await A.evaluate(() => [...document.querySelectorAll('#foglio [data-a="syncTgDest"]')].map(x => x.querySelector('.t').firstChild.textContent));
