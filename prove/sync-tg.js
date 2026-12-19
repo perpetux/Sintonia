@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path');
   // "server" di Telegram: messaggi per chat e file per id
   const chat = { 777: [], 201: [], 202: [] }, file = {}; let prossimo = 1, prossimoFile = 1, chiamate = [], rifiuta = false;
   const nuovoFile = (testo) => { const id = prossimoFile++; file[id] = testo; return { id, size: testo.length, local: { path: '', is_downloading_completed: false } }; };
-  const doc = (q) => ({ '@type': 'messageDocument', document: { file_name: q.input_message_content.document.path.split('/').pop(), document: nuovoFile(q._testo) }, caption: { text: q.input_message_content.caption.text } });
+  const doc = (q) => ({ '@type': 'messageDocument', document: { file_name: q.input_message_content.document.document.path.split('/').pop(), document: nuovoFile(q._testo) }, caption: { text: q.input_message_content.caption.text } });
   async function server(q) {
     chiamate.push(q['@type']);
     const e = m => ({ '@type': 'error', code: 400, message: m });
@@ -42,7 +42,11 @@ const { chromium } = require('playwright'); const path = require('path');
         stato: () => ({ disponibile: true, stato: { '@type': 'authorizationStateReady' } }),
         chiedi: q => {
           const c = q.input_message_content;
-          if (c && c.document && c.document.path) q._testo = (window._tgFile || {})[c.document.path];
+          if (c && c['@type'] === 'inputMessageDocument') { // come TDLib vera: inputDocument con dentro il file
+            const f = c.document && c.document['@type'] === 'inputDocument' && c.document.document;
+            if (!f || !f.path) return { '@type': 'error', code: 400, message: 'InputFile is not specified' };
+            q._testo = (window._tgFile || {})[f.path];
+          }
           return tgServer(q);
         }
       };

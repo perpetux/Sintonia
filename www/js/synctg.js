@@ -66,7 +66,8 @@ var RemotoTg = {
   scrivi: function (dati) {
     var chat = RemotoTg.chat();
     return RemotoTg.pronto().then(function () { return Sistema.tgFileTesto(SYNC_FILE, JSON.stringify(dati)); }).then(function (path) {
-      var cont = { '@type': 'inputMessageDocument', document: { '@type': 'inputFileLocal', path: path }, disable_content_type_detection: true,
+      var cont = { '@type': 'inputMessageDocument', // TDLib recente: il file sta dentro inputDocument
+        document: { '@type': 'inputDocument', document: { '@type': 'inputFileLocal', path: path }, disable_content_type_detection: true },
         caption: { '@type': 'formattedText', text: 'Sintonia ' + SYNC_TG_TAG } };
       var vecchio = RemotoTg._msg;
       var nuovo = function () {
