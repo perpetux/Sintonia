@@ -464,21 +464,24 @@ function tgUnisciLibri(chatId, libri) {
   });
   return Object.keys(visti).length;
 }
-function tgCopertine() { // una alla volta: le foto dei libri del canale, salvate da TDLib sul telefono
-  var loc = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && l.cop && l.cop.charAt(0) === '/'; });
-  return (loc.length && NATIVO ? Scarichi.mancanti(loc.map(function (l) { return l.cop; })) : Promise.resolve([])).catch(function () { return []; }).then(function (m) {
-    var via = {}; m.forEach(function (f) { via[f] = 1; }); loc.forEach(function (l) { if (via[l.cop]) { delete l.cop; delete l.copV; } });
-    return tgScaricaCopertine();
-  });
-}
+function tgCopertine() { return curaCopLibri(true); } // copie sparite, poi le foto mancanti (libri.js)
+/* foto dei libri del canale: TDLib le scarica una alla volta, ognuna è subito copiata nei file dell'app e salvata nello stato
+   (prima lo stato si salvava solo alla fine del giro: chiudendo l'app a metà si perdeva tutto) */
 function tgScaricaCopertine() {
+  if (VT.copGiro) return VT.copGiro;
   var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto; });
-  return l.reduce(function (p, x) {
+  if (!l.length) return Promise.resolve();
+  VT.copGiro = l.reduce(function (p, x) {
     return p.then(function () {
+      if (x.cop || !S.libri[x.id] || !x.tg || !x.tg.foto || !tgPronto()) return;
       return TgN.chiedi({ '@type': 'downloadFile', file_id: x.tg.foto.id, priority: 1, offset: 0, limit: 0, synchronous: true })
-        .then(function (f) { if (f.local && f.local.path) { x.cop = f.local.path; x.copV = Date.now(); } }, function () {});
+        .then(function (f) {
+          if (!f.local || !f.local.path || x.cop) return;
+          x.cop = f.local.path; x.copV = Date.now(); salvaCopLibro(x); salvaCopL(); if (inLibri()) ridisegnaLibri();
+        }, function () {});
     });
-  }, Promise.resolve()).then(function () { salvaStato(); if (inLibri()) render(); });
+  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) render(); });
+  return VT.copGiro;
 }
 var VTL = { corso: null };
 function tgAggiornaLibri() {
@@ -539,6 +542,7 @@ var tgAggiornaPresto = rimbalzo(function () { tgAggiornaLibri(); }, 1500);
 TgN.on(function (t) {
   if (t !== 'tgStato' || !tgPronto()) return;
   if (!S.tg.letto || Date.now() - S.tg.letto > 6 * 3600e3) tgAggiornaPresto();
+  else setTimeout(function () { if (!VTL.corso) tgScaricaCopertine(); }, 3000); // foto rimaste a metà: si riprende subito, non fra 6 ore
 });
 Object.assign(AZ, {
   tgScarica: function (el) {

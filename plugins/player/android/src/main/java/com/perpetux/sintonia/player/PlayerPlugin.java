@@ -1631,7 +1631,9 @@ public class PlayerPlugin extends Plugin {
         return d;
     }
 
-    private static byte[] scaricaBytes(String indirizzo, int massimo) throws Exception {
+    private static byte[] scaricaBytes(String indirizzo, int massimo) throws Exception { return scaricaBytes(indirizzo, massimo, null); }
+
+    private static byte[] scaricaBytes(String indirizzo, int massimo, String auth) throws Exception {
         String u = indirizzo;
         for (int salti = 0; salti < 8; salti++) {
             HttpURLConnection con = (HttpURLConnection) new URL(u).openConnection();
@@ -1639,6 +1641,7 @@ public class PlayerPlugin extends Plugin {
             con.setConnectTimeout(15000);
             con.setReadTimeout(20000);
             con.setRequestProperty("User-Agent", "Sintonia/1.0 (Android)");
+            if (auth != null && !auth.isEmpty() && salti == 0) con.setRequestProperty("Authorization", auth);
             int code = con.getResponseCode();
             if (code >= 300 && code < 400) {
                 String dove = con.getHeaderField("Location");
@@ -1663,18 +1666,44 @@ public class PlayerPlugin extends Plugin {
         throw new Exception("troppi rimandi");
     }
 
+    /** Immagine da un indirizzo web (tre tentativi: la rete del telefono va e viene) o da un file dell'app (foto scaricate da TDLib). */
+    private byte[] leggiImmagine(String src, String auth) throws Exception {
+        if (src.startsWith("/") || src.startsWith("file://")) {
+            File f = new File(src.startsWith("file://") ? Uri.parse(src).getPath() : src);
+            String dentro = getContext().getFilesDir().getCanonicalPath();
+            if (!f.getCanonicalPath().startsWith(dentro)) throw new Exception("file fuori dall'app");
+            if (!f.exists() || f.length() > 20L * 1024 * 1024) throw new Exception("file mancante");
+            byte[] b = new byte[(int) f.length()];
+            try (RandomAccessFile r = new RandomAccessFile(f, "r")) { r.readFully(b); }
+            return b;
+        }
+        Exception ultima = null;
+        for (int t = 0; t < 3; t++) {
+            try { return scaricaBytes(src, 20 * 1024 * 1024, auth); }
+            catch (Exception e) {
+                ultima = e;
+                String m = String.valueOf(e.getMessage());
+                if (m.startsWith("HTTP 4") || m.contains("troppo grande")) break; // inutile riprovare
+                try { Thread.sleep(t == 0 ? 1500 : 4000); } catch (InterruptedException ie) { break; }
+            }
+        }
+        throw ultima;
+    }
+
     @PluginMethod
     public void copertina(PluginCall call) {
         String url = call.getString("url");
         String id = call.getString("id");
         int lato = call.getInt("lato", 360);
         boolean forza = call.getBoolean("forza", false);
+        boolean taglia = call.getBoolean("quadrata", true);
+        String auth = call.getString("auth", "");
         if (url == null || id == null || !id.matches("[A-Za-z0-9_-]+")) { call.reject("parametri"); return; }
         poolCopertine.submit(() -> {
             try {
                 File f = new File(cartellaCopertine(), id + ".jpg");
                 if (!f.exists() || forza) {
-                    byte[] b = scaricaBytes(url, 20 * 1024 * 1024);
+                    byte[] b = leggiImmagine(url, auth);
                     BitmapFactory.Options o = new BitmapFactory.Options();
                     o.inJustDecodeBounds = true;
                     BitmapFactory.decodeByteArray(b, 0, b.length, o);
@@ -1685,9 +1714,15 @@ public class PlayerPlugin extends Plugin {
                     o2.inSampleSize = campione;
                     Bitmap orig = BitmapFactory.decodeByteArray(b, 0, b.length, o2);
                     if (orig == null) throw new Exception("immagine non leggibile");
-                    int l = Math.min(orig.getWidth(), orig.getHeight());
-                    Bitmap quadrata = Bitmap.createBitmap(orig, (orig.getWidth() - l) / 2, (orig.getHeight() - l) / 2, l, l);
-                    Bitmap finale = l > lato ? Bitmap.createScaledBitmap(quadrata, lato, lato, true) : quadrata;
+                    Bitmap finale;
+                    if (taglia) {
+                        int l = Math.min(orig.getWidth(), orig.getHeight());
+                        Bitmap quadrata = Bitmap.createBitmap(orig, (orig.getWidth() - l) / 2, (orig.getHeight() - l) / 2, l, l);
+                        finale = l > lato ? Bitmap.createScaledBitmap(quadrata, lato, lato, true) : quadrata;
+                    } else { // copertine dei libri: intere, lato lungo al massimo "lato"
+                        int l = Math.max(orig.getWidth(), orig.getHeight());
+                        finale = l > lato ? Bitmap.createScaledBitmap(orig, orig.getWidth() * lato / l, orig.getHeight() * lato / l, true) : orig;
+                    }
                     File tmp = new File(f.getPath() + ".tmp");
                     try (OutputStream out = new FileOutputStream(tmp)) { finale.compress(Bitmap.CompressFormat.JPEG, 86, out); }
                     if (!tmp.renameTo(f)) throw new Exception("salvataggio non riuscito");

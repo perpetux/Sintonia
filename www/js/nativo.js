@@ -239,7 +239,7 @@ var Scarichi = (function () {
         });
       },
       rete: function () { return Plug.rete(); },
-      copertina: function (id, url, forza) { return Plug.copertina({ id: id, url: url, lato: 360, forza: !!forza }); }
+      copertina: function (id, url, forza, o) { o = o || {}; return Plug.copertina({ id: id, url: url, lato: o.lato || 360, forza: !!forza, quadrata: o.quadrata !== false, auth: o.auth || '' }); }
     };
   }
   // browser: download simulato (il file resta l'indirizzo originale)

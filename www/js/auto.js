@@ -20,7 +20,7 @@ function datiAuto() {
   var radio = (window.radioPreferite ? radioPreferite() : []).map(function (id) { var r = S.radio[id]; return { id: id, t: r.titolo, url: r.url, img: /^https?:/.test(r.img || '') ? r.img : '', hls: !!r.hls }; });
   var libri = (window.libriVisibili ? libriVisibili() : []).filter(function (l) { return l.file && l.file.length; })
     .sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); }).slice(0, 30).map(function (l) {
-      return { id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
+      return { id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
     });
   var musica = musicaAuto();
   // "In ascolto": puntate iniziate, libri in corso e musica recente, dal più recente (prima scheda in auto)

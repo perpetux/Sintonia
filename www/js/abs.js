@@ -148,7 +148,7 @@ function absLibroDa(it, lib) {
   if (md.description) l.descr = String(md.description).slice(0, 3000);
   if (it.addedAt) l.aggiunto = it.addedAt;
   l.durAbs = m.duration || l.durAbs || 0;
-  if (!l.copMan) { l.cop = s.url + '/api/items/' + it.id + '/cover?width=600&format=jpeg'; }
+  if (!l.copMan) { var uc = s.url + '/api/items/' + it.id + '/cover?width=600&format=jpeg'; if (!(l.copOrig === uc && l.cop)) l.cop = uc; } // la copia salvata resta
   return l;
 }
 /* posizione assoluta nel libro → file e secondo nel file (servono le tracce; senza, si tiene l'assoluta) */

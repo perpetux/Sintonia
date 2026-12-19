@@ -25,6 +25,7 @@ function durateAudible() {
 }
 function corpoSezioneLibri() {
   setTimeout(durateAudible, 4000);
+  setTimeout(curaCopLibri, 2500);
   uniformaSerie();
   var s = sezL();
   if (s === 'libreria') return corpoLibri();
@@ -370,7 +371,7 @@ function copDaCercare(l) {
 }
 function copAudible(l, p) {
   var im = p && p.product_images || {}, k = Object.keys(im).sort(function (a, b) { return b - a; })[0];
-  if (k && !l.cop && !l.copMan) { l.cop = String(im[k]).replace(/^http:/, 'https:'); l.copV = Date.now(); l.copDa = 'Audible'; }
+  if (k && !l.cop && !l.copMan) { l.cop = String(im[k]).replace(/^http:/, 'https:'); l.copV = Date.now(); l.copDa = 'Audible'; salvaCopLibro(l); }
 }
 function cercaDatiLibro(l) {
   if (!l) return Promise.resolve();

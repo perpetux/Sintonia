@@ -22,7 +22,67 @@ function copLibro(l) {
   if (/^https?:|^blob:|^data:/.test(l.cop)) return l.cop;
   return NATIVO && window.Capacitor && Capacitor.convertFileSrc ? Capacitor.convertFileSrc(l.cop) + '?v=' + (l.copV || 0) : l.cop;
 }
-function copL(l) { return cop({ titolo: l.titolo, id: l.id }, copLibro(l)); }
+function copL(l) { return cop({ titolo: l.titolo, id: l.id }, copLibro(l)).replace('<img ', '<img data-lid="' + l.id + '" '); }
+
+/* ---------- copertine dei libri salvate nei file dell'app (Salvo, 2026-12-19: "lasciarle in cache, forse si perdono") ----------
+   Audible, Audiobookshelf, indirizzi scelti a mano e foto di Telegram (che stanno nella cartella di TDLib) diventano una copia
+   in files/copertine/L<id>.jpg (lato lungo 600 px, intera); l.copOrig = da dove viene, per rifarla se sparisce.
+   Coda con tre download alla volta; tre tentativi per libro a ogni avvio (più i tre del nativo per ogni tentativo). */
+var CL = { coda: [], dentro: {}, attivi: 0, falliti: {}, cura: 0 };
+function copDaSalvare(l) { var c = l && l.cop || ''; return /^https?:/i.test(c) || c.indexOf('/tg-file/') >= 0; }
+var salvaCopL = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; salvaStato(); }, 4000); }; })();
+function salvaCopLibro(l) {
+  if (!NATIVO || !l || !copDaSalvare(l) || CL.dentro[l.id] || (CL.falliti[l.id] || 0) >= 3) return;
+  CL.dentro[l.id] = 1; CL.coda.push(l.id); prossimaCopL();
+}
+function prossimaCopL() {
+  while (CL.attivi < 3 && CL.coda.length) (function (id) {
+    var l = S.libri[id];
+    if (!l || !copDaSalvare(l)) { delete CL.dentro[id]; return; }
+    var orig = l.cop, s = window.absSrv && absSrv();
+    var auth = l.src === 'abs' && s && s.acc && orig.indexOf(s.url) === 0 ? 'Bearer ' + s.acc : '';
+    CL.attivi++;
+    Scarichi.copertina('L' + id, orig, true, { lato: 600, quadrata: false, auth: auth }).then(function (r) {
+      if (!r || !r.file) throw new Error('vuoto');
+      delete CL.falliti[id];
+      if (S.libri[id] !== l || l.cop !== orig) return; // cambiata nel frattempo
+      l.copOrig = orig; l.cop = r.file; l.copV = Date.now();
+      var src = copLibro(l);
+      document.querySelectorAll('img[data-lid="' + id + '"]').forEach(function (im) { im.src = src; im.className = ''; });
+      salvaCopL();
+    }).catch(function () { CL.falliti[id] = (CL.falliti[id] || 0) + 1; }).then(function () {
+      delete CL.dentro[id]; CL.attivi--; prossimaCopL();
+    });
+  })(CL.coda.shift());
+}
+/* copie sparite (o file di TDLib cancellati): si torna alla fonte e si rifà la copia */
+function verificaCopLibri() {
+  var tutti = Object.keys(S.libri).map(function (id) { return S.libri[id]; });
+  var loc = [];
+  tutti.forEach(function (l) { [l.cop, l.copOrig].forEach(function (c) { if (c && c.charAt(0) === '/') loc.push(c); }); });
+  if (!NATIVO || !loc.length) return Promise.resolve();
+  return Scarichi.mancanti(loc).catch(function () { return []; }).then(function (m) {
+    if (!m.length) return;
+    var via = {}; m.forEach(function (f) { via[f] = 1; });
+    tutti.forEach(function (l) {
+      if (l.copOrig && via[l.copOrig]) delete l.copOrig;
+      if (!l.cop || !via[l.cop]) return;
+      if (l.copOrig) l.cop = l.copOrig; // web o foto di TDLib ancora presente: si ricopia
+      else { delete l.cop; if (l.copMan) l.copMan = false; } // Telegram la riscarica, il telefono la rilegge, Audible la ricerca
+      delete l.copV; l.copCercata = 0;
+    });
+    salvaStato();
+  });
+}
+/* all'apertura della sezione e dopo ogni rilettura delle fonti (al massimo una volta ogni 10 minuti, se non forzata) */
+function curaCopLibri(forza) {
+  if (!forza && Date.now() - CL.cura < 6e5) return Promise.resolve();
+  CL.cura = Date.now();
+  return verificaCopLibri().then(function () {
+    Object.keys(S.libri).forEach(function (id) { salvaCopLibro(S.libri[id]); });
+    if (window.tgScaricaCopertine && window.tgUsabile && tgUsabile() && tgPronto()) tgScaricaCopertine();
+  });
+}
 /* durata da mostrare (Salvo, 2026-12-17: "preferenzialmente deve sempre cercare su Audible"): prima quella del catalogo di
    Audible; se il libro non c'è, la somma dei file se le durate sono tutte note (i file di Telegram mandati come documento e
    quelli non ancora letti non ce l'hanno), poi Audiobookshelf */
@@ -917,18 +977,18 @@ var AZL = {
   libCopV: function (el) {
     var l = S.libri[VL.copPer]; if (!l) return;
     var u = (VL.copRis || [])[+el.dataset.i]; if (!u) return;
-    l.cop = u; l.copV = Date.now(); l.copMan = true; salvaStato(); chiudiFoglio().then(function () { render(); renderMini(); if (lettoreAperto()) renderLettore(); });
+    l.cop = u; l.copV = Date.now(); l.copMan = true; delete l.copOrig; salvaCopLibro(l); salvaStato(); chiudiFoglio().then(function () { render(); renderMini(); if (lettoreAperto()) renderLettore(); });
   },
   libCopTel: function () {
     var l = S.libri[VL.copPer]; if (!l) return;
     LibriN.immagine(l.id + '-m.jpg').then(function (p) {
       if (!p) return;
-      l.cop = p; l.copV = Date.now(); l.copMan = true; salvaStato(); chiudiFoglio().then(function () { render(); renderMini(); });
+      l.cop = p; l.copV = Date.now(); l.copMan = true; delete l.copOrig; salvaStato(); chiudiFoglio().then(function () { render(); renderMini(); });
     }, function (e) { if (!/annullato/.test(e && (e.message || e))) toast(T('Immagine non valida')); });
   },
   libCopOriginale: function () {
     var l = S.libri[VL.copPer]; if (!l) return;
-    l.cop = ''; l.copMan = false; salvaStato(); chiudiFoglio().then(function () { completaDati(); render(); });
+    l.cop = ''; l.copMan = false; delete l.copOrig; l.copCercata = 0; salvaStato(); chiudiFoglio().then(function () { completaDati(); render(); });
   },
   libRaggV: function (el) { S.imp.libRagg = el.dataset.v; salvaStato(); render(); },
   libNascondi: function (el) {
