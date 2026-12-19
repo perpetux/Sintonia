@@ -33,6 +33,8 @@ var Lettore = (function () {
       elaborazione: function (ch, un) { return Plug.elaborazione({ chiara: !!ch, uniforme: !!un }).catch(function () {}); },
       capitoli: function (id) { return Plug.leggiCapitoli({ id: id }); },
       salti: function (i, a) { return Plug.salti({ indietro: i, avanti: a }); },
+      stacco: function (pausa) { return Plug.stacco({ pausa: !!pausa }).catch(function () {}); },
+      registro: function () { return Plug.registro().then(function (r) { return r && r.testo || ''; }); },
       timer: function (min, fine, finoA) { return Plug.timer({ minuti: min || 0, fine: !!fine, finoA: finoA != null ? finoA : -1, scuoti: S.imp.scuoti !== false }); },
       ferma: function () { return Plug.ferma(); },
       stato: function () { return Plug.leggiStato(); },
@@ -119,6 +121,8 @@ var Lettore = (function () {
     elaborazione: function (ch, un) { window._elab = { chiara: !!ch, uniforme: !!un }; return Promise.resolve(); },
     capitoli: function () { return Promise.resolve({ capitoli: window._capFile || [] }); },
     salti: function () { return Promise.resolve(); },
+    stacco: function (pausa) { window._stacco = !!pausa; return Promise.resolve(); },
+    registro: function () { return Promise.resolve(window._registro || ''); },
     timer: function (min, fine, finoA) {
       clearTimeout(tTimer); clearInterval(tFino); fineEp = !!fine; window._timer = { min: min || 0, fine: !!fine, finoA: finoA != null ? finoA : -1 };
       if (min) tTimer = setTimeout(function () { a.pause(); emetti('timer', {}); }, min * 60000);
@@ -322,6 +326,8 @@ var Sistema = (function () {
       testi: function (o) { return Plug.testi(o).catch(function () {}); },
       scorciatoie: function (voci) { return Plug.scorciatoie({ voci: voci }).catch(function () {}); },
       autoLibreria: function (json) { return Plug.autoLibreria({ json: json }).catch(function () {}); },
+      // testo in un file nuovo (per mandarlo con TDLib): restituisce il percorso
+      tgFileTesto: function (nome, testo) { return Plug.tgFileTesto({ nome: nome, testo: testo }).then(function (r) { return r.path; }); },
       sfondo: function () { return Plug.sfondo().catch(function () { return { xiaomi: false, batteriaLibera: true }; }); },
       apriSfondo: function (tipo) { return Plug.apriSfondo({ tipo: tipo }).catch(function () {}); }
     };
@@ -334,6 +340,7 @@ var Sistema = (function () {
     temaSistema: function () { return Promise.resolve({}); }, barre: function (s) { window._barre = s; return Promise.resolve(); }, testi: function (o) { window._testi = o; return Promise.resolve(); },
     scorciatoie: function (voci) { window._scorciatoie = voci; return Promise.resolve(); },
     autoLibreria: function (json) { window._auto = JSON.parse(json); return Promise.resolve(); },
+    tgFileTesto: function (nome, testo) { var p = '/tgsync/' + Date.now() + '/' + nome; (window._tgFile = window._tgFile || {})[p] = testo; return Promise.resolve(p); },
     sfondo: function () { return Promise.resolve(window._sfondo || { xiaomi: false, batteriaLibera: true }); },
     apriSfondo: function (tipo) { window._sfondoAperto = tipo; return Promise.resolve(); }
   };

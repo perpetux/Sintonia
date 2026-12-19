@@ -17,6 +17,16 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Sincronizza su Telegram|Sync with Telegram|Sincronizar con Telegram|Synchroniser avec Telegram|Mit Telegram synchronisieren
+Messaggi salvati|Saved Messages|Mensajes guardados|Messages enregistrés|Gespeicherte Nachrichten
+Eliminare anche i dati su Telegram?|Also delete the data on Telegram?|¿Eliminar también los datos en Telegram?|Supprimer aussi les données sur Telegram ?|Auch die Daten auf Telegram löschen?
+Uscita audio|Audio output|Salida de audio|Sortie audio|Audioausgabe
+Cassa o cuffie scollegate|Speaker or headphones disconnected|Altavoz o auriculares desconectados|Enceinte ou casque déconnecté|Lautsprecher oder Kopfhörer getrennt
+Registro del lettore|Player log|Registro del reproductor|Journal du lecteur|Player-Protokoll
+Registro non disponibile|Log not available|Registro no disponible|Journal indisponible|Protokoll nicht verfügbar
+Salva in Download|Save to Downloads|Guardar en Descargas|Enregistrer dans Téléchargements|In Downloads speichern
+Salvato in Download|Saved to Downloads|Guardado en Descargas|Enregistré dans Téléchargements|In Downloads gespeichert
+Vuoto|Empty|Vacío|Vide|Leer
 Nuova versione|New version|Nueva versión|Nouvelle version|Neue Version
 Aggiorna ora|Update now|Actualizar ahora|Mettre à jour|Jetzt aktualisieren
 Cerca aggiornamenti|Check for updates|Buscar actualizaciones|Rechercher des mises à jour|Nach Updates suchen

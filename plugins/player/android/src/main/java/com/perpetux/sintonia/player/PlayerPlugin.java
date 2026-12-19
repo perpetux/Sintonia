@@ -329,6 +329,8 @@ public class PlayerPlugin extends Plugin {
             if (state == Player.STATE_ENDED && ctl != null && !PlaybackService.eRadio(ctl.getCurrentMediaItem())) {
                 JSObject o = new JSObject();
                 MediaItem m = ctl.getCurrentMediaItem();
+                // fine anticipata dello stream: il servizio riprende da dove si era, per l'app non è finita
+                if (m != null && m.mediaId.equals(PlaybackService.fineFalsa) && System.currentTimeMillis() - PlaybackService.fineFalsaOra < 5000) return;
                 o.put("id", m != null ? m.mediaId : null);
                 notifyListeners("fine", o);
             }
@@ -551,6 +553,22 @@ public class PlayerPlugin extends Plugin {
         // letti dal servizio quando crea il player (valgono dal prossimo avvio della riproduzione)
         getContext().getSharedPreferences("sintonia", 0).edit().putInt("indietro", ind).putInt("avanti", av).apply();
         call.resolve();
+    }
+
+    /** Cuffie o cassa scollegate: pausa=true (predefinito) o si continua dal telefono. */
+    @PluginMethod
+    public void stacco(PluginCall call) {
+        boolean pausa = call.getBoolean("pausa", true);
+        main.post(() -> { PlaybackService.staccoPausa(getContext(), pausa); call.resolve(); });
+    }
+
+    /** Ultimi eventi del lettore (vedi PlaybackService.reg). */
+    @PluginMethod
+    public void registro(PluginCall call) {
+        PlaybackService.apriRegistro(getContext());
+        JSObject o = new JSObject();
+        o.put("testo", PlaybackService.registro());
+        call.resolve(o);
     }
 
     @PluginMethod
@@ -968,7 +986,7 @@ public class PlayerPlugin extends Plugin {
             ControlloWorker.scriviFile(new File(getContext().getFilesDir(), "auto.json"), call.getString("json", "{}"));
             main.post(() -> { // la sessione si usa dal thread principale
                 if (PlaybackService.session instanceof androidx.media3.session.MediaLibraryService.MediaLibrarySession)
-                    for (String k : new String[]{ "radice", "coda", "novita", "scaricate", "podcast", "radio", "libri" })
+                    for (String k : new String[]{ "radice", "recenti", "coda", "novita", "scaricate", "podcast", "radio", "libri", "musica" })
                         ((androidx.media3.session.MediaLibraryService.MediaLibrarySession) PlaybackService.session).notifyChildrenChanged(k, 0, null);
             });
             call.resolve();
@@ -992,6 +1010,25 @@ public class PlayerPlugin extends Plugin {
     }
 
     /** Capitoli scritti dentro un file di Telegram: {uri: "tg://chat/messaggio", nome} -> {cap: [{t, n}]}. */
+    /** Testo in un file nuovo da mandare con TDLib (sincronizzazione): una cartella per scrittura, le vecchie si tolgono. */
+    @PluginMethod
+    public void tgFileTesto(PluginCall call) {
+        String nome = new File(call.getString("nome", "sintonia.txt")).getName();
+        try {
+            File base = new File(getContext().getCacheDir(), "tgsync");
+            File[] vecchie = base.listFiles();
+            long ora = System.currentTimeMillis();
+            if (vecchie != null) for (File v : vecchie) if (ora - v.lastModified() > 6 * 3600_000L) { File[] dentro = v.listFiles(); if (dentro != null) for (File x : dentro) x.delete(); v.delete(); }
+            File dir = new File(base, String.valueOf(ora));
+            if (!dir.mkdirs() && !dir.isDirectory()) throw new Exception("cartella non creata");
+            File f = new File(dir, nome);
+            ControlloWorker.scriviFile(f, call.getString("testo", ""));
+            JSObject o = new JSObject();
+            o.put("path", f.getAbsolutePath());
+            call.resolve(o);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
     @PluginMethod
     public void tgCapitoli(PluginCall call) {
         String u = call.getString("uri", ""), nome = call.getString("nome", "");

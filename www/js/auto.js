@@ -22,6 +22,18 @@ function datiAuto() {
     .sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); }).slice(0, 30).map(function (l) {
       return { id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
     });
+  var musica = musicaAuto();
+  // "In ascolto": puntate iniziate, libri in corso e musica recente, dal più recente (prima scheda in auto)
+  var rec = [];
+  var corr = S.corrente && !altroOra() ? puntata(S.corrente) : null;
+  if (corr) rec.push({ id: metti(corr), q: Date.now() });
+  inCorso().slice(0, 8).forEach(function (e) { if (!corr || e.id !== corr.id) rec.push({ id: metti(e), q: e.suonata || e.posT || 0 }); });
+  libri.forEach(function (l) {
+    var x = S.libri[l.id];
+    if (x && x.gruppo === 'corrente') rec.push({ id: 'libro:' + l.id, q: S.libroOra === l.id ? Date.now() : x.ultimo || 0 });
+  });
+  musica.forEach(function (m) { rec.push({ id: m.id, q: m.q }); });
+  var recenti = rec.sort(function (a, b) { return b.q - a.q; }).slice(0, 15).map(function (r) { return r.id; });
   // cosa parte a fine puntata quando l'app non c'è (Android Auto, schermo spento): il servizio lo legge da qui
   var modo = S.imp.fineCoda || 'intelligente', dopo = {}, poi = '', prima = '';
   var catena = [S.corrente].concat(S.coda).filter(function (id) { var e = id && puntata(id); return e && !e.archiviata; });
@@ -32,9 +44,40 @@ function datiAuto() {
   if (ult && seg && seg.id !== ult.id) dopo[ult.id] = metti(seg);
   if (modo === 'intelligente' && window.sceltaIntelligente) { var y = sceltaIntelligente(null); poi = (y && metti(y.e)) || ''; }
   if (S.coda.length && puntata(S.coda[0])) prima = metti(puntata(S.coda[0]));
-  return { t: { coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri') },
-    ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, libri: libri,
+  return { t: { recenti: T('In ascolto'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
+    ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, libri: libri, musica: musica, recenti: recenti,
     modo: modo, dopo: dopo, primaCoda: prima, poi: poi };
+}
+/* ultime liste di musica ascoltate (album, playlist, ricerche…), per Android Auto */
+function ricordaMusica(l, da) {
+  if (!da || !l || !l.length) return;
+  var rec = (S.musRec || []).filter(function (r) { return r.k !== da; });
+  rec.unshift({ k: da, ids: l.slice(0, 150).map(function (b) { return b.id; }), q: Date.now() });
+  S.musRec = rec.slice(0, 8);
+}
+function hashBreve(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+function musicaAuto() {
+  if (!window.M || !window.voceLettore || !Object.keys(M.perId).length) { // musica non ancora letta: resta quella di prima
+    try { return JSON.parse(localStorage.getItem('sintonia-auto-musica') || '[]'); } catch (e) { return []; }
+  }
+  var mo = S.musicaOra, out = [];
+  (S.musRec || []).forEach(function (r) {
+    var ora = !!(mo && mo.da === r.k), ids = r.ids, i = 0;
+    if (ora) { var da = Math.max(0, mo.i - 20); ids = mo.ids.slice(da, da + 150); i = mo.i - da; }
+    var brani = [];
+    ids.forEach(function (id, k) {
+      var b = M.perId[id];
+      if (!b || !b.url) { if (k < i) i--; return; }
+      var v = voceLettore(b); if (!/^(https?|content):/.test(v.img || '')) v.img = '';
+      brani.push(v);
+    });
+    if (!brani.length) return;
+    var img = brani[Math.max(0, Math.min(i, brani.length - 1))].img || brani[0].img || '';
+    out.push({ id: 'mus:' + hashBreve(r.k), t: r.k, a: contaBrani(brani.length), img: /^https?:/.test(img) ? img : '', brani: brani,
+      i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: ora ? (playing ? Date.now() : r.q) : r.q });
+  });
+  try { localStorage.setItem('sintonia-auto-musica', JSON.stringify(out)); } catch (e) {}
+  return out;
 }
 var autoUltimo = '', tAuto = null;
 function scriviAutoOra() {
@@ -66,6 +109,15 @@ function adottaNativo(st) {
     S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = id.split(':')[0]; playing = suona;
     if (window.libroStato) libroStato(st);
     vaiSezioneDi('libri');
+  } else if (id.charAt(0) === 'm' && window.M && M.perId[id] && !(S.musicaOra && S.musicaOra.ids[S.musicaOra.i] === id)) {
+    var lista = null;
+    try { lista = JSON.parse(localStorage.getItem('sintonia-auto-musica') || '[]').find(function (m) { return m.brani.some(function (b) { return b.id === id; }); }); } catch (e) {}
+    if (!lista) return false;
+    var ids = lista.brani.map(function (b) { return b.id; });
+    S.radioOra = null; brano = ''; S.libroOra = null;
+    S.musicaOra = { ids: ids, orig: null, i: ids.indexOf(id), pos: st.pos || 0, casuale: false, ripeti: 'no', da: lista.t, album: false, att: infoB(M.perId[id]) };
+    M.nativo = true; playing = suona;
+    vaiSezioneDi('musica');
   } else return false;
   salvaStato(); renderMini(); aggiornaPlay(); render();
   return true;

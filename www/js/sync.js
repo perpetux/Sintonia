@@ -1,5 +1,5 @@
-/* Sincronizzazione tra telefoni tramite la cartella nascosta dell'app nel Google Drive dell'utente.
-   Un solo file (sintonia-sync.json). Ogni voce (podcast, stato di una puntata, blocco della libreria) ha l'ora
+/* Sincronizzazione tra telefoni tramite la cartella nascosta dell'app nel Google Drive dell'utente, oppure (versione
+   GitHub) tramite Telegram: Messaggi salvati o un canale dell'utente (synctg.js). Un solo file (sintonia-sync.json). Ogni voce (podcast, stato di una puntata, blocco della libreria) ha l'ora
    dell'ultima modifica: in un'unione vince la più recente. Le modifiche locali si trovano confrontando lo stato di
    adesso con quello dell'ultima sincronizzazione (S.syncBase in IndexedDB), così non serve segnare l'ora in ogni
    punto dell'app che cambia qualcosa. */
@@ -7,7 +7,7 @@
 
 var SYNC_FILE = 'sintonia-sync.json';
 var SYNC_BLOCCHI = ['ordine', 'cartelle', 'coda', 'segnalibri', 'imp', 'radio', 'ordineR'];
-var SYNC_IMP_LOCALI = { sezione: 1, ultimoAgg: 1, sistemaNuove1: 1, sync: 1, syncEmail: 1, syncUltima: 1, zavorra: 1 };
+var SYNC_IMP_LOCALI = { sezione: 1, ultimoAgg: 1, sistemaNuove1: 1, sync: 1, syncEmail: 1, syncUltima: 1, zavorra: 1, syncVia: 1, syncTg: 1 };
 var syncInCorso = null, syncErrore = '', syncAccensione = false;
 /* rotellina accanto a "Google Drive" mentre sincronizza, anche nei giri automatici: si aggiorna solo il segno, senza ridisegnare */
 function syncSegno() {
@@ -17,13 +17,13 @@ function syncSegno() {
 }
 
 /* ---------- Drive (REST) ---------- */
-var Remoto = {
+var RemotoDrive = {
   _id: null,
   _chiama: function (url, opz, giro) {
     return Drive.token(false).then(function (r) {
       opz = opz || {}; opz.headers = Object.assign({ Authorization: 'Bearer ' + r.token }, opz.headers || {});
       return fetch(url, opz).then(function (res) {
-        if (res.status === 401 && !giro) return Drive.scaduto(r.token).then(function () { return Remoto._chiama(url, opz, true); });
+        if (res.status === 401 && !giro) return Drive.scaduto(r.token).then(function () { return RemotoDrive._chiama(url, opz, true); });
         if (!res.ok) throw new Error('Drive ' + res.status);
         return res;
       });
@@ -31,31 +31,39 @@ var Remoto = {
   },
   leggi: function () {
     var q = encodeURIComponent("name='" + SYNC_FILE + "'");
-    return Remoto._chiama('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&q=' + q)
+    return RemotoDrive._chiama('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&q=' + q)
       .then(function (r) { return r.json(); })
       .then(function (l) {
         var f = l.files && l.files[0];
-        Remoto._id = f ? f.id : null;
+        RemotoDrive._id = f ? f.id : null;
         if (!f) return null;
-        return Remoto._chiama('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media').then(function (r) { return r.json(); });
+        return RemotoDrive._chiama('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media').then(function (r) { return r.json(); });
       });
   },
   elimina: function () {
-    return Remoto.leggi().then(function () {
-      if (!Remoto._id) return;
-      return Remoto._chiama('https://www.googleapis.com/drive/v3/files/' + Remoto._id, { method: 'DELETE' }).then(function () { Remoto._id = null; });
+    return RemotoDrive.leggi().then(function () {
+      if (!RemotoDrive._id) return;
+      return RemotoDrive._chiama('https://www.googleapis.com/drive/v3/files/' + RemotoDrive._id, { method: 'DELETE' }).then(function () { RemotoDrive._id = null; });
     });
   },
   scrivi: function (dati) {
-    var meta = Remoto._id ? {} : { name: SYNC_FILE, parents: ['appDataFolder'] };
+    var meta = RemotoDrive._id ? {} : { name: SYNC_FILE, parents: ['appDataFolder'] };
     var confine = 'sintonia' + Date.now();
     var corpo = '--' + confine + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
       '\r\n--' + confine + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(dati) + '\r\n--' + confine + '--';
-    var url = Remoto._id ? 'https://www.googleapis.com/upload/drive/v3/files/' + Remoto._id + '?uploadType=multipart'
+    var url = RemotoDrive._id ? 'https://www.googleapis.com/upload/drive/v3/files/' + RemotoDrive._id + '?uploadType=multipart'
       : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-    return Remoto._chiama(url, { method: Remoto._id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + confine }, body: corpo })
-      .then(function (r) { return r.json(); }).then(function (f) { if (f && f.id) Remoto._id = f.id; });
+    return RemotoDrive._chiama(url, { method: RemotoDrive._id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + confine }, body: corpo })
+      .then(function (r) { return r.json(); }).then(function (f) { if (f && f.id) RemotoDrive._id = f.id; });
   }
+};
+
+/* dove si sincronizza: Google Drive o Telegram (RemotoTg in synctg.js) */
+function syncSuTg() { return S.imp.syncVia === 'tg' && !!window.RemotoTg; }
+var Remoto = {
+  leggi: function () { return (syncSuTg() ? RemotoTg : RemotoDrive).leggi(); },
+  scrivi: function (d) { return (syncSuTg() ? RemotoTg : RemotoDrive).scrivi(d); },
+  elimina: function () { return (syncSuTg() ? RemotoTg : RemotoDrive).elimina(); }
 };
 
 /* ---------- stato locale in forma confrontabile ---------- */
@@ -215,11 +223,15 @@ function syncSenzaAgg(d) { var c = {}; for (var k in d) if (k !== 'agg') c[k] = 
 /* accensione dall'interfaccia: chiede l'account Google (una volta) e fa il primo giro */
 function syncAccendi() {
   return Drive.token(true).then(function (r) {
-    S.imp.sync = true; S.imp.syncEmail = r.email || ''; salvaStato();
+    S.imp.sync = true; S.imp.syncVia = 'drive'; S.imp.syncEmail = r.email || ''; salvaStato();
     return sincronizza('accensione');
   });
 }
-function syncSpegni() { S.imp.sync = false; S.imp.syncEmail = ''; Remoto._id = null; salvaStato(); return Drive.esci().then(function () { return DB.scrivi('syncBase', null); }); }
+function syncSpegni() {
+  var drive = !syncSuTg();
+  S.imp.sync = false; S.imp.syncEmail = ''; S.imp.syncVia = ''; S.imp.syncTg = null; RemotoDrive._id = null; if (window.RemotoTg) RemotoTg._msg = null; salvaStato();
+  return (drive ? Drive.esci() : Promise.resolve()).then(function () { return DB.scrivi('syncBase', null); });
+}
 
 /* quando: all'avvio, quando si torna nell'app, quando si esce e ogni 10 minuti con l'app aperta */
 var syncTimer = null;
@@ -231,11 +243,18 @@ document.addEventListener('visibilitychange', function () { if (S.imp.sync) sinc
 
 /* ---------- interfaccia (Altro) ---------- */
 function syncRighe() {
-  var on = !!S.imp.sync, quando = S.imp.syncUltima ? dataBreve(S.imp.syncUltima) + ' ' + new Date(S.imp.syncUltima).toTimeString().slice(0, 5) : T('Mai');
+  var on = !!S.imp.sync, tg = syncSuTg(), quando = S.imp.syncUltima ? dataBreve(S.imp.syncUltima) + ' ' + new Date(S.imp.syncUltima).toTimeString().slice(0, 5) : T('Mai');
+  // Sintonia YT: Google conosce solo l'app Sintonia, quindi lì c'è solo Telegram
+  var conDrive = CANALE !== 'yt', conTg = !!window.syncTgRiga && CANALE !== 'play';
+  if (conTg && window.VT && VT.disp === null && window.tgControlla) tgControlla().then(function () { if (VT.disp && V.scheda === 'altro' && !V.pila.length) render(); });
+  var rigaTg = conTg && window.VT && VT.disp ? syncTgRiga(on && tg) : '';
+  if (!conDrive && !rigaTg) return '';
+  var segno = function (si) { return si ? '<span class="sync-segno' + (syncInCorso && !syncAccensione ? ' on' : '') + '"><span class="carica"></span></span>' : ''; };
+  var interr = function (si, attesa) { return attesa ? '<span class="int-attesa"><span class="carica"></span></span>' : '<span class="int' + (si ? ' on' : '') + '"></span>'; };
   return '<h3 class="sez">' + T('Sincronizzazione') + '</h3><div class="lista">' +
-    '<button class="voce" data-a="syncInt">' + I('nuvola', 22) + '<span class="t">Google Drive' + (on && S.imp.syncEmail ? '<small>' + esc(S.imp.syncEmail) + '</small>' : '') + '</span>' +
-    '<span class="sync-segno' + (syncInCorso && !syncAccensione ? ' on' : '') + '"><span class="carica"></span></span>' +
-    (syncAccensione ? '<span class="int-attesa"><span class="carica"></span></span>' : '<span class="int' + (on ? ' on' : '') + '"></span>') + '</button>' +
+    (conDrive ? '<button class="voce" data-a="syncInt">' + I('nuvola', 22) + '<span class="t">Google Drive' + (on && !tg && S.imp.syncEmail ? '<small>' + esc(S.imp.syncEmail) + '</small>' : '') + '</span>' +
+      segno(on && !tg) + interr(on && !tg, syncAccensione === true) + '</button>' : '') +
+    rigaTg.replace('%SEGNO%', segno(on && tg)).replace('%INT%', interr(on && tg, syncAccensione === 'tg')) +
     (on ? '<button class="voce" data-a="syncOra">' + I('aggiorna', 22) + '<span class="t">' + T('Sincronizza ora') + '</span><span class="v">' +
       (syncInCorso ? '…' : syncErrore ? T('Non riuscita') : quando) + '</span></button>' : '') + '</div>';
 }
@@ -250,6 +269,7 @@ function syncMessaggio(e) {
   toast((cod || /nondisponibile|google/.test(c) ? T('Accesso a Google non disponibile') : T('Sincronizzazione non riuscita')) + (dett ? ' (' + dett + ')' : ''));
 }
 AZ.syncInt = function () {
+  if (S.imp.sync && syncSuTg()) { syncSpegni().then(function () { AZ.syncInt(); }); return; } // da Telegram a Drive
   if (S.imp.sync) {
     conferma(T('Eliminare anche i dati su Google Drive?'), T('Elimina'), true).then(function (si) {
       (si ? Remoto.elimina().catch(function () { toast(T('Sincronizzazione non riuscita')); }) : Promise.resolve()).then(syncSpegni).then(render);

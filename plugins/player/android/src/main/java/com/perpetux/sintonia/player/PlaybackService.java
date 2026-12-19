@@ -288,8 +288,12 @@ public class PlaybackService extends MediaLibraryService {
         if (am == null) return;
         cuffieDa = System.currentTimeMillis();
         richiamoCuffie = new android.media.AudioDeviceCallback() {
+            @Override public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] l) {
+                for (android.media.AudioDeviceInfo d : l) if (d.isSink()) reg("uscita audio scollegata: " + tipoAudio(d) + " " + d.getProductName() + dove());
+            }
             @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] l) {
                 if (System.currentTimeMillis() - cuffieDa < 2000) return; // all'avvio arrivano quelle già collegate
+                for (android.media.AudioDeviceInfo d : l) if (d.isSink()) reg("uscita audio collegata: " + tipoAudio(d) + " " + d.getProductName());
                 if (!cuffie || player == null || player.isPlaying() || player.getMediaItemCount() == 0) return;
                 for (android.media.AudioDeviceInfo d : l) if (sonoCuffie(d)) { main.postDelayed(() -> { if (player != null && !player.isPlaying()) { player.prepare(); player.play(); } }, 800); return; }
             }
@@ -388,6 +392,7 @@ public class PlaybackService extends MediaLibraryService {
             if (st == Player.STATE_ENDED && player != null && eRadio(player.getCurrentMediaItem())) riprova();
             // puntata finita: di solito l'app sceglie la seguente; se entro 4 s non l'ha fatto (app chiusa, Android Auto,
             // WebView fermata dal sistema) la sceglie il servizio da auto.json
+            if (st == Player.STATE_ENDED && player != null && fineAnticipata()) return;
             if (st == Player.STATE_ENDED && player != null) {
                 MediaItem m = player.getCurrentMediaItem();
                 if (m != null && m.mediaId.startsWith("e") && !player.getPauseAtEndOfMediaItems()) { // con il timer "a fine puntata" ci si ferma
@@ -414,6 +419,100 @@ public class PlaybackService extends MediaLibraryService {
             if (id3) nuovoBrano(art.isEmpty() ? tit : tit.isEmpty() ? art : art + " - " + tit);
         }
     };
+
+    // ---------- registro del lettore: ultimi eventi, per capire dopo cosa è successo (Altro → Registro del lettore) ----------
+    static final String REGISTRO = "registro-lettore.txt";
+    private static final java.util.ArrayDeque<String> righeReg = new java.util.ArrayDeque<>();
+    private static File fileReg;
+    static synchronized void reg(String testo) {
+        if (fileReg == null) return;
+        String ora = new java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+        righeReg.addLast(ora + "  " + testo);
+        while (righeReg.size() > 150) righeReg.removeFirst();
+        try { ControlloWorker.scriviFile(fileReg, String.join("\n", righeReg)); } catch (Exception ignorata) { }
+    }
+    static synchronized void apriRegistro(Context c) {
+        if (fileReg != null) return;
+        fileReg = new File(c.getFilesDir(), REGISTRO);
+        try { if (fileReg.exists()) for (String r : ControlloWorker.leggiFile(fileReg).split("\n")) if (!r.isEmpty()) righeReg.addLast(r); } catch (Exception ignorata) { }
+    }
+    static synchronized String registro() { return String.join("\n", righeReg); }
+    private static String dove() {
+        if (player == null) return "";
+        MediaItem m = player.getCurrentMediaItem();
+        long d = player.getDuration();
+        return " [" + (m != null ? m.mediaId : "-") + " " + player.getCurrentPosition() / 1000 + "/" + (d > 0 ? d / 1000 : "?") + " s]";
+    }
+    private static String nomeStato(int st) {
+        return st == Player.STATE_IDLE ? "fermo" : st == Player.STATE_BUFFERING ? "caricamento" : st == Player.STATE_READY ? "pronto" : "FINE";
+    }
+    private static String motivoPlay(int m) {
+        switch (m) {
+            case Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST: return "comando";
+            case Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS: return "audio preso da un'altra app";
+            case Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY: return "cuffie o cassa scollegate";
+            case Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE: return "remoto";
+            case Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM: return "fine dell'elemento";
+            default: return "motivo " + m;
+        }
+    }
+    private static String tipoAudio(android.media.AudioDeviceInfo d) {
+        switch (d.getType()) {
+            case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: return "Bluetooth";
+            case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO: return "Bluetooth (chiamate)";
+            case android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET: case android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES: return "cuffie a filo";
+            case android.media.AudioDeviceInfo.TYPE_USB_HEADSET: case android.media.AudioDeviceInfo.TYPE_USB_DEVICE: return "USB";
+            case android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "altoparlante";
+            default: return "tipo " + d.getType();
+        }
+    }
+    private final Player.Listener ascoltaRegistro = new Player.Listener() {
+        @Override public void onPlaybackStateChanged(int st) { reg("stato " + nomeStato(st) + dove()); }
+        @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { reg((vuole ? "play" : "pausa") + " (" + motivoPlay(motivo) + ")" + dove()); }
+        @Override public void onMediaItemTransition(MediaItem m, int motivo) { reg("elemento " + (m != null ? m.mediaId : "-") + " (motivo " + motivo + ")"); }
+        @Override public void onPlayerError(@NonNull PlaybackException e) { reg("errore " + e.getErrorCodeName() + dove()); }
+        @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo a, @NonNull Player.PositionInfo b, int motivo) {
+            if (motivo == Player.DISCONTINUITY_REASON_SEEK) reg("salto " + a.positionMs / 1000 + " → " + b.positionMs / 1000 + " s");
+        }
+    };
+
+    // ---------- fine anticipata: lo stream si chiude prima della fine (rete, server, cambio di uscita audio) ----------
+    // Media3 lo prende per la fine della puntata e l'app la segnerebbe come ascoltata. Se mancano più di 90 s alla
+    // durata conosciuta si riprende dal punto in cui si era, una volta sola per elemento (le durate stimate a volte sbagliano).
+    private String posId = ""; private long posMs = -1, durMs = 0;
+    private String riprovaFineId = ""; private long riprovaFineOra = 0;
+    /** Elemento appena ripreso dopo una fine anticipata: il plugin non manda "fine" all'app. */
+    static volatile String fineFalsa = ""; static volatile long fineFalsaOra = 0;
+    private void ricordaPos() {
+        if (player == null || player.getPlaybackState() == Player.STATE_ENDED) return;
+        MediaItem m = player.getCurrentMediaItem();
+        if (m == null) return;
+        if (!m.mediaId.equals(posId)) { posId = m.mediaId; durMs = 0; }
+        posMs = player.getCurrentPosition();
+        long d = player.getDuration();
+        if (d > 0) durMs = Math.max(durMs, d);
+    }
+    private boolean fineAnticipata() {
+        MediaItem m = player != null ? player.getCurrentMediaItem() : null;
+        if (m == null || !(m.mediaId.startsWith("e") || eLibro(m)) || !m.mediaId.equals(posId) || posMs < 0) return false;
+        long attesa = durMs;
+        if (m.mediaId.startsWith("e")) attesa = Math.max(attesa, AutoLibreria.durata(this, m.mediaId));
+        if (attesa <= 0 || posMs >= attesa - 90_000) return false;
+        long ora = System.currentTimeMillis();
+        if (m.mediaId.equals(riprovaFineId) && ora - riprovaFineOra < 10 * 60_000) { reg("fine anticipata di nuovo: la prendo per buona"); return false; }
+        riprovaFineId = m.mediaId; riprovaFineOra = ora;
+        fineFalsa = m.mediaId; fineFalsaOra = ora;
+        final long da = posMs;
+        reg("fine anticipata a " + player.getCurrentPosition() / 1000 + " s su " + attesa / 1000 + " s: riprendo da " + da / 1000 + " s");
+        main.post(() -> { if (player != null && player.getPlaybackState() == Player.STATE_ENDED) { player.seekTo(da); if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare(); } });
+        return true;
+    }
+
+    /** Cuffie o cassa scollegate: pausa (come vuole Android) oppure si continua dall'altoparlante del telefono. */
+    static void staccoPausa(Context c, boolean pausa) {
+        c.getSharedPreferences("sintonia", 0).edit().putBoolean("staccoPausa", pausa).apply();
+        if (player != null) player.setHandleAudioBecomingNoisy(pausa);
+    }
 
     // ---------- posizione delle puntate, salvata dal servizio stesso ----------
     // L'app (WebView) in secondo piano può essere fermata o uccisa dal sistema mentre l'audio continua:
@@ -529,6 +628,7 @@ public class PlaybackService extends MediaLibraryService {
         @Override public void run() {
             contaAscolto(true);
             salvaPosizione();
+            ricordaPos();
             if (player != null && player.isPlaying()) main.postDelayed(this, 5000);
         }
     };
@@ -538,10 +638,10 @@ public class PlaybackService extends MediaLibraryService {
             // fermandosi si conta l'ultimo tratto e si azzera (la pausa non è ascolto); partendo si prende il punto di partenza
             if (!si) { contaAscolto(true); contaAscolto(false); } else contaAscolto(true);
             main.removeCallbacks(battitoPos);
-            if (si) main.postDelayed(battitoPos, 5000); else salvaPosizione();
+            if (si) { ricordaPos(); main.postDelayed(battitoPos, 5000); } else { salvaPosizione(); ricordaPos(); }
         }
         @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo prima, @NonNull Player.PositionInfo dopo, int motivo) {
-            if (motivo == Player.DISCONTINUITY_REASON_SEEK || motivo == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) salvaPosizione();
+            if (motivo == Player.DISCONTINUITY_REASON_SEEK || motivo == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) { salvaPosizione(); ricordaPos(); }
         }
     };
 
@@ -583,6 +683,8 @@ public class PlaybackService extends MediaLibraryService {
     @Override
     public void onCreate() {
         super.onCreate();
+        apriRegistro(this);
+        reg("servizio avviato");
         DefaultMediaNotificationProvider avviso = new DefaultMediaNotificationProvider(this);
         avviso.setSmallIcon(R.drawable.ic_sintonia_notifica);
         setMediaNotificationProvider(avviso);
@@ -623,7 +725,7 @@ public class PlaybackService extends MediaLibraryService {
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
                         .build(), true)
-                .setHandleAudioBecomingNoisy(true)
+                .setHandleAudioBecomingNoisy(getSharedPreferences("sintonia", 0).getBoolean("staccoPausa", true))
                 .setSeekBackIncrementMs(getSharedPreferences("sintonia", 0).getInt("indietro", 15) * 1000L)
                 .setSeekForwardIncrementMs(getSharedPreferences("sintonia", 0).getInt("avanti", 30) * 1000L)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -634,6 +736,7 @@ public class PlaybackService extends MediaLibraryService {
         player.addListener(ascoltaPos);
         player.addListener(ascoltaMusica);
         player.addListener(ascoltaWidget);
+        player.addListener(ascoltaRegistro);
         ascoltaCuffie();
         final ExoPlayer p = player;
         Player conSalti = new ForwardingPlayer(p) {
@@ -693,6 +796,20 @@ public class PlaybackService extends MediaLibraryService {
             return Futures.immediateFuture(m != null ? LibraryResult.ofItem(m, null) : LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
         }
 
+        /** Comandi di cuffie, casse, auto, orologi e altre app: nel registro, per capire chi ha fermato o fatto saltare. */
+        @Override
+        public int onPlayerCommandRequest(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo c, int comando) {
+            if (!app(c)) reg("comando " + comando + " da " + c.getPackageName() + dove());
+            return MediaLibrarySession.Callback.super.onPlayerCommandRequest(s, c, comando);
+        }
+        @Override
+        public boolean onMediaButtonEvent(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo c, @NonNull Intent i) {
+            android.view.KeyEvent k = i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+            if (k != null && k.getAction() == android.view.KeyEvent.ACTION_DOWN)
+                reg("tasto " + android.view.KeyEvent.keyCodeToString(k.getKeyCode()) + " da " + c.getPackageName() + dove());
+            return MediaLibrarySession.Callback.super.onMediaButtonEvent(s, c, i);
+        }
+
         /** L'app stessa: i suoi elementi sono già completi e non si toccano (solo l'auto e le altre app mandano il solo id). */
         private boolean app(MediaSession.ControllerInfo c) { return getPackageName().equals(c.getPackageName()); }
 
@@ -716,6 +833,17 @@ public class PlaybackService extends MediaLibraryService {
                 @NonNull List<MediaItem> voci, int indice, long pos) {
             if (voci.size() == 1 && voci.get(0).localConfiguration == null) {
                 String id = voci.get(0).mediaId;
+                if (id.startsWith("mus:")) { // musica recente: tutta la lista, dal brano in cui si era
+                    Object[] f = AutoLibreria.braniMusica(PlaybackService.this, id);
+                    if (f != null) {
+                        attributi(true);
+                        if (player != null) { player.setSkipSilenceEnabled(false); player.setShuffleModeEnabled(false); player.setPlaybackSpeed(1f); }
+                        voceForte(false);
+                        elaborazione(false, false);
+                        @SuppressWarnings("unchecked") List<MediaItem> brani = (List<MediaItem>) f[0];
+                        return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(brani, (int) f[1], (long) f[2]));
+                    }
+                }
                 if (id.startsWith("libro:")) { // un libro: tutti i suoi file, dal punto in cui si era
                     Object[] f = AutoLibreria.fileLibro(PlaybackService.this, id.substring(6));
                     if (f != null) {

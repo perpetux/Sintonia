@@ -417,6 +417,7 @@ function suonaMusica(lista, i, opz) {
   } else { if (i == null) i = 0; orig = null; }
   var album = opz.album != null ? opz.album : !!(sottoM() && sottoM().t === 'album');
   S.musicaOra = { ids: l.map(function (b) { return b.id; }), orig: casuale ? orig : null, i: i, pos: opz.pos || 0, casuale: casuale, ripeti: ripeti, da: opz.da || nomeLista(), album: album, att: infoB(l[i]) };
+  if (window.ricordaMusica) ricordaMusica(l, S.musicaOra.da);
   M.pos = opz.pos || 0; M.dur = l[i].dur || 0; M.nativo = false;
   playing = true; inCarica = true;
   salvaStato(); inviaOpzMusica();

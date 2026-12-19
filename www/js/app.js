@@ -761,7 +761,9 @@ function altroRadio() {
     '<div class="voce">' + I('radio', 22) + '<span class="t">' + T('Preferite') + '</span><span class="v">' + np + '</span></div></div>';
 }
 function altroComune() {
-  return '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
+  return '<h3 class="sez">' + T('Uscita audio') + '</h3><div class="lista">' +
+    '<div class="voce">' + I('volume', 22) + '<span class="t">' + T('Cassa o cuffie scollegate') + '</span>' + seg('stacco', [['pausa', T('Pausa')], ['continua', T('Continua')]], S.imp.stacco || 'pausa') + '</div></div>' +
+    '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
     (inRadio() || inMusica() && M.f !== 'album' ? '' : '<div class="voce">' + I('griglia', 22) + '<span class="t">' + T('Colonne') + '</span>' + seg('colonne', [[3, '3'], [4, '4'], [5, '5']], S.imp.colonne) + '</div>') +
     '<div class="voce">' + I('luna', 22) + '<span class="t">' + T('Tema') + '</span>' + seg('tema', [['auto', T('Auto')], ['chiaro', T('Chiaro')], ['scuro', T('Scuro')]], temaScelto()) + '</div>' +
     '<button class="voce" data-a="sceltaLingua">' + I('lingua', 22) + '<span class="t">' + T('Lingua') + '</span><span class="v">' + LINGUE.find(function (l) { return l[0] === LINGUA; })[1] + '</span>' + I('giu', 16, 2.2) + '</button></div>' +
@@ -771,6 +773,7 @@ function altroComune() {
     (window.syncRighe ? syncRighe() : '') +
     righeSostieni() +
     '<h3 class="sez">Sintonia</h3><div class="lista"><div class="voce">' + I(S.imp.sostenitore ? 'cuore' : 'mic', 22) + '<span class="t">' + T('Versione') + '</span><span class="v">' + VERSIONE + (CANALE === 'play' ? '' : (BUILD ? ' · build ' + BUILD : '') + ' · GitHub') + '</span></div>' + (window.rigaAggiorna ? rigaAggiorna() : '') +
+    '<button class="voce" data-a="registroLettore">' + I('coda', 22) + '<span class="t">' + T('Registro del lettore') + '</span></button>' +
     '<a class="voce" href="https://github.com/perpetux/Sintonia" target="_blank" style="color:inherit;text-decoration:none">' + I('link', 22) + '<span class="t">' + T('Codice sorgente') + '</span></a>' +
     '<a class="voce" href="https://perpetux.github.io/Sintonia/privacy.html#' + LINGUA + '" target="_blank" style="color:inherit;text-decoration:none">' + I('scudo', 22) + '<span class="t">' + T('Privacy') + '</span></a></div>';
 }
@@ -1763,6 +1766,19 @@ var AZ = {
   },
   annullaTutti: function () { Object.keys(S.dl).forEach(function (id) { Scarichi.annulla(id); }); },
   colonne: function (el) { S.imp.colonne = +el.dataset.v; salvaStato(); render(); },
+  stacco: function (el) { S.imp.stacco = el.dataset.v; salvaStato(); Lettore.stacco(S.imp.stacco !== 'continua'); render(); },
+  registroLettore: function () {
+    Lettore.registro().then(function (t) {
+      var righe = String(t || '').split('\n').filter(Boolean).reverse();
+      V.registro = righe.slice().reverse().join('\n');
+      apriFoglio('<h2>' + T('Registro del lettore') + '</h2>' +
+        (righe.length ? '<pre class="registro">' + esc(righe.join('\n')) + '</pre>' +
+          '<button class="btn" style="width:100%" data-a="registroSalva">' + I('esporta', 20) + ' ' + T('Salva in Download') + '</button>' : '<div class="vuoto"><span>' + T('Vuoto') + '</span></div>'));
+    }, function () { toast(T('Registro non disponibile')); });
+  },
+  registroSalva: function () {
+    Scarichi.salvaFile('sintonia-registro.txt', 'text/plain', V.registro || '').then(function (r) { if (r && r.salvato !== false) toast(T('Salvato in Download')); }, function () { toast(T('Salvataggio non riuscito')); });
+  },
   saltoInd: function (el) { S.imp.indietro = +el.dataset.v; salvaStato(); Lettore.salti(S.imp.indietro, S.imp.avanti); render(); },
   saltoAv: function (el) { S.imp.avanti = +el.dataset.v; salvaStato(); Lettore.salti(S.imp.indietro, S.imp.avanti); render(); },
   scuoti: function () { S.imp.scuoti = S.imp.scuoti === false; salvaStato(); render(); },
@@ -2254,6 +2270,7 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
   if (erroreNativo) toast(T('Lettore nativo non disponibile') + ': ' + erroreNativo);
   aggiornaSpazio();
   Lettore.salti(S.imp.indietro, S.imp.avanti);
+  Lettore.stacco(S.imp.stacco !== 'continua');
   // prima si guarda cosa c'è nel lettore: se è partito altro dall'auto (anche se ora è in pausa) l'app lo prende come suo
   // e non ci ricarica sopra la sua puntata (prima un audiolibro ascoltato in auto veniva sostituito da un pezzo di podcast)
   Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {
