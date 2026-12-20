@@ -458,11 +458,15 @@ function tgUnisciLibri(chatId, libri) {
     });
     if (l.pos.i >= l.file.length) l.pos = { i: 0, t: 0 };
   });
-  Object.keys(S.libri).forEach(function (id) {
+  // spariti dal canale: i progressi restano da parte (conservaLibro) e passano al libro "nuovo" che corrisponde.
+  // Lettura molto più corta della precedente (TDLib a volte si ferma prima): non si toglie niente.
+  var n = Object.keys(visti).length, prima = S.tg && S.tg.canali && S.tg.canali[chatId] && S.tg.canali[chatId].libri || 0;
+  if (!prima || n >= prima * 0.9) Object.keys(S.libri).forEach(function (id) {
     var l = S.libri[id];
-    if (l.src === 'tg' && l.tg && l.tg.chat === String(chatId) && !visti[id] && id !== S.libroOra) delete S.libri[id];
+    if (l.src === 'tg' && l.tg && l.tg.chat === String(chatId) && !visti[id] && id !== S.libroOra) togliLibro(id);
   });
-  return Object.keys(visti).length;
+  riprendiLibri(Object.keys(visti));
+  return Math.max(n, prima && n < prima * 0.9 ? prima : 0);
 }
 function tgCopertine() { return curaCopLibri(true); } // copie sparite, poi le foto mancanti (libri.js)
 /* foto dei libri del canale: TDLib le scarica una alla volta, ognuna è subito copiata nei file dell'app e salvata nello stato.
@@ -502,7 +506,7 @@ function tgAggiornaLibri() {
   if (!tgUsabile() || !tgPronto()) return Promise.resolve();
   var canali = tgCanaliLibri();
   // canali tolti: via i loro libri
-  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'tg' && (!l.tg || canali.indexOf(l.tg.chat) < 0) && id !== S.libroOra) delete S.libri[id]; });
+  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'tg' && (!l.tg || canali.indexOf(l.tg.chat) < 0) && id !== S.libroOra) togliLibro(id); });
   VL.scan = (VL.scan || 0) + 1; render();
   VTL.corso = canali.reduce(function (p, id) {
     return p.then(function () {

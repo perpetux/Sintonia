@@ -30,6 +30,7 @@ var S = {
   libroOra: null,       // libro caricato nel lettore
   abitudini: null,      // riproduzione intelligente (intelligente.js)
   absSrv: null,         // server Audiobookshelf (abs.js); non va nella copia completa né in Drive
+  libriPersi: [],      // progressi dei libri spariti dalla fonte, ripresi quando il libro ricompare (libri.js, conservaLibro)
   musRec: [],          // ultime liste di musica ascoltate, per Android Auto: [{k: nome, ids, q: quando}] (auto.js)
   tg: null,             // Telegram (telegram.js): {attivo, canali: {chatId: {t, dest: 'libri'|'musica'}}}
   dl: {}                // eid -> {letti, totale}  (solo in memoria)
@@ -105,7 +106,7 @@ var salvaStato = rimbalzo(function () {
   if (window.aggiornaScorciatoie) aggiornaScorciatoie();
   if (window.scriviAuto) scriviAuto();
   DB.scrivi('stato', { ordine: S.ordine, cartelle: S.cartelle, coda: S.coda, corrente: S.corrente, segnalibri: S.segnalibri, imp: S.imp,
-    radio: S.radio, ordineR: S.ordineR, recentiR: S.recentiR, brani: S.brani, radioOra: S.radioOra, playlist: S.playlist, ordineM: S.ordineM, prefM: S.prefM, musicaOra: S.musicaOra, musicaFix: S.musicaFix, musicaAlb: S.musicaAlb, musicaVer: S.musicaVer, musicaProp: S.musicaProp, stat: S.stat, plP: S.plP, plOrd: S.plOrd, libri: S.libri, cartLibri: S.cartLibri, libroOra: S.libroOra, absSrv: S.absSrv, abitudini: S.abitudini, tg: S.tg, musRec: S.musRec });
+    radio: S.radio, ordineR: S.ordineR, recentiR: S.recentiR, brani: S.brani, radioOra: S.radioOra, playlist: S.playlist, ordineM: S.ordineM, prefM: S.prefM, musicaOra: S.musicaOra, musicaFix: S.musicaFix, musicaAlb: S.musicaAlb, musicaVer: S.musicaVer, musicaProp: S.musicaProp, stat: S.stat, plP: S.plP, plOrd: S.plOrd, libri: S.libri, cartLibri: S.cartLibri, libroOra: S.libroOra, absSrv: S.absSrv, abitudini: S.abitudini, tg: S.tg, musRec: S.musRec, libriPersi: S.libriPersi });
 }, 300);
 var daSalvare = {};
 var salvaPodcastOra = rimbalzo(function () {
@@ -125,7 +126,7 @@ function salvaPuntata(e) { salvaPodcast(e.pid); }
 function caricaTutto() {
   return Promise.all([DB.leggi('stato'), DB.leggi('podcast')]).then(function (r) {
     var st = r[0] || {};
-    ['ordine', 'cartelle', 'coda', 'corrente', 'segnalibri', 'radio', 'ordineR', 'recentiR', 'brani', 'radioOra', 'playlist', 'ordineM', 'prefM', 'musicaOra', 'musicaFix', 'musicaAlb', 'musicaVer', 'musicaProp', 'stat', 'plP', 'plOrd', 'libri', 'cartLibri', 'libroOra', 'absSrv', 'abitudini', 'tg', 'musRec'].forEach(function (k) { if (st[k] != null) S[k] = st[k]; });
+    ['ordine', 'cartelle', 'coda', 'corrente', 'segnalibri', 'radio', 'ordineR', 'recentiR', 'brani', 'radioOra', 'playlist', 'ordineM', 'prefM', 'musicaOra', 'musicaFix', 'musicaAlb', 'musicaVer', 'musicaProp', 'stat', 'plP', 'plOrd', 'libri', 'cartLibri', 'libroOra', 'absSrv', 'abitudini', 'tg', 'musRec', 'libriPersi'].forEach(function (k) { if (st[k] != null) S[k] = st[k]; });
     if (st.imp) for (var k in st.imp) S.imp[k] = st.imp[k];
     // 2026-12-11: a fine coda si continua (riproduzione intelligente); chi aveva "Fermati" passa una volta sola
     if (!S.imp.fineCoda2) { if (S.imp.fineCoda === 'ferma') S.imp.fineCoda = 'intelligente'; S.imp.fineCoda2 = 1; }
