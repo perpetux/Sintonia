@@ -1,4 +1,4 @@
-// Progressi dei libri che non si perdono aggiornando la libreria (Salvo, 2026-12-20: "se aggiorno la libreria mi sembra che
+// Progressi dei libri che non si perdono aggiornando la libreria (2026-12-20: "se aggiorno la libreria mi sembra che
 // si cancellino i progressi"): libro ripubblicato nel canale (chiave nuova), lettura del canale a metà, libro in ascolto.
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/progressi-libri.js
 const { chromium } = require('playwright');

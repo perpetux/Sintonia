@@ -1,4 +1,4 @@
-// Serie dei libri di Telegram (Salvo, 2026-12-18: "le serie non vengono tutte riconosciute"): la riga 🔅/📚 della didascalia
+// Serie dei libri di Telegram (2026-12-18: "le serie non vengono tutte riconosciute"): la riga 🔅/📚 della didascalia
 // vince, altrimenti la serie del catalogo di Audible, altrimenti quella letta dal nome del file. Scelte a mano e Audiobookshelf mai toccate.
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/serie-audible.js
 const { chromium } = require('playwright');

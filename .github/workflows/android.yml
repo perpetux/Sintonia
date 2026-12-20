@@ -72,7 +72,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"${VERSION}\"/" android/app/build.gradle
           sed -i "s/^var BUILD = '';/var BUILD = '${GITHUB_RUN_NUMBER}';/; s/^var VERSIONE = '[^']*';/var VERSIONE = '${VERSION}';/" www/js/app.js
-          # versione per il Play Store solo dai tag v* (quando lo decide Salvo); le build di tutti i giorni sono solo APK
+          # versione per il Play Store solo dai tag v* (quando si decide); le build di tutti i giorni sono solo APK
           if [ "${{ matrix.variante }}" = play ]; then sed -i "s/^var CANALE = '[^']*';/var CANALE = 'play';/" www/js/app.js; fi
           # aggiornamento dall'app solo nella versione GitHub: Google Play vieta REQUEST_INSTALL_PACKAGES
           if [ "${{ matrix.variante }}" = play ]; then

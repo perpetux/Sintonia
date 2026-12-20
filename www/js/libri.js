@@ -26,7 +26,7 @@ function copLibro(l) {
 }
 function copL(l) { return cop({ titolo: l.titolo, id: l.id }, copLibro(l)).replace('<img ', '<img data-lid="' + l.id + '" '); }
 
-/* ---------- progressi che non si perdono (Salvo, 2026-12-20: "se aggiorno la libreria si cancellano i progressi") ----------
+/* ---------- progressi che non si perdono (2026-12-20: "se aggiorno la libreria si cancellano i progressi") ----------
    Un libro che sparisce dalla fonte (canale letto a metà, messaggio ripubblicato, didascalia letta in modo diverso, file
    rinominati) lascia i suoi dati personali in S.libriPersi; un libro nuovo con lo stesso ASIN, gli stessi file (nome e
    dimensione) o lo stesso titolo e autore li riprende. Si tengono 500 voci per 180 giorni. */
@@ -73,7 +73,7 @@ function riprendiLibri(ids) {
   return usati.length;
 }
 
-/* ---------- copertine dei libri salvate nei file dell'app (Salvo, 2026-12-19: "lasciarle in cache, forse si perdono") ----------
+/* ---------- copertine dei libri salvate nei file dell'app (2026-12-19: "lasciarle in cache, forse si perdono") ----------
    Audible, Audiobookshelf, indirizzi scelti a mano e foto di Telegram (che stanno nella cartella di TDLib) diventano una copia
    in files/copertine/L<id>.jpg (lato lungo 600 px, intera); l.copOrig = da dove viene, per rifarla se sparisce.
    Coda con tre download alla volta; tre tentativi per libro a ogni avvio (più i tre del nativo per ogni tentativo). */
@@ -132,7 +132,7 @@ function curaCopLibri(forza) {
     if (window.tgScaricaCopertine && window.tgUsabile && tgUsabile() && tgPronto()) tgScaricaCopertine();
   });
 }
-/* durata da mostrare (Salvo, 2026-12-17: "preferenzialmente deve sempre cercare su Audible"): prima quella del catalogo di
+/* durata da mostrare (2026-12-17: "preferenzialmente deve sempre cercare su Audible"): prima quella del catalogo di
    Audible; se il libro non c'è, la somma dei file se le durate sono tutte note (i file di Telegram mandati come documento e
    quelli non ancora letti non ce l'hanno), poi Audiobookshelf */
 function durNota(l) { return l.file.length > 0 && l.file.every(function (f) { return f.dur > 0; }); }
@@ -658,7 +658,7 @@ function dueLibrerie() { return fontiLibri().length > 1; }
 function fonteL() { var f = fontiLibri(); return f.indexOf(S.imp.libFonte) >= 0 ? S.imp.libFonte : f[0] || 'tel'; }
 function fonteDi(l) { return l.src === 'abs' ? 'abs' : l.src === 'tg' ? 'tg' : 'tel'; }
 function piega(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-/* ---------- griglia a pezzi (Salvo, 2026-12-20: "ci vogliono anche 3 secondi per ritornare alla lista dei libri") ----------
+/* ---------- griglia a pezzi (2026-12-20: "ci vogliono anche 3 secondi per ritornare alla lista dei libri") ----------
    Con migliaia di libri la griglia intera era ~3 MB di HTML e secondi di impaginazione. Ora corpoLibri disegna i primi
    PEZZO_L libri; il resto di ogni elenco aspetta in VL.resto dietro un segnaposto (.lib-resto) e si aggiunge a pezzi quando
    il segnaposto si avvicina allo schermo (scorrimento, ridisegno, ritorno a una posizione salvata). */

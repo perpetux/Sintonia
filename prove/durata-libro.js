@@ -1,4 +1,4 @@
-// Durata nella pagina del libro (Salvo, 2026-12-16: "non è definito quanto dura un audiolibro"): somma dei file solo se
+// Durata nella pagina del libro (2026-12-16: "non è definito quanto dura un audiolibro"): somma dei file solo se
 // le durate sono tutte note, altrimenti la durata del catalogo di Audible con "circa".
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/durata-libro.js
 const { chromium } = require('playwright');
@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     S.imp.sezione = 'libri';
     S.libri.bA = { id: 'bA', src: 'tg', titolo: 'Libro A', autore: 'Autore A', file: [{ uri: 'tg://1/1', nome: 'Uno', dur: 0 }, { uri: 'tg://1/2', nome: 'Due', dur: 0 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descr: 'Già nota' };
     S.libri.bB = { id: 'bB', src: 'tel', titolo: 'Libro B', autore: 'Autore B', file: [{ uri: 'c://1', nome: 'Uno', dur: 3600, capL: true }, { uri: 'c://2', nome: 'Due', dur: 1800, capL: true }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descr: 'x' };
-    // sinossi già cercata e non trovata: prima la durata non si cercava più (Salvo, 2026-12-17: "non credo di vederla")
+    // sinossi già cercata e non trovata: prima la durata non si cercava più (2026-12-17: "non credo di vederla")
     S.libri.bC = { id: 'bC', src: 'tg', titolo: 'Libro A', autore: 'Autore A', file: [{ uri: 'tg://2/1', nome: 'Uno', dur: 0 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descrCercata: Date.now() };
     apri({ tipo: 'libroL', id: 'bA' });
   });
@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
   const riga = await pg.evaluate(() => rigaLibro(S.libri.bC));
   v('elenco: durata di Audible', /12 h 34/.test(riga), riga.slice(0, 300));
   v('elenco: nessuna durata finta da file senza durata', !/>[^<]*0 min/.test(await pg.evaluate(() => rigaLibro(Object.assign({}, S.libri.bC, { durCat: 0 }))))); 
-  // Audible preferita anche quando le durate dei file sono note (Salvo, 2026-12-17)
+  // Audible preferita anche quando le durate dei file sono note (2026-12-17)
   await pg.evaluate(() => { S.libri.bD = { id: 'bD', src: 'tel', titolo: 'Libro A', autore: 'Autore A', file: [{ uri: 'c://9', nome: 'Uno', dur: 600 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descr: 'x' }; apri({ tipo: 'libroL', id: 'bD' }); });
   await pg.waitForTimeout(1500);
   t = await dati();

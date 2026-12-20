@@ -1,4 +1,4 @@
-// Libreria degli audiolibri a pezzi (Salvo, 2026-12-20: "ci vogliono anche 3 secondi per ritornare alla lista dei libri"):
+// Libreria degli audiolibri a pezzi (2026-12-20: "ci vogliono anche 3 secondi per ritornare alla lista dei libri"):
 // con 3.000 libri si disegnano i primi 60, gli altri arrivano scorrendo; tornando da un libro la posizione si ritrova;
 // tempi con la CPU rallentata 6 volte (circa un telefono). Uso: NODE_PATH=/tmp/pw/node_modules node prove/griglia-pezzi.js
 const { chromium } = require('playwright');

@@ -1,4 +1,4 @@
-/* Audiolibri con le sezioni come Audiobookshelf (mockup design/mockup/scaffali.html, approvato da Salvo il 2026-12-14):
+/* Audiolibri con le sezioni come Audiobookshelf (mockup design/mockup/scaffali.html, approvato il 2026-12-14):
    Home a scaffali · Libreria (la griglia di sempre, con filtri e ordine) · Serie · Autori; fonte (telefono, Audiobookshelf,
    Telegram) in un menu nella testata; pagine del libro, della serie (modificabile, con i titoli consigliati) e dell'autore. */
 'use strict';

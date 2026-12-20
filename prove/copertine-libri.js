@@ -1,4 +1,4 @@
-// Copertine dei libri salvate nei file dell'app (Salvo, 2026-12-19: "non funzionano le copertine, lasciarle in cache"):
+// Copertine dei libri salvate nei file dell'app (2026-12-19: "non funzionano le copertine, lasciarle in cache"):
 // Audible / Audiobookshelf / foto di TDLib → copia locale con copOrig; copia sparita → rifatta; foto di Telegram salvate man mano.
 // Nativo simulato (NATIVO = true, Scarichi.copertina e Scarichi.mancanti finti).
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/copertine-libri.js

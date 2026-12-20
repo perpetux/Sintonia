@@ -1,4 +1,4 @@
-// Menu "Altro" della selezione delle puntate: solo le voci che valgono per le puntate scelte (Salvo, 2026-12-16:
+// Menu "Altro" della selezione delle puntate: solo le voci che valgono per le puntate scelte (2026-12-16:
 // "Togli dall'archivio" compariva anche su puntate non archiviate).
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/selezione-altro.js
 const { chromium } = require('playwright'); const path = require('path');
