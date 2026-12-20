@@ -571,7 +571,12 @@ function pagLibri() {
 }
 /* la stessa serie scritta in modi diversi ("Saga dei venti", "saga dei Venti", "Saga  dei venti"): un nome solo per tutti i
    libri. Vince la grafia scelta a mano, poi la più usata, poi quella con più maiuscole (come il ponte di casa) */
-function chiaveSerie(n) { return piega(n).replace(/[^a-z0-9]+/g, ' ').trim(); }
+var CHIAVI_S = {}, CHIAVI_SN = 0; // chiaveSerie è chiamata migliaia di volte a ogni disegno: normalize() costa, si ricorda
+function chiaveSerie(n) {
+  var k = CHIAVI_S[n]; if (k != null) return k;
+  if (++CHIAVI_SN > 20000) { CHIAVI_S = {}; CHIAVI_SN = 0; }
+  return (CHIAVI_S[n] = piega(n).replace(/[^a-z0-9]+/g, ' ').trim());
+}
 function uniformaSerie() {
   var var_ = {}, libri = libriVisibili();
   function conta(n, peso) { n = String(n).replace(/\s+/g, ' ').trim(); var k = chiaveSerie(n); if (!k) return; var v = var_[k] = var_[k] || {}; v[n] = (v[n] || 0) + peso; }
@@ -705,7 +710,7 @@ function corpoLibriTutto() {
     // la fonte si sceglie dal menu nella testata (scaffali.js); qui solo il filtro
     tutti = tutti.filter(function (l) { return fonteDi(l) === fo; });
   }
-  var cat = FILTRI_L.filter(function (x) { return Object.keys(conteggiL(tutti, x[0])).length > 0; });
+  var cat = FILTRI_L.filter(function (x) { return tutti.some(function (l) { return valoriL(l, x[0]).length > 0; }); }); // basta sapere se c'è un valore
   if (VL.fil && !cat.some(function (x) { return x[0] === VL.fil.k; })) VL.fil = null;
   if (cat.length) h += '<div class="chips">' + cat.map(function (x) {
     var on = VL.fil && VL.fil.k === x[0];
@@ -811,6 +816,15 @@ function cartaLibro(l) {
 function rigaLibro(l) {
   return '<div class="riga" data-a="libPagina" data-id="' + l.id + '" data-lib="' + l.id + '"><div class="c">' + copL(l) + '</div><div class="t"><b>' + esc(l.titolo) + '</b><span>' + esc([l.autore, serieTesto(l), testoManca(l) || testoDur(l)].filter(Boolean).join(' · ')) + '</span>' + (l.src === 'abs' ? '<small class="abs-dl" data-absdl="' + l.id + '">' + esc(testoDlAbs(l)) + '</small>' : '') +
     '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div></div><button class="ib" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 20) + '</button></div>';
+}
+/* copertine cambiate mentre la libreria era da parte: si cambia solo la copertina di quei libri */
+function aggiornaCopLibri(nodo) {
+  nodo.querySelectorAll('[data-lib], .lib-eroe').forEach(function (c) {
+    var l = S.libri[c.dataset.lib || c.dataset.id], cp = c.querySelector('.cop'); if (!l || !cp) return;
+    var im = cp.querySelector('img'), src = copLibro(l);
+    if ((im ? im.getAttribute('src') : '') === src) return;
+    var d = document.createElement('div'); d.innerHTML = copL(l); cp.replaceWith(d.firstChild);
+  });
 }
 function aggiornaCarteLibri() {
   var l = libroOra(); if (!l) return;

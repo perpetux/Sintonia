@@ -36,6 +36,19 @@ const { chromium } = require('playwright');
     return { prima, dopo: vista.scrollTop };
   });
   v('tornando da un libro (anche con la libreria ridisegnata) la posizione resta', pos.prima > 20000 && Math.abs(pos.dopo - pos.prima) < 5, pos);
+  // copertina arrivata in sottofondo mentre si guarda un libro: niente ridisegno, cambia solo quella copertina
+  const cp = await pg.evaluate(async () => {
+    vista.scrollTop = 0; S.imp.libSez = 'libreria'; render(); await new Promise(ok => setTimeout(ok, 200));
+    const id = document.querySelector('#vista .lib-c').dataset.lib, prima = document.querySelector('#vista .lib-c');
+    apri({ tipo: 'libroL', id: 'b5' }); await new Promise(ok => setTimeout(ok, 300));
+    S.libri[id].cop = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; S.libri[id].copV = 2;
+    let n = 0; const vr = window.render; window.render = function () { n++; return vr.apply(this, arguments); };
+    await new Promise(ok => { window.addEventListener('popstate', () => setTimeout(ok, 50), { once: true }); history.back(); });
+    window.render = vr;
+    const im = document.querySelector('#vista [data-lib="' + id + '"] img');
+    return { ridisegni: n, stessa: document.querySelector('#vista .lib-c') === prima, nuova: !!(im && im.src.startsWith('data:')) };
+  });
+  v('copertina arrivata mentre si guarda un libro: niente ridisegno, copertina aggiornata', cp.ridisegni === 0 && cp.stessa && cp.nuova, cp);
   // Serie e Autori a pezzi
   const sa = await pg.evaluate(() => { S.imp.libSez = 'serie'; render(); const s = document.querySelectorAll('#vista .gr-s > *').length; S.imp.libSez = 'autori'; render(); return { s, a: document.querySelectorAll('#vista .gr-a > *').length }; });
   v('Serie e Autori: solo i primi elementi', sa.s > 0 && sa.s <= 300 && sa.a > 0 && sa.a <= 300, sa);

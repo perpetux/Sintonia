@@ -53,7 +53,7 @@ var vistaTenuta = null;
 function firmaLibreria() {
   if (!window.inLibri || !inLibri() || V.scheda !== 'libreria') return '';
   var f = [S.imp.libSez, S.imp.libFonte, S.imp.libVista, S.imp.libRagg, JSON.stringify(S.imp.libOrd || ''), VL.f, VL.q, JSON.stringify(VL.fil || ''), LINGUA, document.documentElement.dataset.tema || ''];
-  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; f.push(id + (l.gruppo || '') + (l.pref ? 'p' : '') + (l.nascosto ? 'n' : '') + l.titolo + (l.autore || '') + (l.serie || '') + (l.parte || '') + (l.cop || '') + (l.copV || '')); });
+  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; f.push(id + (l.gruppo || '') + (l.pref ? 'p' : '') + (l.nascosto ? 'n' : '') + l.titolo + (l.autore || '') + (l.serie || '') + (l.parte || '')); }); // copertine fuori: arrivano spesso in sottofondo, si aggiornano sul posto (rimettiTenuta)
   return hash(f.join('|')) + ':' + Object.keys(S.libri).length;
 }
 function apri(p) {
@@ -78,6 +78,7 @@ function rimettiTenuta() {
   vista.replaceChildren(t.nodo); chiaveVista = t.chiave; V.anim = null;
   vista.scrollTop = t.scroll;
   if (window.aggiornaCarteLibri) aggiornaCarteLibri();
+  if (window.aggiornaCopLibri) aggiornaCopLibri(t.nodo);
   return true;
 }
 var scorriSchede = {}; // posizione di ogni scheda di ogni sezione, ritrovata tornandoci
