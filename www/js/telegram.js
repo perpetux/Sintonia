@@ -465,22 +465,35 @@ function tgUnisciLibri(chatId, libri) {
   return Object.keys(visti).length;
 }
 function tgCopertine() { return curaCopLibri(true); } // copie sparite, poi le foto mancanti (libri.js)
-/* foto dei libri del canale: TDLib le scarica una alla volta, ognuna è subito copiata nei file dell'app e salvata nello stato
-   (prima lo stato si salvava solo alla fine del giro: chiudendo l'app a metà si perdeva tutto) */
+/* foto dei libri del canale: TDLib le scarica una alla volta, ognuna è subito copiata nei file dell'app e salvata nello stato.
+   (2026-12-20) Ogni foto ha 30 s: prima una foto bloccata (rete, file non servito) fermava tutto il giro per sempre.
+   Due fallimenti = l.fotoKo ≥ 2 → la copertina si cerca su Audible (copDaCercare). Prima i libri in ascolto e i più recenti. */
+function tgFotoLibro(x, prio) {
+  if (!x || x.cop || !x.tg || !x.tg.foto || !tgPronto()) return Promise.resolve(false);
+  var fid = x.tg.foto.id, scaduto = false;
+  var tempo = new Promise(function (ok) { setTimeout(function () { scaduto = true; ok(null); }, 30000); });
+  var dl = TgN.chiedi({ '@type': 'downloadFile', file_id: fid, priority: prio || 1, offset: 0, limit: 0, synchronous: true }).catch(function () { return null; });
+  return Promise.race([dl, tempo]).then(function (f) {
+    if (scaduto) TgN.chiedi({ '@type': 'cancelDownloadFile', file_id: fid, only_if_pending: false }).catch(function () {});
+    if (x.cop) return true;
+    if (f && f.local && f.local.path && f.local.is_downloading_completed !== false) {
+      x.cop = f.local.path; x.copV = Date.now(); delete x.fotoKo; salvaCopLibro(x); salvaCopL(); return true;
+    }
+    x.fotoKo = (x.fotoKo || 0) + 1; x.copCercata = 0; salvaCopL(); return false;
+  });
+}
 function tgScaricaCopertine() {
   if (VT.copGiro) return VT.copGiro;
-  var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto; });
+  var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; })
+    .filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto && (l.fotoKo || 0) < 2; })
+    .sort(function (a, b) { return (b.gruppo === 'corrente') - (a.gruppo === 'corrente') || (b.ultimo || 0) - (a.ultimo || 0) || (b.aggiunto || 0) - (a.aggiunto || 0); });
   if (!l.length) return Promise.resolve();
   VT.copGiro = l.reduce(function (p, x) {
     return p.then(function () {
-      if (x.cop || !S.libri[x.id] || !x.tg || !x.tg.foto || !tgPronto()) return;
-      return TgN.chiedi({ '@type': 'downloadFile', file_id: x.tg.foto.id, priority: 1, offset: 0, limit: 0, synchronous: true })
-        .then(function (f) {
-          if (!f.local || !f.local.path || x.cop) return;
-          x.cop = f.local.path; x.copV = Date.now(); salvaCopLibro(x); salvaCopL(); if (inLibri()) ridisegnaLibri();
-        }, function () {});
+      if (!S.libri[x.id]) return;
+      return tgFotoLibro(x, 1).then(function (fatto) { if (fatto && inLibri()) ridisegnaLibri(); });
     });
-  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) render(); });
+  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) render(); }, function () { VT.copGiro = null; });
   return VT.copGiro;
 }
 var VTL = { corso: null };

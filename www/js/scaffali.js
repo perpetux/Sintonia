@@ -161,6 +161,7 @@ function pagLibro(id) {
   var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '', dm = durMostrata(l);
   var avviato = l.gruppo === 'corrente' && posAssoluta(l) > 5;
   if (sfondo && (!l.tinte || l.tinteDi !== sfondo)) setTimeout(function () { tinteCopertina(l, sfondo); }, 0);
+  if (!l.cop && !l.copMan && VL.copSubito !== l.id) { VL.copSubito = l.id; setTimeout(function () { copSubito(l); }, 0); }
   var h = '<div class="pl-testa"><div class="pl-sfondo" style="background:' + sfondoTinte(l) + '"></div>' +
     '<div class="pl-su"><button class="indietro" data-a="indietro">' + I('indietroFreccia', 24, 2.2) + '</button><span class="spazio"></span><button class="tb" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 22) + '</button></div>' +
     '<div class="pl-cop">' + copL(l) + '</div>' +
@@ -366,12 +367,23 @@ function serieAudible(l, p) {
 }
 /* copertina da Audible per i libri che non ne hanno una (nel canale di Telegram manca la foto) */
 function copDaCercare(l) {
-  if (l.cop || l.copMan || l.src === 'abs' || l.tg && l.tg.foto) return false;
+  if (l.cop || l.copMan || l.src === 'abs' || l.tg && l.tg.foto && (l.fotoKo || 0) < 2) return false; // foto del canale che non arriva: Audible
   return !(l.copCercata && Date.now() - l.copCercata < 30 * 864e5);
 }
 function copAudible(l, p) {
   var im = p && p.product_images || {}, k = Object.keys(im).sort(function (a, b) { return b - a; })[0];
   if (k && !l.cop && !l.copMan) { l.cop = String(im[k]).replace(/^http:/, 'https:'); l.copV = Date.now(); l.copDa = 'Audible'; salvaCopLibro(l); }
+}
+/* pagina del libro senza copertina: la foto del canale con la massima priorità, se non arriva quella di Audible */
+function copSubito(l) {
+  var foto = window.tgFotoLibro && l.src === 'tg' && l.tg && l.tg.foto ? tgFotoLibro(l, 32) : Promise.resolve(false);
+  return foto.then(function (ok) {
+    if (!ok && !l.cop && l.tg && l.tg.foto) l.fotoKo = Math.max(l.fotoKo || 0, 2); // dalla pagina: subito Audible
+    if (!l.cop && copDaCercare(l)) { l.copCercata = 0; return cercaDatiLibro(l); }
+  }).then(function () {
+    var top = V.pila[V.pila.length - 1];
+    if (l.cop && top && top.tipo === 'libroL' && top.id === l.id) render();
+  });
 }
 function cercaDatiLibro(l) {
   if (!l) return Promise.resolve();

@@ -68,6 +68,36 @@ const { chromium } = require('playwright');
   });
   v('foto di Telegram: stato salvato a metà giro', tg.s > 0, tg);
   v('foto di Telegram: copiata nei file dell\'app', tg.f0 === '/data/files/copertine/LbF0.jpg' && !tg.f2, tg);
+  // (2026-12-20) foto bloccata: dopo 30 s si passa alla successiva; due fallimenti → Audible
+  const blocco = await pg.evaluate(async () => {
+    await (VT.copGiro || Promise.resolve());
+    const vecchioTo = window.setTimeout; window.setTimeout = (f, ms, ...a) => vecchioTo(f, ms === 30000 ? 300 : ms, ...a);
+    const lib = (id, t) => ({ id, src: 'tg', titolo: 'Blocco ' + id, autore: '', file: [], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], aggiunto: t, tg: { chat: '1', foto: { id: id === 'bX1' ? 900 : 901 } } });
+    S.libri.bX1 = lib('bX1', 2); S.libri.bX2 = lib('bX2', 1);
+    const annullati = [];
+    TgN.chiedi = q => q['@type'] === 'cancelDownloadFile' ? (annullati.push(q.file_id), Promise.resolve({})) :
+      q.file_id === 900 ? new Promise(() => {}) : Promise.resolve({ local: { path: '/data/files/tg-file/photos/x2.jpg' } });
+    _file['/data/files/tg-file/photos/x2.jpg'] = 1;
+    await tgScaricaCopertine();
+    const primo = { x1: S.libri.bX1.cop, ko: S.libri.bX1.fotoKo, x2: S.libri.bX2.cop, annullati: annullati.slice() };
+    await tgScaricaCopertine();
+    window.setTimeout = vecchioTo;
+    return Object.assign(primo, { ko2: S.libri.bX1.fotoKo, audible: copDaCercare(S.libri.bX1), giro: !!VT.copGiro });
+  });
+  v('foto bloccata: annullata, il giro va avanti', !blocco.x1 && blocco.ko === 1 && blocco.annullati.includes(900) && blocco.x2 === '/data/files/copertine/LbX2.jpg', blocco);
+  v('due fallimenti: copertina cercata su Audible', blocco.ko2 === 2 && blocco.audible && !blocco.giro, blocco);
+
+  // pagina di un libro senza copertina: foto del canale con priorità alta
+  const pag = await pg.evaluate(async () => {
+    let prio = 0;
+    TgN.chiedi = q => { if (q['@type'] === 'downloadFile') prio = q.priority; return Promise.resolve({ local: { path: '/data/files/tg-file/photos/p.jpg' } }); };
+    _file['/data/files/tg-file/photos/p.jpg'] = 1;
+    S.libri.bP = { id: 'bP', src: 'tg', titolo: 'Pagina', autore: 'Autore A', file: [{ uri: 'tg://1/9', nome: 'Uno', dur: 1 }], pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [], descr: 'x', durCat: 1, tg: { chat: '1', foto: { id: 50 } } };
+    S.imp.sezione = 'libri'; apri({ tipo: 'libroL', id: 'bP' });
+    await new Promise(ok => setTimeout(ok, 600));
+    return { prio, cop: S.libri.bP.cop };
+  });
+  v('pagina del libro: foto scaricata subito, priorità 32', pag.prio === 32 && pag.cop === '/data/files/copertine/LbP.jpg', pag);
   v('nessun errore', err.length === 0, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);
