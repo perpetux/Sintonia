@@ -47,7 +47,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   v('risultati giusti ("Bosco")', await pg.evaluate(() => [...document.querySelectorAll('#ris-libri .lib-c b')].every(x => /bosco/i.test(x.textContent)) && document.querySelectorAll('#ris-libri .lib-c').length > 0));
   // fuori dalla ricerca il ridisegno normale funziona ancora
   await pg.evaluate(() => { $('#campo-libri').blur(); VL.f = ''; VL.q = ''; render(); }); await att(300);
-  v('fuori dalla ricerca: libreria completa', await pg.evaluate(() => !$('#campo-libri') && document.querySelectorAll('#vista .lib-c').length >= 300), await pg.evaluate(() => document.querySelectorAll('#vista .lib-c').length));
+  v('fuori dalla ricerca: libreria completa (scorrendo, a pezzi)', await pg.evaluate(() => { espandiResto(1e9); return !$('#campo-libri') && document.querySelectorAll('#vista .lib-c').length >= 300; }), await pg.evaluate(() => document.querySelectorAll('#vista .lib-c').length));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

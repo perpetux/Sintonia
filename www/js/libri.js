@@ -15,7 +15,9 @@ var DISCHI = /^(cd|disc|disco|disk|parte|part|vol(ume)?)[\s._-]*\d+/i;
 
 function inLibri() { return S.imp.sezione === 'libri'; }
 function libroOra() { return S.libroOra && S.libri[S.libroOra] || null; }
-function naturale(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
+// confronto preparato una volta sola: localeCompare con le opzioni ne crea uno a ogni chiamata (centinaia di ms con migliaia di libri)
+var COLL_L = window.Intl && Intl.Collator ? new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }) : null;
+function naturale(a, b) { return COLL_L ? COLL_L.compare(a, b) : a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 function senzaEst(n) { return String(n || '').replace(/\.[^.]{1,5}$/, ''); }
 function copLibro(l) {
   if (!l.cop) return '';
@@ -651,7 +653,50 @@ function dueLibrerie() { return fontiLibri().length > 1; }
 function fonteL() { var f = fontiLibri(); return f.indexOf(S.imp.libFonte) >= 0 ? S.imp.libFonte : f[0] || 'tel'; }
 function fonteDi(l) { return l.src === 'abs' ? 'abs' : l.src === 'tg' ? 'tg' : 'tel'; }
 function piega(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+/* ---------- griglia a pezzi (Salvo, 2026-12-20: "ci vogliono anche 3 secondi per ritornare alla lista dei libri") ----------
+   Con migliaia di libri la griglia intera era ~3 MB di HTML e secondi di impaginazione. Ora corpoLibri disegna i primi
+   PEZZO_L libri; il resto di ogni elenco aspetta in VL.resto dietro un segnaposto (.lib-resto) e si aggiunge a pezzi quando
+   il segnaposto si avvicina allo schermo (scorrimento, ridisegno, ritorno a una posizione salvata). */
+var PEZZO_L = 60;
+VL.resto = {}; VL.nr = 0; VL.gen = 0; VL.bud = null;
 function corpoLibri() {
+  VL.gen++; VL.bud = PEZZO_L;
+  Object.keys(VL.resto).forEach(function (k) { if (VL.resto[k].gen < VL.gen - 2) delete VL.resto[k]; });
+  try { return corpoLibriTutto(); } finally { VL.bud = null; setTimeout(espandiResto, 0); }
+}
+function vistaLibri(l) {
+  var el = S.imp.libVista === 'elenco', n = VL.bud == null ? l.length : Math.min(l.length, VL.bud);
+  if (VL.bud != null) VL.bud -= n;
+  return aPezzi(l, n, el ? rigaLibro : cartaLibro, el ? '' : 'lib-griglia');
+}
+/* i primi n elementi disegnati (dentro un div di classe cl, se c'è), gli altri dietro un segnaposto */
+function aPezzi(l, n, fn, cl) {
+  var k = '';
+  if (n < l.length) { k = 'r' + (++VL.nr); VL.resto[k] = { l: l.slice(n), fn: fn, cl: cl, gen: VL.gen }; }
+  var h = l.slice(0, n).map(fn).join('');
+  return (cl ? '<div class="' + cl + '">' + h + '</div>' : h) + (k ? '<div class="lib-resto" data-r="' + k + '"></div>' : '');
+}
+/* aggiunge pezzi finché il primo segnaposto è entro tre schermi dall'inizio della parte visibile (o fino all'altezza "fino") */
+function espandiResto(fino) {
+  var v = document.getElementById('vista'); if (!v) return;
+  var lim = fino != null ? fino : v.scrollTop + v.clientHeight * 3;
+  for (var giri = 0; giri < 400; giri++) {
+    var p = v.querySelector('.lib-resto'); if (!p) return;
+    if (p.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop > lim) return;
+    var r = VL.resto[p.dataset.r];
+    if (!r) { p.remove(); continue; }
+    var pezzo = r.l.splice(0, PEZZO_L).filter(function (x) { return r.fn !== cartaLibro && r.fn !== rigaLibro || S.libri[x.id]; }); // libri tolti nel frattempo: saltati
+    var h = pezzo.map(r.fn).join(''), g = p.previousElementSibling;
+    if (r.cl && g && g.classList.contains(r.cl)) g.insertAdjacentHTML('beforeend', h); else p.insertAdjacentHTML('beforebegin', h);
+    if (!r.l.length) { delete VL.resto[p.dataset.r]; p.remove(); }
+    if (fino == null && giri >= 3) { requestAnimationFrame(function () { espandiResto(); }); return; } // al massimo 4 pezzi per fotogramma
+  }
+}
+(function () {
+  var v = document.getElementById('vista'), t = 0;
+  if (v) v.addEventListener('scroll', function () { if (!t && v.querySelector('.lib-resto')) t = requestAnimationFrame(function () { t = 0; espandiResto(); }); }, { passive: true });
+})();
+function corpoLibriTutto() {
   uniformaSerie();
   var h = '', tutti = libriVisibili(), q = VL.f === 'cerca' ? piega(VL.q.trim()) : '';
   // libreria del telefono e libreria di Audiobookshelf: schede separate (URS §0)
@@ -757,7 +802,6 @@ function segnoFonte(l) {
   var sc = l.file.length && l.file.every(function (f) { return f.loc; });
   return '<span class="lib-fonte">' + I(sc ? 'scaricata' : l.src === 'tg' ? 'chat' : 'nuvola', 14) + '</span>';
 }
-function vistaLibri(l) { return S.imp.libVista === 'elenco' ? l.map(rigaLibro).join('') : '<div class="lib-griglia">' + l.map(cartaLibro).join('') + '</div>'; }
 function serieTesto(l) { return l.serie ? l.serie + (l.parte ? ' ' + l.parte : '') : ''; }
 function suonaLibro(id) { return playing && S.libroOra === id; }
 function cartaLibro(l) {

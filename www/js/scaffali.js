@@ -31,6 +31,7 @@ function corpoSezioneLibri() {
   if (s === 'libreria') return corpoLibri();
   var tutti = libriFonte();
   if (!tutti.length) return VL.scan ? '<div class="vuoto"><div class="carica"></div></div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
+  if (s === 'serie' || s === 'autori') setTimeout(espandiResto, 0);
   if (s === 'serie') return pagElencoSerie(tutti);
   if (s === 'autori') return pagElencoAutori(tutti);
   return pagHomeLibri(tutti);
@@ -131,10 +132,10 @@ function pagHomeLibri(tutti) {
 function pagElencoSerie(tutti) {
   var s = serieDi(tutti).sort(function (a, b) { return naturale(a.nome, b.nome); });
   if (!s.length) return '<div class="vuoto">' + I('capitoli', 44, 1.4) + '<span>' + T('Nessuna serie') + '</span></div>';
-  return '<div class="gr-s">' + s.map(cartaSerie).join('') + '</div>';
+  VL.gen++; return aPezzi(s, PEZZO_L, cartaSerie, 'gr-s'); // a pezzi come la griglia dei libri (libri.js)
 }
 function pagElencoAutori(tutti) {
-  return '<div class="gr-a">' + autoriDi(tutti).map(cartaAutore).join('') + '</div>';
+  VL.gen++; return aPezzi(autoriDi(tutti), PEZZO_L, cartaAutore, 'gr-a');
 }
 
 /* ---------- pagina del libro ---------- */

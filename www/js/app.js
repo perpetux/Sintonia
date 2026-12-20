@@ -68,7 +68,7 @@ var scorriPila = [];
 function tornaPagina() {
   V.pila.pop(); V.selEp = null; V.anim = 'indietro';
   if (rimettiTenuta()) return;
-  render(); var sc = scorriPila[V.pila.length]; if (sc) vista.scrollTop = sc;
+  render(); var sc = scorriPila[V.pila.length]; if (sc) { if (window.espandiResto) espandiResto(sc + vista.clientHeight); vista.scrollTop = sc; }
 }
 function rimettiTenuta() {
   if (V.pila.length) return false;           // si torna a un'altra pagina: la libreria resta da parte
@@ -94,7 +94,9 @@ function vaiScheda(s) {
   V.pila = []; V.scheda = s; V.riordina = false; V.sel = null; V.selEp = null;
   render();
   // un secondo tocco sulla scheda già aperta riporta in cima, come nelle app di Android
-  vista.scrollTop = stessa ? 0 : scorriSchede[chiaveScorri(s)] || 0;
+  var scS = stessa ? 0 : scorriSchede[chiaveScorri(s)] || 0;
+  if (scS && window.espandiResto) espandiResto(scS + vista.clientHeight);
+  vista.scrollTop = scS;
 }
 function vaiCercaSez() {
   if (!V.pila.length && V.scheda === 'libreria' && filtroCercaSez()) return;

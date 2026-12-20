@@ -11,7 +11,11 @@ var M = {
   pos: 0, dur: 0, nativo: false, salvato: 0, plIdx: [], scF: {}, fPrima: 'album', generi: {}, ver: 0, cacheOrd: {}
 };
 function inMusica() { return S.imp.sezione === 'musica'; }
-function confr(a, b) { return String(a || '').localeCompare(String(b || ''), LINGUA, { sensitivity: 'base', numeric: true }); }
+var COLL_M = {};
+function confr(a, b) { // confronto preparato una volta per lingua (localeCompare con le opzioni è lento sulle librerie grandi)
+  var c = COLL_M[LINGUA] || (COLL_M[LINGUA] = window.Intl && Intl.Collator ? new Intl.Collator(LINGUA, { sensitivity: 'base', numeric: true }) : null);
+  return c ? c.compare(String(a || ''), String(b || '')) : String(a || '').localeCompare(String(b || ''), LINGUA, { sensitivity: 'base', numeric: true });
+}
 /* dati del file (o) + correzioni salvate nell'app (S.musicaFix), che non toccano il file */
 function chiaveOrig(o) { return (o.artista + '|' + o.titolo + '|' + o.album).toLowerCase(); }
 function chiaveAlbum(nome, artista) { return (nome + '|' + artista).toLowerCase(); }
