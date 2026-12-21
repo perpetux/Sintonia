@@ -1,4 +1,4 @@
-/* Audiolibri con le sezioni come Audiobookshelf (mockup design/mockup/scaffali.html, approvato da Salvo il 2026-12-14):
+/* Audiolibri con le sezioni come Audiobookshelf (mockup design/mockup/scaffali.html, approvato il 2026-12-14):
    Home a scaffali · Libreria (la griglia di sempre, con filtri e ordine) · Serie · Autori; fonte (telefono, Audiobookshelf,
    Telegram) in un menu nella testata; pagine del libro, della serie (modificabile, con i titoli consigliati) e dell'autore. */
 'use strict';
@@ -14,12 +14,24 @@ function barraSezioniLibri() {
   var s = sezL();
   return '<div class="sez-l">' + SEZ_L.map(function (x) { return '<button class="' + (x[0] === s ? 'on' : '') + '" data-a="libSez" data-v="' + x[0] + '">' + T(x[1]) + '</button>'; }).join('') + '</div>';
 }
+/* durata di Audible per tutti i libri, uno ogni 3 s in sottofondo (una passata per avvio, quando si apre la sezione) */
+function durateAudible() {
+  if (VL.durGiro) return; VL.durGiro = 1;
+  (function prossimo() {
+    var l = libriVisibili().find(function (x) { return !x.durCat && !(x.durCercata && Date.now() - x.durCercata < 30 * 864e5) || serieDaCercare(x) || copDaCercare(x); });
+    if (!l) return;
+    cercaDatiLibro(l).then(function () { setTimeout(prossimo, 3000); });
+  })();
+}
 function corpoSezioneLibri() {
+  setTimeout(durateAudible, 4000);
+  setTimeout(curaCopLibri, 2500);
   uniformaSerie();
   var s = sezL();
   if (s === 'libreria') return corpoLibri();
   var tutti = libriFonte();
   if (!tutti.length) return VL.scan ? '<div class="vuoto"><div class="carica"></div></div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
+  if (s === 'serie' || s === 'autori') setTimeout(espandiResto, 0);
   if (s === 'serie') return pagElencoSerie(tutti);
   if (s === 'autori') return pagElencoAutori(tutti);
   return pagHomeLibri(tutti);
@@ -120,10 +132,10 @@ function pagHomeLibri(tutti) {
 function pagElencoSerie(tutti) {
   var s = serieDi(tutti).sort(function (a, b) { return naturale(a.nome, b.nome); });
   if (!s.length) return '<div class="vuoto">' + I('capitoli', 44, 1.4) + '<span>' + T('Nessuna serie') + '</span></div>';
-  return '<div class="gr-s">' + s.map(cartaSerie).join('') + '</div>';
+  VL.gen++; return aPezzi(s, PEZZO_L, cartaSerie, 'gr-s'); // a pezzi come la griglia dei libri (libri.js)
 }
 function pagElencoAutori(tutti) {
-  return '<div class="gr-a">' + autoriDi(tutti).map(cartaAutore).join('') + '</div>';
+  VL.gen++; return aPezzi(autoriDi(tutti), PEZZO_L, cartaAutore, 'gr-a');
 }
 
 /* ---------- pagina del libro ---------- */
@@ -147,20 +159,22 @@ function tinteCopertina(l, src) {
 function pagLibro(id) {
   var l = S.libri[id]; if (!l) return testa('', '', true);
   var caps = capitoliLibro(l), k = capIndice(l, caps), sfondo = copLibro(l);
-  var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '';
+  var serie = l.serie ? l.serie + (l.parte ? ' · ' + l.parte : '') : '', dm = durMostrata(l);
   var avviato = l.gruppo === 'corrente' && posAssoluta(l) > 5;
   if (sfondo && (!l.tinte || l.tinteDi !== sfondo)) setTimeout(function () { tinteCopertina(l, sfondo); }, 0);
+  if (!l.cop && !l.copMan && VL.copSubito !== l.id) { VL.copSubito = l.id; setTimeout(function () { copSubito(l); }, 0); }
   var h = '<div class="pl-testa"><div class="pl-sfondo" style="background:' + sfondoTinte(l) + '"></div>' +
     '<div class="pl-su"><button class="indietro" data-a="indietro">' + I('indietroFreccia', 24, 2.2) + '</button><span class="spazio"></span><button class="tb" data-a="libMenu" data-id="' + l.id + '">' + I('altro', 22) + '</button></div>' +
     '<div class="pl-cop">' + copL(l) + '</div>' +
     '<h2>' + esc(l.titolo) + '</h2>' +
     '<p>' + (l.autore ? '<button class="lnk" data-a="autoreApri" data-k="' + esc(pulisciAutore(l.autore).split(/\s*,\s*/)[0]) + '">' + esc(pulisciAutore(l.autore)) + '</button>' : '') + (l.narr ? ' · ' + T('letto da') + ' ' + esc(l.narr) : '') + '</p>' +
     (serie ? '<button class="pl-serie" data-a="serieApri" data-k="' + esc(chiaveSerie(l.serie)) + '">' + I('capitoli', 15, 2.4) + esc(serie) + '</button>' : '') +
-    '<div class="pl-dati">' + [durLibro(l) ? '<span><b>' + esc(durataBreve(durLibro(l))) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
+    '<div class="pl-dati">' + [dm ? '<span><b>' + esc(durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
     '<div class="pl-tasti"><button class="btn" data-a="libPlay" data-id="' + l.id + '">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 20) +
     (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
+  if (!l.durCat && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata di Audible, sempre preferita
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
   else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
@@ -181,7 +195,7 @@ function pagSerieL(k) {
   var s = serieDaChiave(k);
   if (!s) return testa(T('Serie'), '', true) + '<div class="vuoto"><span>' + T('Nessun libro') + '</span></div>';
   var mod = VL.modSerie === k;
-  var dur = s.libri.reduce(function (a, l) { return a + durLibro(l); }, 0);
+  var dur = s.libri.reduce(function (a, l) { return a + durStimata(l); }, 0);
   var h = testa('', '<button class="tb testo" data-a="serieModifica">' + (mod ? T('Fatto') : T('Modifica')) + '</button>', true) +
     '<div class="ps-testa">' + pilaSerie(s) + '<div><h2>' + esc(s.nome) + '</h2><p>' + esc([s.autore, s.libri.length + ' ' + (s.libri.length === 1 ? T('libro') : T('libri'))].filter(Boolean).join(' · ')) +
     '<br>' + esc([dur ? durataBreve(dur) : '', s.finiti ? s.finiti + ' ' + (s.finiti === 1 ? T('finito') : T('finiti')) : ''].filter(Boolean).join(' · ')) + '</p></div></div>';
@@ -229,7 +243,7 @@ function metteInSerie(l, nome, num) {
 function pagAutoreL(nome) {
   var a = autoriDi(libriVisibili()).find(function (x) { return piega(x.nome) === piega(nome); });
   if (!a) return testa(nome, '', true);
-  var serie = serieDi(a.libri), dur = a.libri.reduce(function (x, l) { return x + durLibro(l); }, 0);
+  var serie = serieDi(a.libri), dur = a.libri.reduce(function (x, l) { return x + durStimata(l); }, 0);
   var h = testa('', '', true) + '<div class="pa-testa"><div class="f" style="background:' + colAutore(a.nome) + '">' + esc(iniziali(a.nome)) + '</div><div><h2>' + esc(a.nome) + '</h2><p>' +
     esc([a.libri.length + ' ' + (a.libri.length === 1 ? T('libro') : T('libri')), serie.length ? serie.length + ' ' + T('serie') : ''].filter(Boolean).join(' · ')) + (dur ? '<br>' + esc(durataBreve(dur)) : '') + '</p></div></div>';
   if (serie.length) h += scaffale(T('Serie'), serie.map(cartaSerie).join(''));
@@ -341,11 +355,54 @@ function sinossiGoogle(l) {
     return v ? v.description : '';
   });
 }
+/* serie da Audible: libri di Telegram senza riga di serie nella didascalia, libri del telefono senza serie (mai Audiobookshelf né scelte a mano) */
+function serieDaCercare(l) {
+  if (l.serieMan || l.src === 'abs' || (l.src === 'tg' ? l.serieDa === 'dida' : !!l.serie)) return false;
+  return !(l.serieCercata && Date.now() - l.serieCercata < 30 * 864e5);
+}
+function serieAudible(l, p) {
+  var s = p && (p.series || []).find(function (x) { return x && x.title; });
+  if (!s) return;
+  l.serieAud = { n: String(s.title).trim(), p: String(s.sequence || '').trim() };
+  if (!l.serieMan && (l.src === 'tg' ? l.serieDa !== 'dida' : !l.serie)) { l.serie = l.serieAud.n; l.parte = l.serieAud.p; }
+}
+/* copertina da Audible per i libri che non ne hanno una (nel canale di Telegram manca la foto) */
+function copDaCercare(l) {
+  if (l.cop || l.copMan || l.src === 'abs' || l.tg && l.tg.foto && (l.fotoKo || 0) < 2) return false; // foto del canale che non arriva: Audible
+  return !(l.copCercata && Date.now() - l.copCercata < 30 * 864e5);
+}
+function copAudible(l, p) {
+  var im = p && p.product_images || {}, k = Object.keys(im).sort(function (a, b) { return b - a; })[0];
+  if (k && !l.cop && !l.copMan) { l.cop = String(im[k]).replace(/^http:/, 'https:'); l.copV = Date.now(); l.copDa = 'Audible'; salvaCopLibro(l); }
+}
+/* pagina del libro senza copertina: la foto del canale con la massima priorità, se non arriva quella di Audible */
+function copSubito(l) {
+  var foto = window.tgFotoLibro && l.src === 'tg' && l.tg && l.tg.foto ? tgFotoLibro(l, 32) : Promise.resolve(false);
+  return foto.then(function (ok) {
+    if (!ok && !l.cop && l.tg && l.tg.foto) l.fotoKo = Math.max(l.fotoKo || 0, 2); // dalla pagina: subito Audible
+    if (!l.cop && copDaCercare(l)) { l.copCercata = 0; return cercaDatiLibro(l); }
+  }).then(function () {
+    var top = V.pila[V.pila.length - 1];
+    if (l.cop && top && top.tipo === 'libroL' && top.id === l.id) render();
+  });
+}
 function cercaDatiLibro(l) {
-  if (!l || l.descr || l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5) return Promise.resolve();
-  l.descrCercata = Date.now(); VL.cercaDescr = l.id;
-  return schedaAudible(l).catch(function () { return null; }).then(function (p) {
+  if (!l) return Promise.resolve();
+  var serveSerie = serieDaCercare(l), serveCop = copDaCercare(l);
+  var serveDescr = !l.descr && !(l.descrCercata && Date.now() - l.descrCercata < 30 * 864e5);
+  var serveDur = !l.durCat && !(l.durCercata && Date.now() - l.durCercata < 30 * 864e5);
+  if (!serveDescr && !serveDur && !serveSerie && !serveCop) return Promise.resolve();
+  if (serveSerie) l.serieCercata = Date.now();
+  if (serveCop) l.copCercata = Date.now();
+  if (serveDescr) l.descrCercata = Date.now();
+  if (serveDur) l.durCercata = Date.now();
+  VL.cercaDescr = l.id;
+  return schedaAudible(l).catch(function () { if (serveDur) l.durCercata = Date.now() - 30 * 864e5 + 6e5; if (serveSerie) l.serieCercata = Date.now() - 30 * 864e5 + 6e5; if (serveCop) l.copCercata = Date.now() - 30 * 864e5 + 6e5; return null; }) /* senza rete riprova la durata fra 10 minuti */.then(function (p) {
     if (p) {
+      if (p.runtime_length_min > 0 && !l.durCat) l.durCat = p.runtime_length_min * 60; // durata dal catalogo (minuti)
+      if (serveSerie) serieAudible(l, p);
+      if (serveCop) copAudible(l, p);
+      if (!serveDescr) return;
       var d = testoDaHtml(p.publisher_summary || p.merchandising_summary || '');
       if (d) { l.descr = d.slice(0, 3000); l.descrDa = 'Audible'; }
       if (!l.narr && p.narrators && p.narrators.length) l.narr = p.narrators.map(function (n) { return n.name; }).join(', ');
@@ -356,14 +413,18 @@ function cercaDatiLibro(l) {
       }
       if (!l.asin && p.asin) l.asinTrovato = p.asin;
     }
-    if (l.descr) return;
+    if (l.descr || !serveDescr) return;
     return sinossiGoogle(l).catch(function () { return ''; }).then(function (d) { if (d) { l.descr = testoDaHtml(d).slice(0, 3000); l.descrDa = 'Google Books'; } });
   }).then(function () {
     VL.cercaDescr = null; salvaStato();
     var top = V.pila[V.pila.length - 1];
     if (top && top.tipo === 'libroL' && top.id === l.id) render();
+    else if ((serveCop && l.cop || serveSerie && l.serieAud) && typeof inLibri === 'function' && inLibri()) ridisegnaLibri();
   });
 }
 Object.assign(AZ, {
   libDescrRiprova: function (el) { var l = S.libri[el.dataset.id]; if (!l) return; l.descrCercata = 0; l.descr = ''; render(); cercaDatiLibro(l).then(function () { if (!l.descr) toast(T('Sinossi non trovata')); }); }
 });
+
+/* più copertine o serie arrivate di fila: un solo ridisegno ogni 10 s (render aspetta da solo la fine dei gesti) */
+var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) render(); }, 10000); }; })();

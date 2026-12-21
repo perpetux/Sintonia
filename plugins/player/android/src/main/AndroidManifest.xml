@@ -11,6 +11,8 @@
     <!-- sezione Musica: brani salvati sul telefono -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- aggiornamento dall'app: solo versione GitHub (android.yml toglie questa riga nella variante "play") -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/backup_regole"
@@ -41,5 +43,13 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+        <!-- APK dell'aggiornamento (cache/aggiornamento) passato all'installatore di Android -->
+        <provider
+            android:name="com.perpetux.sintonia.player.Aggiornamento$Provider"
+            android:authorities="${applicationId}.aggiornamento"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/aggiornamento_percorsi" />
+        </provider>
     </application>
 </manifest>

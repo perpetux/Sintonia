@@ -2,7 +2,7 @@
   "name": "sintonia-player",
   "version": "0.1.0",
   "description": "Riproduzione (Media3) e download per Sintonia",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "main": "index.js",
   "files": ["android/src/", "android/build.gradle", "index.js"],
   "capacitor": { "android": { "src": "android" } },

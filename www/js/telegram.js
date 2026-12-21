@@ -327,7 +327,8 @@ function tgDidascalia(t) {
   for (var i = 0; i < Math.min(6, righe.length); i++) {
     if (righe[i].charAt(0) === '✍') { o = { titolo: righe[0].replace(TG_EMOJI, ''), autore: righe[i].replace(TG_EMOJI, '') }; break; }
   }
-  if (!o && righe.length >= 2 && righe.length <= 3 && righe.every(function (x) { return x.length < 120; })) o = { titolo: righe[0], autore: righe[1] };
+  var base = righe.filter(function (x) { return !/^(🔅|🔖)/.test(x); }); // righe aggiunte per serie e ASIN
+  if (!o && base.length >= 2 && base.length <= 3 && base.every(function (x) { return x.length < 120; })) o = { titolo: base[0], autore: base[1] };
   if (!o) return null;
   righe.forEach(function (r) {
     if (/^🎙/.test(r) || /^🎤/.test(r)) o.narr = r.replace(TG_EMOJI, '');
@@ -347,6 +348,7 @@ function tgSerieDidascalia(t) { // "🔅 Serie, vol 3" e "📚 Serie #3"
   if (!r) return null;
   r = r.replace(TG_EMOJI, '').replace(/\([^)]*\)?/g, '').trim();
   var m = /^(.*?)\s*#\s*([\d.,]+)\s*$/.exec(r); if (m) return tgPulisciSerie(m[1], m[2]);
+  m = new RegExp('^' + TG_SEQ + '\\s*' + TG_NUM + '\\s*[-–:]\\s*(.+)$', 'i').exec(r); if (m) return tgPulisciSerie(m[2], m[1]); // "Volume 3 - Serie"
   if (new RegExp('[,\\s]*' + TG_SEQ + '?\\s*\\d+\\s*(?:-|e|–)\\s*\\d+', 'i').test(r)) return tgPulisciSerie(r.split(',')[0].replace(/\s+\d+\s*(?:-|e|–).*$/, ''), null);
   if (r.indexOf(',') >= 0) {
     var p = r.split(','), k = new RegExp('^\\s*' + TG_SEQ + '?\\s*(\\d+(?:[.,]\\d+)?|[ivx]+)\\b', 'i').exec(p.slice(1).join(','));
@@ -355,6 +357,7 @@ function tgSerieDidascalia(t) { // "🔅 Serie, vol 3" e "📚 Serie #3"
   m = new RegExp('^(.+?)\\s+' + TG_SEQ + '?\\s*' + TG_NUM + '$', 'i').exec(r);
   return m ? tgPulisciSerie(m[1], m[2]) : tgPulisciSerie(r, null);
 }
+function tgSerieDide(dida) { for (var i = 0; i < dida.length; i++) { var s = tgSerieDidascalia(dida[i]); if (s) return s; } return null; }
 function tgSerieNome(nome) {
   var s = nome.replace(/\.[^.]+$/, '').replace(/_ /g, ': ').replace(/_/g, ' ').replace(/\[(B0[A-Z0-9]{8}|\d{9}[\dX])\]/g, '').replace(/꞉/g, ':');
   var m = new RegExp('^[\\[(]\\s*(.+?)\\s*' + TG_NUM + '\\s*[\\])]').exec(s); if (m) return tgPulisciSerie(m[1], m[2]);
@@ -400,14 +403,15 @@ function tgLibriDaBlocchi(chatId, blocchi) {
       var f0 = tgFile(g[0]), dn = tgTitoloNome(f0.nome);
       var tit = unico && d ? d.titolo : f0.tit && g.length === 1 && !dn.autore ? f0.tit : dn.titolo;
       var aut = unico && d ? d.autore : dn.autore || f0.aut || '';
-      var serie = (unico && dida.length ? tgSerieDidascalia(dida[0]) : null) || tgSerieNome(f0.nome);
-      var asin = unico && d && d.asin || (/\b(B0[A-Z0-9]{8})\b/.exec(f0.nome) || [])[1] || '';
+      var serieD = unico && dida.length ? tgSerieDide(dida) : null, serie = serieD || tgSerieNome(f0.nome);
+      var asinK = unico && d && d.asin || (/\b(B0[A-Z0-9]{8})\b/.exec(f0.nome) || [])[1] || ''; // per la chiave: non cambiarla, cambierebbe l'id del libro
+      var asin = asinK || unico && (/🔖\s*([A-Z0-9]{10})\b/.exec(dida.join('\n')) || [])[1] || '';
       // parti "i/n" in ordine di numero (l'ultima copia di ogni parte), altrimenti in ordine di messaggio
       var file = g.map(function (m) { var f = tgFile(m), p = TG_PARTE.exec(tgTesto(m)); return { msg: m.id, nome: f.nome, dur: f.dur, dim: f.file && (f.file.size || f.file.expected_size) || 0, fid: f.file && f.file.id, parte: p ? +p[1] : 0 }; });
       if (file.every(function (x) { return x.parte; })) { var per = {}; file.forEach(function (x) { per[x.parte] = x; }); file = Object.keys(per).sort(function (a, b) { return a - b; }).map(function (k) { return per[k]; }); }
-      var chiave = asin || chatId + ':' + g[0].id;
+      var chiave = asinK || chatId + ':' + g[0].id;
       if (visti[chiave]) { var i = libri.indexOf(visti[chiave]); if (i >= 0) libri.splice(i, 1); } // ricaricato: vale l'ultima copia
-      var l = { chiave: chiave, titolo: tit || dn.titolo, autore: aut, narr: unico && d && d.narr || '', serie: serie ? serie.n : '', parte: serie ? serie.p : '', asin: asin, foto: unico ? foto : null, file: file, data: (g[0].date || 0) * 1000 };
+      var l = { chiave: chiave, titolo: tit || dn.titolo, autore: aut, narr: unico && d && d.narr || '', serie: serie ? serie.n : '', parte: serie ? serie.p : '', serieDa: serieD ? 'dida' : serie ? 'nome' : '', asin: asin, foto: unico ? foto : null, file: file, data: (g[0].date || 0) * 1000 };
       visti[chiave] = l; libri.push(l);
     });
   });
@@ -444,7 +448,8 @@ function tgUnisciLibri(chatId, libri) {
     l.tg = { chat: String(chatId), asin: x.asin || '', foto: x.foto ? { id: x.foto.id } : null };
     if (!l.titoloMan) l.titolo = x.titolo;
     if (!l.autoreMan) l.autore = window.pulisciAutore ? pulisciAutore(x.autore) : x.autore;
-    if (!l.serieMan) { l.serie = x.serie; l.parte = x.parte; }
+    l.serieDa = x.serieDa || '';
+    if (!l.serieMan) { var sa = x.serieDa !== 'dida' && l.serieAud; l.serie = sa ? sa.n : x.serie; l.parte = sa ? sa.p : x.parte; } // didascalia, poi Audible, poi nome del file
     l.narr = x.narr || l.narr || '';
     var vecchi = {}; l.file.forEach(function (f) { vecchi[f.uri] = f; });
     l.file = x.file.map(function (f) {
@@ -453,20 +458,47 @@ function tgUnisciLibri(chatId, libri) {
     });
     if (l.pos.i >= l.file.length) l.pos = { i: 0, t: 0 };
   });
-  Object.keys(S.libri).forEach(function (id) {
+  // spariti dal canale: i progressi restano da parte (conservaLibro) e passano al libro "nuovo" che corrisponde.
+  // Lettura molto più corta della precedente (TDLib a volte si ferma prima): non si toglie niente.
+  var n = Object.keys(visti).length, prima = S.tg && S.tg.canali && S.tg.canali[chatId] && S.tg.canali[chatId].libri || 0;
+  if (!prima || n >= prima * 0.9) Object.keys(S.libri).forEach(function (id) {
     var l = S.libri[id];
-    if (l.src === 'tg' && l.tg && l.tg.chat === String(chatId) && !visti[id] && id !== S.libroOra) delete S.libri[id];
+    if (l.src === 'tg' && l.tg && l.tg.chat === String(chatId) && !visti[id] && id !== S.libroOra) togliLibro(id);
   });
-  return Object.keys(visti).length;
+  riprendiLibri(Object.keys(visti));
+  return Math.max(n, prima && n < prima * 0.9 ? prima : 0);
 }
-function tgCopertine() { // una alla volta: le foto dei libri del canale, salvate da TDLib sul telefono
-  var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto; });
-  return l.reduce(function (p, x) {
+function tgCopertine() { return curaCopLibri(true); } // copie sparite, poi le foto mancanti (libri.js)
+/* foto dei libri del canale: TDLib le scarica una alla volta, ognuna è subito copiata nei file dell'app e salvata nello stato.
+   (2026-12-20) Ogni foto ha 30 s: prima una foto bloccata (rete, file non servito) fermava tutto il giro per sempre.
+   Due fallimenti = l.fotoKo ≥ 2 → la copertina si cerca su Audible (copDaCercare). Prima i libri in ascolto e i più recenti. */
+function tgFotoLibro(x, prio) {
+  if (!x || x.cop || !x.tg || !x.tg.foto || !tgPronto()) return Promise.resolve(false);
+  var fid = x.tg.foto.id, scaduto = false;
+  var tempo = new Promise(function (ok) { setTimeout(function () { scaduto = true; ok(null); }, 30000); });
+  var dl = TgN.chiedi({ '@type': 'downloadFile', file_id: fid, priority: prio || 1, offset: 0, limit: 0, synchronous: true }).catch(function () { return null; });
+  return Promise.race([dl, tempo]).then(function (f) {
+    if (scaduto) TgN.chiedi({ '@type': 'cancelDownloadFile', file_id: fid, only_if_pending: false }).catch(function () {});
+    if (x.cop) return true;
+    if (f && f.local && f.local.path && f.local.is_downloading_completed !== false) {
+      x.cop = f.local.path; x.copV = Date.now(); delete x.fotoKo; salvaCopLibro(x); salvaCopL(); return true;
+    }
+    x.fotoKo = (x.fotoKo || 0) + 1; x.copCercata = 0; salvaCopL(); return false;
+  });
+}
+function tgScaricaCopertine() {
+  if (VT.copGiro) return VT.copGiro;
+  var l = Object.keys(S.libri).map(function (id) { return S.libri[id]; })
+    .filter(function (l) { return l.src === 'tg' && !l.copMan && !l.cop && l.tg && l.tg.foto && (l.fotoKo || 0) < 2; })
+    .sort(function (a, b) { return (b.gruppo === 'corrente') - (a.gruppo === 'corrente') || (b.ultimo || 0) - (a.ultimo || 0) || (b.aggiunto || 0) - (a.aggiunto || 0); });
+  if (!l.length) return Promise.resolve();
+  VT.copGiro = l.reduce(function (p, x) {
     return p.then(function () {
-      return TgN.chiedi({ '@type': 'downloadFile', file_id: x.tg.foto.id, priority: 1, offset: 0, limit: 0, synchronous: true })
-        .then(function (f) { if (f.local && f.local.path) { x.cop = f.local.path; x.copV = Date.now(); } }, function () {});
+      if (!S.libri[x.id]) return;
+      return tgFotoLibro(x, 1).then(function (fatto) { if (fatto && inLibri()) ridisegnaLibri(); });
     });
-  }, Promise.resolve()).then(function () { salvaStato(); if (inLibri()) render(); });
+  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) render(); }, function () { VT.copGiro = null; });
+  return VT.copGiro;
 }
 var VTL = { corso: null };
 function tgAggiornaLibri() {
@@ -474,7 +506,7 @@ function tgAggiornaLibri() {
   if (!tgUsabile() || !tgPronto()) return Promise.resolve();
   var canali = tgCanaliLibri();
   // canali tolti: via i loro libri
-  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'tg' && (!l.tg || canali.indexOf(l.tg.chat) < 0) && id !== S.libroOra) delete S.libri[id]; });
+  Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'tg' && (!l.tg || canali.indexOf(l.tg.chat) < 0) && id !== S.libroOra) togliLibro(id); });
   VL.scan = (VL.scan || 0) + 1; render();
   VTL.corso = canali.reduce(function (p, id) {
     return p.then(function () {
@@ -527,6 +559,7 @@ var tgAggiornaPresto = rimbalzo(function () { tgAggiornaLibri(); }, 1500);
 TgN.on(function (t) {
   if (t !== 'tgStato' || !tgPronto()) return;
   if (!S.tg.letto || Date.now() - S.tg.letto > 6 * 3600e3) tgAggiornaPresto();
+  else setTimeout(function () { if (!VTL.corso) tgScaricaCopertine(); }, 3000); // foto rimaste a metà: si riprende subito, non fra 6 ore
 });
 Object.assign(AZ, {
   tgScarica: function (el) {

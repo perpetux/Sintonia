@@ -96,7 +96,7 @@ public class ControlloWorker extends Worker {
         throw new Exception("troppi rimandi");
     }
 
-    static class Uscita { String guid, titolo; long data; }
+    static class Uscita { String guid, titolo, url = "", img = ""; long data; int dur; }
 
     /** Le 30 puntate più recenti del feed, in qualunque ordine le elenchi (senza data: le prime dell'elenco). */
     static List<Uscita> leggiFeed(String url) throws Exception { return leggiFeed(url, null); }
@@ -116,7 +116,10 @@ public class ControlloWorker extends Worker {
                 if (ev == XmlPullParser.START_TAG) {
                     tag = x.getName();
                     if ("item".equals(tag)) cor = new Uscita();
-                    else if (cor != null && "enclosure".equals(tag) && cor.guid == null) cor.guid = x.getAttributeValue(null, "url");
+                    else if (cor != null && "enclosure".equals(tag) && cor.url.isEmpty()) {
+                        String au = x.getAttributeValue(null, "url");
+                        if (au != null) { cor.url = au; if (cor.guid == null) cor.guid = au; }
+                    } else if (cor != null && "itunes:image".equals(tag)) { String im = x.getAttributeValue(null, "href"); if (im != null) cor.img = im; }
                 } else if (ev == XmlPullParser.TEXT && cor != null && tag != null) {
                     String t = x.getText().trim();
                     if (t.isEmpty()) continue;
@@ -124,14 +127,22 @@ public class ControlloWorker extends Worker {
                         cor.titolo = t.contains("&") ? androidx.core.text.HtmlCompat.fromHtml(t, androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY).toString() : t;
                     else if ("guid".equals(tag)) cor.guid = t;
                     else if ("pubDate".equals(tag)) cor.data = data(t);
+                    else if ("itunes:duration".equals(tag)) cor.dur = secondi(t);
                 } else if (ev == XmlPullParser.END_TAG) {
-                    if ("item".equals(x.getName()) && cor != null) { if (cor.guid != null) l.add(cor); cor = null; }
+                    if ("item".equals(x.getName()) && cor != null) { if (cor.guid != null && !cor.url.isEmpty()) l.add(cor); cor = null; /* senza audio non è una puntata, come nell'app */ }
                     tag = null;
                 }
             }
         }
         l.sort((a, b) -> Long.compare(b.data, a.data));
         return l.size() > 30 ? new ArrayList<>(l.subList(0, 30)) : l;
+    }
+
+    /** Durata del feed: secondi, mm:ss oppure hh:mm:ss. */
+    static int secondi(String s) {
+        double t = 0;
+        try { for (String p : s.trim().split(":")) t = t * 60 + Double.parseDouble(p); } catch (NumberFormatException e) { return 0; }
+        return (int) t;
     }
 
     static long data(String s) {
@@ -176,6 +187,7 @@ public class ControlloWorker extends Worker {
             if (pod == null || pod.length() == 0) return Result.success();
             JSONObject giaVisti = visti.exists() ? new JSONObject(leggiFile(visti)) : new JSONObject();
             creaCanale(c);
+            List<JSONObject> perAuto = new ArrayList<>();
             // senza permesso non si segna niente come già notificato: l'avviso arriva quando il permesso torna
             if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return Result.success();
             for (int i = 0; i < pod.length(); i++) {
@@ -195,6 +207,7 @@ public class ControlloWorker extends Worker {
                         if (noti.contains(u.guid)) continue;
                         if (u.data != 0 && u.data < dal) continue;
                         nuovi.put(u.guid);
+                        perAuto.add(AutoLibreria.avvisata(pid, p.optString("titolo", ""), u));
                         int id = (pid + u.guid).hashCode();
                         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CANALE)
                                 .setSmallIcon(R.drawable.ic_sintonia_notifica)
@@ -223,6 +236,7 @@ public class ControlloWorker extends Worker {
                 }
             }
             scriviFile(visti, giaVisti.toString());
+            if (!perAuto.isEmpty()) AutoLibreria.aggiungiAvvisate(c, perAuto); // in auto si trovano anche se l'app non si è più aperta
             return Result.success();
         } catch (Exception e) {
             return Result.retry();

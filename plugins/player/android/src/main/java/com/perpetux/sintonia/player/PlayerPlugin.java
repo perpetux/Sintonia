@@ -329,6 +329,8 @@ public class PlayerPlugin extends Plugin {
             if (state == Player.STATE_ENDED && ctl != null && !PlaybackService.eRadio(ctl.getCurrentMediaItem())) {
                 JSObject o = new JSObject();
                 MediaItem m = ctl.getCurrentMediaItem();
+                // fine anticipata dello stream: il servizio riprende da dove si era, per l'app non è finita
+                if (m != null && m.mediaId.equals(PlaybackService.fineFalsa) && System.currentTimeMillis() - PlaybackService.fineFalsaOra < 5000) return;
                 o.put("id", m != null ? m.mediaId : null);
                 notifyListeners("fine", o);
             }
@@ -484,6 +486,18 @@ public class PlayerPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Puntate finite ad app ferma dopo le quali il servizio è passato alla seguente (PlaybackService.FINITE): lette e svuotate. */
+    @PluginMethod
+    public void finite(PluginCall call) {
+        android.content.SharedPreferences sp = getContext().getSharedPreferences(PlaybackService.FINITE, 0);
+        JSArray l = new JSArray();
+        for (String id : sp.getAll().keySet()) l.put(id);
+        sp.edit().clear().apply();
+        JSObject r = new JSObject();
+        r.put("lista", l);
+        call.resolve(r);
+    }
+
     /** "fatti" = id -> ora della voce letta: si toglie solo se nel frattempo il servizio non l'ha riscritta. */
     @PluginMethod
     public void posizioniLette(PluginCall call) {
@@ -539,6 +553,22 @@ public class PlayerPlugin extends Plugin {
         // letti dal servizio quando crea il player (valgono dal prossimo avvio della riproduzione)
         getContext().getSharedPreferences("sintonia", 0).edit().putInt("indietro", ind).putInt("avanti", av).apply();
         call.resolve();
+    }
+
+    /** Cuffie o cassa scollegate: pausa=true (predefinito) o si continua dal telefono. */
+    @PluginMethod
+    public void stacco(PluginCall call) {
+        boolean pausa = call.getBoolean("pausa", true);
+        main.post(() -> { PlaybackService.staccoPausa(getContext(), pausa); call.resolve(); });
+    }
+
+    /** Ultimi eventi del lettore (vedi PlaybackService.reg). */
+    @PluginMethod
+    public void registro(PluginCall call) {
+        PlaybackService.apriRegistro(getContext());
+        JSObject o = new JSObject();
+        o.put("testo", PlaybackService.registro());
+        call.resolve(o);
     }
 
     @PluginMethod
@@ -921,6 +951,7 @@ public class PlayerPlugin extends Plugin {
                         for (MediaItem m : r.get().value) {
                             JSObject o = new JSObject();
                             o.put("id", m.mediaId); o.put("t", String.valueOf(m.mediaMetadata.title));
+                            o.put("gruppo", m.mediaMetadata.extras != null ? m.mediaMetadata.extras.getString(AutoLibreria.GRUPPO, "") : "");
                             o.put("sfogliabile", Boolean.TRUE.equals(m.mediaMetadata.isBrowsable)); o.put("suonabile", Boolean.TRUE.equals(m.mediaMetadata.isPlayable));
                             l.put(o);
                         }
@@ -954,13 +985,19 @@ public class PlayerPlugin extends Plugin {
     public void autoLibreria(PluginCall call) {
         try {
             ControlloWorker.scriviFile(new File(getContext().getFilesDir(), "auto.json"), call.getString("json", "{}"));
-            main.post(() -> { // la sessione si usa dal thread principale
-                if (PlaybackService.session instanceof androidx.media3.session.MediaLibraryService.MediaLibrarySession)
-                    for (String k : new String[]{ "radice", "coda", "novita", "scaricate", "podcast", "radio", "libri" })
-                        ((androidx.media3.session.MediaLibraryService.MediaLibrarySession) PlaybackService.session).notifyChildrenChanged(k, 0, null);
-            });
+            AutoLibreria.cambiata();
             call.resolve();
         } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** Puntate notificate ad app chiusa e già ascoltate in auto: l'app non le ha ancora lette dal feed e le deve conoscere. */
+    @PluginMethod
+    public void puntateAuto(PluginCall call) {
+        JSArray l = new JSArray();
+        for (org.json.JSONObject e : AutoLibreria.avvisateToccate(getContext())) l.put(e);
+        JSObject r = new JSObject();
+        r.put("lista", l);
+        call.resolve(r);
     }
 
     /** Voce più chiara e volume uniforme (podcast e audiolibri); entrambi falsi = suono originale. */
@@ -980,6 +1017,25 @@ public class PlayerPlugin extends Plugin {
     }
 
     /** Capitoli scritti dentro un file di Telegram: {uri: "tg://chat/messaggio", nome} -> {cap: [{t, n}]}. */
+    /** Testo in un file nuovo da mandare con TDLib (sincronizzazione): una cartella per scrittura, le vecchie si tolgono. */
+    @PluginMethod
+    public void tgFileTesto(PluginCall call) {
+        String nome = new File(call.getString("nome", "sintonia.txt")).getName();
+        try {
+            File base = new File(getContext().getCacheDir(), "tgsync");
+            File[] vecchie = base.listFiles();
+            long ora = System.currentTimeMillis();
+            if (vecchie != null) for (File v : vecchie) if (ora - v.lastModified() > 6 * 3600_000L) { File[] dentro = v.listFiles(); if (dentro != null) for (File x : dentro) x.delete(); v.delete(); }
+            File dir = new File(base, String.valueOf(ora));
+            if (!dir.mkdirs() && !dir.isDirectory()) throw new Exception("cartella non creata");
+            File f = new File(dir, nome);
+            ControlloWorker.scriviFile(f, call.getString("testo", ""));
+            JSObject o = new JSObject();
+            o.put("path", f.getAbsolutePath());
+            call.resolve(o);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
     @PluginMethod
     public void tgCapitoli(PluginCall call) {
         String u = call.getString("uri", ""), nome = call.getString("nome", "");
@@ -996,6 +1052,32 @@ public class PlayerPlugin extends Plugin {
         JSObject q = call.getObject("q", null);
         if (q == null) { call.reject("richiesta vuota"); return; }
         Tg.di(getContext()).chiedi(call, q);
+    }
+
+    /** Aggiornamento della versione GitHub (classe Aggiornamento): permesso, impostazione, scarica e apri l'installatore. */
+    @PluginMethod
+    public void aggPuoInstallare(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("value", Aggiornamento.puoInstallare(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void aggPermesso(PluginCall call) {
+        try { Aggiornamento.apriPermesso(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void aggScarica(PluginCall call) {
+        String url = call.getString("url");
+        new Thread(() -> {
+            try {
+                Aggiornamento.scaricaEInstalla(getContext(), url, p -> { JSObject o = new JSObject(); o.put("pct", p); notifyListeners("aggiornamento", o); });
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "scaricamento non riuscito");
+            }
+        }).start();
     }
 
     /** Audiobookshelf: server (host:porta) e token d'accesso del momento, per lo streaming e i download. Vuoti = scollegato. */
@@ -1556,7 +1638,9 @@ public class PlayerPlugin extends Plugin {
         return d;
     }
 
-    private static byte[] scaricaBytes(String indirizzo, int massimo) throws Exception {
+    private static byte[] scaricaBytes(String indirizzo, int massimo) throws Exception { return scaricaBytes(indirizzo, massimo, null); }
+
+    private static byte[] scaricaBytes(String indirizzo, int massimo, String auth) throws Exception {
         String u = indirizzo;
         for (int salti = 0; salti < 8; salti++) {
             HttpURLConnection con = (HttpURLConnection) new URL(u).openConnection();
@@ -1564,6 +1648,7 @@ public class PlayerPlugin extends Plugin {
             con.setConnectTimeout(15000);
             con.setReadTimeout(20000);
             con.setRequestProperty("User-Agent", "Sintonia/1.0 (Android)");
+            if (auth != null && !auth.isEmpty() && salti == 0) con.setRequestProperty("Authorization", auth);
             int code = con.getResponseCode();
             if (code >= 300 && code < 400) {
                 String dove = con.getHeaderField("Location");
@@ -1588,18 +1673,44 @@ public class PlayerPlugin extends Plugin {
         throw new Exception("troppi rimandi");
     }
 
+    /** Immagine da un indirizzo web (tre tentativi: la rete del telefono va e viene) o da un file dell'app (foto scaricate da TDLib). */
+    private byte[] leggiImmagine(String src, String auth) throws Exception {
+        if (src.startsWith("/") || src.startsWith("file://")) {
+            File f = new File(src.startsWith("file://") ? Uri.parse(src).getPath() : src);
+            String dentro = getContext().getFilesDir().getCanonicalPath();
+            if (!f.getCanonicalPath().startsWith(dentro)) throw new Exception("file fuori dall'app");
+            if (!f.exists() || f.length() > 20L * 1024 * 1024) throw new Exception("file mancante");
+            byte[] b = new byte[(int) f.length()];
+            try (RandomAccessFile r = new RandomAccessFile(f, "r")) { r.readFully(b); }
+            return b;
+        }
+        Exception ultima = null;
+        for (int t = 0; t < 3; t++) {
+            try { return scaricaBytes(src, 20 * 1024 * 1024, auth); }
+            catch (Exception e) {
+                ultima = e;
+                String m = String.valueOf(e.getMessage());
+                if (m.startsWith("HTTP 4") || m.contains("troppo grande")) break; // inutile riprovare
+                try { Thread.sleep(t == 0 ? 1500 : 4000); } catch (InterruptedException ie) { break; }
+            }
+        }
+        throw ultima;
+    }
+
     @PluginMethod
     public void copertina(PluginCall call) {
         String url = call.getString("url");
         String id = call.getString("id");
         int lato = call.getInt("lato", 360);
         boolean forza = call.getBoolean("forza", false);
+        boolean taglia = call.getBoolean("quadrata", true);
+        String auth = call.getString("auth", "");
         if (url == null || id == null || !id.matches("[A-Za-z0-9_-]+")) { call.reject("parametri"); return; }
         poolCopertine.submit(() -> {
             try {
                 File f = new File(cartellaCopertine(), id + ".jpg");
                 if (!f.exists() || forza) {
-                    byte[] b = scaricaBytes(url, 20 * 1024 * 1024);
+                    byte[] b = leggiImmagine(url, auth);
                     BitmapFactory.Options o = new BitmapFactory.Options();
                     o.inJustDecodeBounds = true;
                     BitmapFactory.decodeByteArray(b, 0, b.length, o);
@@ -1610,9 +1721,15 @@ public class PlayerPlugin extends Plugin {
                     o2.inSampleSize = campione;
                     Bitmap orig = BitmapFactory.decodeByteArray(b, 0, b.length, o2);
                     if (orig == null) throw new Exception("immagine non leggibile");
-                    int l = Math.min(orig.getWidth(), orig.getHeight());
-                    Bitmap quadrata = Bitmap.createBitmap(orig, (orig.getWidth() - l) / 2, (orig.getHeight() - l) / 2, l, l);
-                    Bitmap finale = l > lato ? Bitmap.createScaledBitmap(quadrata, lato, lato, true) : quadrata;
+                    Bitmap finale;
+                    if (taglia) {
+                        int l = Math.min(orig.getWidth(), orig.getHeight());
+                        Bitmap quadrata = Bitmap.createBitmap(orig, (orig.getWidth() - l) / 2, (orig.getHeight() - l) / 2, l, l);
+                        finale = l > lato ? Bitmap.createScaledBitmap(quadrata, lato, lato, true) : quadrata;
+                    } else { // copertine dei libri: intere, lato lungo al massimo "lato"
+                        int l = Math.max(orig.getWidth(), orig.getHeight());
+                        finale = l > lato ? Bitmap.createScaledBitmap(orig, orig.getWidth() * lato / l, orig.getHeight() * lato / l, true) : orig;
+                    }
                     File tmp = new File(f.getPath() + ".tmp");
                     try (OutputStream out = new FileOutputStream(tmp)) { finale.compress(Bitmap.CompressFormat.JPEG, 86, out); }
                     if (!tmp.renameTo(f)) throw new Exception("salvataggio non riuscito");

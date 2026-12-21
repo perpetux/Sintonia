@@ -53,6 +53,8 @@ const path = require('path');
   await att(400);
   v('pressione lunga su Libreria: menu delle sezioni', await pg.evaluate(() => foglioAperto && !!document.querySelector('[data-a="vaiSezione"][data-v="musica"]')));
   v('…senza aprire la Libreria col tocco', await pg.evaluate(() => V.scheda === 'altro'));
+  await att(300);
+  v('numero dei brani anche senza aver mai aperto la Musica', await pg.evaluate(() => document.querySelector('#foglio [data-v="musica"] small').textContent === _musicaFinta.length + ' brani' && localStorage.getItem('sintonia-mus-n') === String(_musicaFinta.length)), await pg.evaluate(() => document.querySelector('#foglio [data-v="musica"] small').textContent));
   await foto('2-sezioni');
   await pg.tap('[data-a="vaiSezione"][data-v="musica"]'); await att(600);
 

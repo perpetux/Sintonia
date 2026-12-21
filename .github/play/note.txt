@@ -1,6 +1,6 @@
 <it-IT>
-Audiolibri rinnovati: Home a scaffali (continua ad ascoltare, continua la serie, preferiti, aggiunti di recente), Libreria, Serie e Autori, con pagine del libro, della serie e dell'autore e sinossi cercata online. Filtri per autore, serie, narratore, genere e lingua, nove ordinamenti, preferiti. Audiobookshelf riprende dal punto giusto dopo l'auto. Interfaccia più veloce e scorrimento più fluido. Correzioni: puntate segnate ascoltate per errore, ricerca degli audiolibri.
+Android Auto: a fine puntata parte la seguente (coda o riproduzione intelligente) anche se l'app sul telefono è chiusa. Staccando l'auto durante un audiolibro, riaprendo l'app si ritrova il libro al punto giusto. Selezione delle puntate: nel menu "Altro" compaiono solo le azioni che servono.
 </it-IT>
 <en-US>
-Redesigned audiobooks: Home with shelves (continue listening, continue series, favourites, recently added), Library, Series and Authors, with book, series and author pages and synopsis fetched online. Filters by author, series, narrator, genre and language, nine sort orders, favourites. Audiobookshelf resumes at the right spot after Android Auto. Faster interface and smoother scrolling. Fixes: episodes wrongly marked as played, audiobook search.
+Android Auto: when an episode ends the next one starts (queue or smart playback) even if the app on the phone is closed. After disconnecting the car during an audiobook, reopening the app brings you back to the book at the right point. Episode selection: the "More" menu only shows the actions that apply.
 </en-US>

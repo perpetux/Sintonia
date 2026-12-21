@@ -1,11 +1,11 @@
 <p align="center"><img src="fastlane/metadata/android/en-US/images/icon.png" width="120" alt=""></p>
 <h1 align="center">Sintonia</h1>
-<p align="center"><b>Podcasts, radio and your music. Free and complete: no ads, no subscriptions, no account.</b></p>
+<p align="center"><b>Podcasts, audiobooks, radio and your music. Free, complete and open source: no ads, no subscriptions, no account.</b></p>
 
 <p align="center">
   <a href="https://github.com/perpetux/Sintonia/releases"><img alt="Release" src="https://img.shields.io/github/v/release/perpetux/Sintonia?include_prereleases&label=release&color=e2531f"></a>
   <a href="https://github.com/perpetux/Sintonia/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/perpetux/Sintonia/total?color=1f1c18"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1c18"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-1f1c18"></a>
   <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-1f1c18">
   <a href="https://ko-fi.com/perpetux"><img alt="Ko-fi" src="https://img.shields.io/badge/support-Ko--fi-e2531f"></a>
 </p>
@@ -14,6 +14,7 @@
   <a href="README.it.md">Italiano</a> ·
   <a href="#download">Download</a> ·
   <a href="#features">Features</a> ·
+  <a href="guide/manual.md">Manual</a> ·
   <a href="https://perpetux.github.io/Sintonia/privacy.html">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -30,9 +31,11 @@
 
 Most podcast apps lock the good parts behind a subscription: folders, bookmarks, chapters, themes, sync.
 Sintonia gives everything to everyone, for free, and keeps your data on your phone. There is no server and no
-tracking. The code is open source under the MIT license.
+tracking. Sintonia is open source (GPL-3.0).
 
 ## Features
+
+Full list in [guide/features.md](guide/features.md), how to use everything in the [user manual](guide/manual.md).
 
 **Your library, your way**
 - Artwork grid you arrange by dragging, with folders in four sizes, like on your home screen
@@ -46,6 +49,12 @@ tracking. The code is open source under the MIT license.
 - Per-podcast speed, trim silence, voice boost, chapters (feed and ID3), show notes, named bookmarks
 - Sleep timer, skip intro and outro, notifications for new episodes of the podcasts you choose
 - Resumes exactly where you stopped, even if Android kills the app in the background
+
+**Audiobooks**
+- From your phone, modelled on Voice: pick a folder, chapters from files and from M4B/MP3 chapters
+- Home with shelves, Library, Series and Authors; synopsis and length fetched online; filters, nine sort orders, favourites
+- Per-book speed, auto rewind, "Back to…", bookmarks with notes and types, join and split books
+- [Audiobookshelf](https://www.audiobookshelf.org): stream from your own server with progress and bookmarks synced both ways, offline downloads
 
 **Radio**
 - Thousands of stations from [radio-browser.info](https://www.radio-browser.info), by country and genre
@@ -65,6 +74,8 @@ tracking. The code is open source under the MIT license.
 - Sign in with your own Telegram account and pick the channels where your audiobooks and music are
 
 **And more**
+- Android Auto, home screen widgets, app shortcuts
+- Smart play when the queue ends, playlists, transcripts, listening statistics
 - Light and dark theme; English, Italian, Spanish, French and German
 - Full backup to a file; optional sync between phones through your own Google Drive (hidden app folder)
 - Controls from headphones, notification, lock screen and Bluetooth
@@ -91,7 +102,7 @@ Nothing is ever unlocked by paying. Supporters who wish can appear on the
 
 Sintonia has no account, no analytics and no server of its own. Your library, progress and settings stay on the
 phone. The app only talks to the services you use: podcast feeds and the Apple Podcasts directory, radio-browser
-for radio, MusicBrainz, Deezer and iTunes when you fix music tags, Google Drive only if you turn on sync, and Telegram only if you sign in (the session stays encrypted on the phone).
+for radio, MusicBrainz, Deezer and iTunes when you fix music tags, Google Drive only if you turn on sync, the Audible and Google Books catalogues for audiobook synopses, your own Audiobookshelf server, and Telegram only if you sign in (the session stays encrypted on the phone).
 Read the full [privacy policy](https://perpetux.github.io/Sintonia/privacy.html).
 
 ## How it is built
@@ -118,4 +129,5 @@ Translations live in `www/js/lingua.js` (one line per text, five columns).
 
 ## License
 
-[MIT](LICENSE)
+Sintonia is free software: [GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md)
+for Google Play services and the Google Play Billing Library.

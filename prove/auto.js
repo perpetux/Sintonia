@@ -27,6 +27,15 @@ const { chromium } = require('playwright'); const path = require('path');
   v('podcast con le puntate', d.podcast.length >= 3 && d.podcast[0].ep.length > 0);
   v('radio preferita e libro con i file e la posizione', d.radio[0].id === 'rA' && d.libri[0].id === 'bL' && d.libri[0].file.length === 2 && d.libri[0].i === 1 && d.libri[0].pos === 30);
   v('copertine solo da internet (l\'auto non legge i file dell\'app)', Object.values(d.ep).every(e => !e.img || /^https?:/.test(e.img)));
+  // podcast con la notifica: puntate nuove in evidenza, solo i loro id tra i noti
+  const n = await pg.evaluate(p => {
+    const ps = Object.keys(S.podcast), e = S.ep[p][5], f = S.ep[ps[1]][5];
+    S.podcast[p].imp.avvisi = true; [e, f].forEach(x => { x.nuova = true; x.ascoltata = false; x.data = Date.now() - 1000; });
+    scriviAutoOra(); const a = window._auto;
+    return { e: e.id, f: f.id, a, noto: !!a.noti[e.id], altro: !!a.noti[f.id], n: a.podcast.find(x => x.id === p).n };
+  }, ids[2]);
+  v('avvisate: solo i podcast con il campanello', n.a.avvisate.includes(n.e) && !n.a.avvisate.includes(n.f) && n.a.novita.includes(n.f) && n.a.avvisati.join() === ids[2], n.a.avvisate);
+  v('puntate note e conteggio delle nuove', n.noto && !n.altro && n.n >= 1 && n.a.t.home === 'Home', [n.noto, n.altro, n.n]);
   // non si riscrive se non cambia niente
   await pg.evaluate(() => { window._auto = null; scriviAutoOra(); });
   v('senza cambiamenti: nessuna nuova scrittura', await pg.evaluate(() => window._auto === null));
@@ -38,7 +47,30 @@ const { chromium } = require('playwright'); const path = require('path');
   v('adottata la radio', await pg.evaluate(() => S.radioOra === 'rA'));
   await pg.evaluate(() => adottaNativo({ pronto: true, id: 'bL:0', playing: true, vuole: true, pos: 5 }));
   v('adottato il libro', await pg.evaluate(() => S.libroOra === 'bL' && !S.radioOra && S.libri.bL.pos.i === 0));
-  v('in pausa non si adotta niente', await pg.evaluate(id => !adottaNativo({ pronto: true, id, playing: false, vuole: false }), altro));
+  // staccata l'auto il lettore è in pausa: quello che contiene si adotta lo stesso (prima l'app ci ricaricava sopra la puntata)
+  await pg.evaluate(id => { ascolta(id); S.imp.sezione = 'podcast'; }, ids[0]);
+  v('libro in pausa adottato', await pg.evaluate(() => adottaNativo({ pronto: true, id: 'bL:1', playing: false, vuole: false, pos: 77 }) && S.libroOra === 'bL' && !playing));
+  v('l\'app passa alla sezione Audiolibri', await pg.evaluate(() => S.imp.sezione === 'libri'));
+  v('stesso elemento: niente da adottare', await pg.evaluate(() => !adottaNativo({ pronto: true, id: 'bL:1', playing: false, vuole: false })));
+  // a fine puntata con l'app ferma il servizio sceglie da auto.json
+  const d2 = await pg.evaluate(id => { S.imp.sezione = 'podcast'; ascolta(id); S.imp.fineCoda = 'intelligente'; autoUltimo = ''; scriviAutoOra(); return window._auto; }, ids[0]);
+  v('dopo la puntata in ascolto viene la coda', d2.dopo[ids[0]] === ids[1] && d2.primaCoda === ids[1], d2.dopo);
+  v('dopo l\'ultima della coda: scelta intelligente', !!d2.dopo[ids[1]] && d2.dopo[ids[1]] !== ids[1] && !!d2.ep[d2.dopo[ids[1]]], d2.dopo);
+  v('scelta generica e modo', d2.modo === 'intelligente' && !!d2.poi && !!d2.ep[d2.poi], [d2.modo, d2.poi]);
+  const d3 = await pg.evaluate(() => { S.imp.fineCoda = 'ferma'; autoUltimo = ''; scriviAutoOra(); return window._auto; });
+  v('con "Fermati" il servizio non continua', d3.modo === 'ferma' && !d3.poi, [d3.modo, d3.poi]);
+  // puntate finite dal servizio ad app ferma: segnate come ascoltate alla riapertura
+  await pg.evaluate(id => { window._finiteNative = [id]; return finiteNative(); }, ids[1]);
+  v('finita ad app ferma segnata come ascoltata', await pg.evaluate(id => puntata(id).ascoltata && S.coda.indexOf(id) < 0, ids[1]));
+  // notificata ad app chiusa, finita in auto e non ancora letta dal feed: l'app la prende e la segna ascoltata
+  const x = await pg.evaluate(async p => {
+    const id = 'e' + hash(p + '|guid-auto');
+    window._puntateAuto = [{ id, pid: p, guid: 'guid-auto', t: 'Da auto', url: 'http://x/auto.mp3', dur: 600, data: Date.now() }];
+    window._finiteNative = [id]; await puntateDaAuto(); await finiteNative();
+    const c = unisciPuntate(p, [{ guid: 'guid-auto', titolo: 'Dal feed', data: Date.now(), url: 'http://x/auto.mp3', dur: 610 }], false);
+    return { e: puntata(id), doppie: S.ep[p].filter(q => q.guid === 'guid-auto').length, c: c.length };
+  }, ids[2]);
+  v('puntata ascoltata in auto prima del feed: presa, ascoltata, mai doppia', x.e && x.e.ascoltata && x.e.titolo === 'Dal feed' && x.doppie === 1 && x.c === 0, x);
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

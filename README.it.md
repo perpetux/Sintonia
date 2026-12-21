@@ -1,11 +1,12 @@
 <p align="center"><img src="fastlane/metadata/android/en-US/images/icon.png" width="120" alt=""></p>
 <h1 align="center">Sintonia</h1>
-<p align="center"><b>Podcast, radio e la tua musica. Gratuita e completa: niente pubblicità, niente abbonamenti, niente account.</b></p>
+<p align="center"><b>Podcast, audiolibri, radio e la tua musica. Gratuita, completa e open source: niente pubblicità, niente abbonamenti, niente account.</b></p>
 
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="#scarica">Scarica</a> ·
   <a href="#funzioni">Funzioni</a> ·
+  <a href="guide/manuale.md">Manuale</a> ·
   <a href="https://perpetux.github.io/Sintonia/privacy.html#it">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribuire</a>
 </p>
@@ -21,10 +22,12 @@
 ## Perché Sintonia
 
 Molte app per podcast fanno pagare le parti migliori: cartelle, segnalibri, capitoli, temi, sincronizzazione.
-Sintonia dà tutto a tutti, gratis, e tiene i dati sul telefono. Non c'è un server e nessun tracciamento. Il codice è
-open source con licenza MIT.
+Sintonia dà tutto a tutti, gratis, e tiene i dati sul telefono. Non c'è un server e nessun tracciamento. Sintonia è
+open source (GPL-3.0).
 
 ## Funzioni
+
+Elenco completo in [guide/funzioni.md](guide/funzioni.md), come si usa tutto nel [manuale d'uso](guide/manuale.md).
 
 **La libreria come la vuoi**
 - Griglia di copertine da riordinare col dito, con cartelle in quattro dimensioni come sulla schermata Home
@@ -38,6 +41,12 @@ open source con licenza MIT.
 - Velocità per podcast, salto dei silenzi, voce più forte, capitoli (dal feed e ID3), note, segnalibri con nome
 - Timer, salto di inizio e fine, notifiche per le puntate nuove dei podcast che scegli
 - Riprende esattamente dove ti eri fermato, anche se Android chiude l'app in secondo piano
+
+**Audiolibri**
+- Dal telefono, modello Voice: scegli una cartella, capitoli dai file e dai capitoli interni di M4B/MP3
+- Home a scaffali, Libreria, Serie e Autori; sinossi e durata cercate online; filtri, nove ordinamenti, preferiti
+- Velocità per libro, riavvolgi alla ripresa, "Torna a…", segnalibri con note e tipi, unisci e dividi i libri
+- [Audiobookshelf](https://www.audiobookshelf.org): ascolto dal tuo server con avanzamento e segnalibri sincronizzati nei due sensi, download per l'ascolto senza rete
 
 **Radio**
 - Migliaia di stazioni da [radio-browser.info](https://www.radio-browser.info), per paese e genere
@@ -53,6 +62,9 @@ open source con licenza MIT.
 - Normalizzazione del volume ReplayGain, avvio con le cuffie, riavvolgi prima di tornare indietro
 
 **E ancora**
+- Android Auto, widget della schermata Home, scorciatoie dell'icona
+- Riproduzione intelligente a fine coda, playlist, trascrizioni, statistiche d'ascolto
+- Telegram (solo versione GitHub, in sviluppo): accesso col tuo account e scelta dei canali con audiolibri e musica
 - Tema chiaro e scuro; italiano, inglese, spagnolo, francese e tedesco
 - Copia completa su file; sincronizzazione facoltativa tra telefoni con il tuo Google Drive (cartella nascosta dell'app)
 - Comandi da cuffie, notifica, schermata di blocco e Bluetooth
@@ -78,8 +90,8 @@ sblocca niente. Chi vuole può comparire nell'[elenco dei sostenitori](https://p
 
 Sintonia non ha account, statistiche né un server suo. Libreria, avanzamento e impostazioni restano sul telefono.
 L'app parla solo con i servizi che usi: i feed dei podcast e il catalogo di Apple Podcasts, radio-browser per la
-radio, MusicBrainz, Deezer e iTunes quando correggi i dati della musica, e Google Drive solo se accendi la
-sincronizzazione. Leggi l'[informativa completa](https://perpetux.github.io/Sintonia/privacy.html#it).
+radio, MusicBrainz, Deezer e iTunes quando correggi i dati della musica, i cataloghi di Audible e Google Books per le sinossi degli
+audiolibri, il tuo server Audiobookshelf, Google Drive solo se accendi la sincronizzazione e Telegram solo se accedi. Leggi l'[informativa completa](https://perpetux.github.io/Sintonia/privacy.html#it).
 
 ## Come è fatta
 
@@ -99,4 +111,5 @@ Segnalazioni, idee e traduzioni sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUT
 
 ## Licenza
 
-[MIT](LICENSE)
+Sintonia è software libero: [GPL-3.0-or-later](LICENSE), con un [permesso aggiuntivo](LICENSE-EXCEPTION.md) per
+Google Play services e la libreria Google Play Billing.

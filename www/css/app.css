@@ -25,7 +25,7 @@ img { display: block; }
 .testa .spazio { flex: 1; }
 .testa-sotto h1 { font-size: 22px; letter-spacing: -.02em; min-width: 0; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .testa-sotto .spazio { flex: 0 0 0; }
-.tb { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.tb { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
 .tb:active { background: var(--carta2); }
 .tb.on { background: var(--ink); color: var(--carta); }
 .sw { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 10px 0 4px; margin-left: -4px; border-radius: 16px; min-width: 0; }
@@ -203,6 +203,8 @@ h3.sez button { color: var(--arancio); font-weight: 700; letter-spacing: .04em; 
 .scheda-p .c { width: 132px; height: 132px; flex: none; font-size: 22px; }
 .scheda-p .c .cop { border-radius: 18px; box-shadow: 0 14px 28px #3a240f33; }
 .scheda-p h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.scheda-p .cuore-p { margin-left: auto; flex: none; color: var(--ink2); }
+.scheda-p .cuore-p.on { color: var(--arancio); }
 .scheda-p .aut { color: var(--arancio); font-weight: 700; font-size: 13.5px; margin-top: 4px; }
 .descr { font-size: 13.5px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12px; }
 .descr.aperta { -webkit-line-clamp: unset; }
@@ -458,7 +460,7 @@ h3.sez button { color: var(--arancio); font-weight: 700; letter-spacing: .04em; 
 .selezione .cart-t em { display: none; }
 
 /* ===== selezione: il simbolo di prima (cerchio con spunta sull'angolo, 26 px), in inchiostro invece che arancione
-   (scelta di Salvo, 2026-12-02). Niente caselle vuote sugli elementi non selezionati, niente rimpicciolimento. ===== */
+   (scelta del 2026-12-02). Niente caselle vuote sugli elementi non selezionati, niente rimpicciolimento. ===== */
 .selezione [data-k]::before, .selezione [data-k].scelto::before { content: none; }
 .selezione [data-k].scelto, #griglia [data-k].scelto, #cartella .pann [data-k].scelto { transform: none; }
 .scelto > .cop, .scelto > .cart, .scelto > .pod21 { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -470,11 +472,11 @@ h3.sez button { color: var(--arancio); font-weight: 700; letter-spacing: .04em; 
 }
 @keyframes spunta { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* un solo elemento (pressione lunga): solo il bordino; la spunta solo nella selezione multipla (Salvo, 2026-12-02) */
+/* un solo elemento (pressione lunga): solo il bordino; la spunta solo nella selezione multipla (2026-12-02) */
 .scelto::after { display: none; }
 .selezione .scelto::after { display: block; }
 
-/* una sola icona (pressione lunga): bordino arancione; in selezione multipla resta nero con la spunta (Salvo, 2026-12-02) */
+/* una sola icona (pressione lunga): bordino arancione; in selezione multipla resta nero con la spunta (2026-12-02) */
 .scelto > .cop, .scelto > .cart, .scelto > .pod21 { outline-color: var(--arancio); }
 .selezione .scelto > .cop, .selezione .scelto > .cart, .selezione .scelto > .pod21 { outline-color: var(--ink); }
 
@@ -701,6 +703,11 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .schede-m .sch-r { display: flex; align-items: center; gap: 4px; }
 .schede-m .sch-t { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; text-align: left; font-weight: 600; }
 .schede-m .ib[disabled] { opacity: .25; }
+/* le regole di .menu-v button (larghezza piena, linea sotto) non valgono per le frecce tonde né per la riga */
+.schede-m .sch-r { border-bottom: 1px solid var(--linea); }
+.schede-m .sch-r:last-child { border-bottom: 0; }
+.schede-m .sch-t { width: auto; border-bottom: 0; }
+.schede-m .ib { width: 40px; min-height: 40px; flex: none; border-bottom: 0; justify-content: center; }
 
 .mus-trovati { margin-top: 10px; max-height: 60vh; overflow-y: auto; }
 .mus-trovati button { align-items: center; }
@@ -846,3 +853,5 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .pagina:has(> .testa-l) { padding-bottom: 4px; }
 #ris-libri > .scaff:last-child { margin-bottom: 0; }
 #ris-libri > .scaff:last-child .fila { padding-bottom: 0; }
+/* registro del lettore (Altro) */
+.registro { margin: 12px 0; max-height: 52vh; overflow: auto; font: 11.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; color: var(--ink2); background: var(--carta2, rgba(0,0,0,.04)); border-radius: 10px; padding: 10px; }

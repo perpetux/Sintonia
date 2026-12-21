@@ -17,6 +17,22 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Sincronizza su Telegram|Sync with Telegram|Sincronizar con Telegram|Synchroniser avec Telegram|Mit Telegram synchronisieren
+Messaggi salvati|Saved Messages|Mensajes guardados|Messages enregistrés|Gespeicherte Nachrichten
+Eliminare anche i dati su Telegram?|Also delete the data on Telegram?|¿Eliminar también los datos en Telegram?|Supprimer aussi les données sur Telegram ?|Auch die Daten auf Telegram löschen?
+Uscita audio|Audio output|Salida de audio|Sortie audio|Audioausgabe
+Cassa o cuffie scollegate|Speaker or headphones disconnected|Altavoz o auriculares desconectados|Enceinte ou casque déconnecté|Lautsprecher oder Kopfhörer getrennt
+Registro del lettore|Player log|Registro del reproductor|Journal du lecteur|Player-Protokoll
+Registro non disponibile|Log not available|Registro no disponible|Journal indisponible|Protokoll nicht verfügbar
+Salva in Download|Save to Downloads|Guardar en Descargas|Enregistrer dans Téléchargements|In Downloads speichern
+Salvato in Download|Saved to Downloads|Guardado en Descargas|Enregistré dans Téléchargements|In Downloads gespeichert
+Vuoto|Empty|Vacío|Vide|Leer
+Nuova versione|New version|Nueva versión|Nouvelle version|Neue Version
+Aggiorna ora|Update now|Actualizar ahora|Mettre à jour|Jetzt aktualisieren
+Cerca aggiornamenti|Check for updates|Buscar actualizaciones|Rechercher des mises à jour|Nach Updates suchen
+Nessun aggiornamento|Up to date|Actualizada|À jour|Aktuell
+Controllo non riuscito|Check failed|Error al comprobar|Échec de la vérification|Prüfung fehlgeschlagen
+Consenti l'installazione di app|Allow installing apps|Permite instalar aplicaciones|Autorisez l'installation d'applications|Installation von Apps erlauben
 Sinossi da|Synopsis from|Sinopsis de|Synopsis de|Inhalt von
 Cerca la sinossi|Search the synopsis|Buscar la sinopsis|Chercher le résumé|Inhalt suchen
 Sinossi non trovata|Synopsis not found|Sinopsis no encontrada|Résumé introuvable|Inhalt nicht gefunden
@@ -306,6 +322,7 @@ Fissa tra i preferiti|Pin to favorites|Fijar en favoritos|Épingler aux favoris|
 Togli dai preferiti|Remove from favorites|Quitar de favoritos|Retirer des favoris|Aus Favoriten entfernen
 Sul telefono|On this phone|En el teléfono|Sur le téléphone|Auf dem Telefon
 Durata|Duration|Duración|Durée|Dauer
+circa|about|aprox.|environ|etwa
 Numero di brani|Song count|Número de canciones|Nombre de titres|Anzahl der Titel
 Data di aggiunta|Date added|Fecha de adición|Date d'ajout|Hinzugefügt am
 Ordinamento intelligente|Intelligent sorting|Orden inteligente|Tri intelligent|Intelligente Sortierung
@@ -503,6 +520,7 @@ Più brevi|Shortest|Más cortos|Plus courts|Kürzeste
 Più lunghe|Longest|Más largos|Plus longs|Längste
 Più recenti|Newest|Más recientes|Plus récents|Neueste
 Podcast|Podcasts|Podcasts|Podcasts|Podcasts
+Scegli i podcast|Choose podcasts|Elegir los podcasts|Choisir les podcasts|Podcasts auswählen
 Podcast con notifica|Podcasts with notifications|Podcasts con notificación|Podcasts avec notification|Podcasts mit Mitteilung
 Presto|Soon|Pronto|Bientôt|Bald
 Prossime|Up next|Siguientes|À suivre|Als Nächstes
@@ -627,6 +645,8 @@ selezionati|selected|seleccionados|sélectionnés|ausgewählt
 spostati|moved|movidos|déplacés|verschoben
 creata|created|creada|créé|erstellt
 tolte dall'archivio|unarchived|desarchivados|désarchivés|aus Archiv geholt
+Nessun'altra azione|No other actions|Ninguna otra acción|Aucune autre action|Keine weiteren Aktionen
+da ascoltare|to listen to|por escuchar|à écouter|zum Anhören
 tolti dalla cartella|removed from folder|quitados de la carpeta|retirés du dossier|aus Ordner entfernt
 errore|error|error|erreur|Fehler
 File OPML non leggibile|Unreadable OPML file|Archivo OPML ilegible|Fichier OPML illisible|OPML-Datei nicht lesbar

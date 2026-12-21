@@ -3,7 +3,34 @@
 Versioned releases are published on [GitHub Releases](https://github.com/perpetux/Sintonia/releases).
 Every change on `main` also produces a test build ("latest build").
 
-## Next version (in progress)
+## Unreleased
+- Favorites for podcasts: pick them with the heart, their new episodes gather by themselves in New → Favorites; favorites can be used as a smart playlist rule
+- Android Auto: Home tab with the new episodes of favorite podcasts and of those with notifications on top; Favorites list; number of new episodes under each podcast; played and in-progress marks
+- Android Auto: episodes notified while the app was closed are now listed in the car (before, they appeared only after opening the app)
+- Notifications: feed items without audio are ignored
+- License: GPL-3.0-or-later (open source), with an additional permission for Google Play services and Play Billing
+- User manual and full feature list in `guide/` (English and Italian)
+- Telegram audiobooks: series taken from the Audible catalogue when the caption has no series line; series lines found in every caption of a book, "Volume 2 - Series" understood, series lines no longer read as the author
+
+## 1.3.2 (2026-12-16)
+- Android Auto: when an episode ends, the next one (queue or smart playback) starts even if the app on the phone is closed
+- Android Auto: after disconnecting during an audiobook, the app reopens on the book instead of loading a podcast over it
+- Episode selection: the "More" menu only shows actions that apply to the selected episodes
+- License: all rights reserved (the code stays public to read)
+- In-app update for the GitHub version: notice when an official release is out
+
+## 1.3.1 (2026-12-16)
+- Fix: episode transcripts were broken in 1.3.0
+- Fix: Music "Fix data and covers" stopped working; the cover chosen for a track without an album was not applied
+- Fix: a folder emptied or removed elsewhere stayed open on screen
+- Music: library and covers are kept on the phone and appear instantly when reopening; the phone is re-read quietly in the background
+- Audiobooks: current chapter on the "Continue listening" card
+- Accessibility: TalkBack labels on every icon-only button, in 5 languages
+
+## 1.3.0 (2026-12-14)
+- Audiobooks redesigned: Home with shelves, Library, Series and Authors, with book, series and author pages and synopsis fetched online
+- Audiobooks: filters by author, series, narrator, genre and language, nine sort orders, favourites
+- Audiobookshelf resumes at the right spot after Android Auto
 - Fix: after an audiobook or a radio (also started from the car), a late "finished" signal could mark the newly chosen episode as played
 - Smaller, optimised app code (R8), as required by Google Play
 

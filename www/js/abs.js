@@ -89,7 +89,7 @@ var Abs = {
       var visti = {};
       tutte.forEach(function (x) { x.el.filter(absHaAudio).forEach(function (it) { visti[absLibroDa(it, x.lib).id] = 1; }); });
       // libri tolti dal server (o da librerie escluse): si tolgono, tranne quello in ascolto
-      Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'abs' && !visti[id] && id !== S.libroOra) delete S.libri[id]; });
+      Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; if (l.src === 'abs' && !visti[id] && id !== S.libroOra) togliLibro(id); });
       return Abs.chiamata('GET', '/api/me');
     }).then(function (me) {
       absUnisciProgresso(me && me.mediaProgress || []);
@@ -148,7 +148,7 @@ function absLibroDa(it, lib) {
   if (md.description) l.descr = String(md.description).slice(0, 3000);
   if (it.addedAt) l.aggiunto = it.addedAt;
   l.durAbs = m.duration || l.durAbs || 0;
-  if (!l.copMan) { l.cop = s.url + '/api/items/' + it.id + '/cover?width=600&format=jpeg'; }
+  if (!l.copMan) { var uc = s.url + '/api/items/' + it.id + '/cover?width=600&format=jpeg'; if (!(l.copOrig === uc && l.cop)) l.cop = uc; } // la copia salvata resta
   return l;
 }
 /* posizione assoluta nel libro → file e secondo nel file (servono le tracce; senza, si tiene l'assoluta) */
