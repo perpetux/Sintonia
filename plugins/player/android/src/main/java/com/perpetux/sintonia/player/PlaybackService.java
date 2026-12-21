@@ -142,6 +142,9 @@ public class PlaybackService extends MediaLibraryService {
     }
 
     private final Player.Listener ascoltaVoce = new Player.Listener() {
+        @Override public void onMediaItemTransition(MediaItem m, int motivo) {
+            if (m != null) Equalizzatore.perTipo(PlaybackService.this, eMusica(m) ? "musica" : eRadio(m) ? "radio" : "parlato");
+        }
         @Override public void onAudioSessionIdChanged(int id) { applicaVoce(); applicaDinamica(); }
     };
 
@@ -711,7 +714,7 @@ public class PlaybackService extends MediaLibraryService {
                         .setEnableFloatOutput(floatOut)
                         .setEnableAudioTrackPlaybackParams(parametri)
                         .setAudioProcessorChain(new androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain(
-                                new androidx.media3.common.audio.AudioProcessor[0],
+                                new androidx.media3.common.audio.AudioProcessor[] { new Equalizzatore() },
                                 new androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor(350_000L, 0.4f, 2_000_000L, 20, (short) 512),
                                 new androidx.media3.common.audio.SonicAudioProcessor()))
                         .build();

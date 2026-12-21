@@ -70,3 +70,4 @@ ICONE.info = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12"
 ICONE.cuore = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
 ICONE.caffe = '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c0 1 1 1 1 2s-1 1-1 2M12.5 3.5c0 1 1 1 1 2s-1 1-1 2"/>';
 ICONE.puntina = '<path d="M9 3h6l-1 6 3.5 3.5h-11L10 9z"/><path d="M12 12.5V21"/>';
+ICONE.equalizzatore = '<path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3"/><path d="M3.5 13h5M9.5 9h5M15.5 15h5"/>';

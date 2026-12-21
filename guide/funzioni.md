@@ -58,6 +58,7 @@ Elenco aggiornato alla versione 1.3.2.
 ## Lettore
 - Schede **Ascolto · Note · Capitoli · Testo (trascrizione) · Segnalibri**
 - Velocità per podcast o per libro
+- **Equalizzatore** a 10 bande per Musica, Parlato e Radio, con curve pronte e proprie
 - **Togli i silenzi** delicato (accorcia solo le pause oltre 350 ms, senza tagliare le parole)
 - **Voce più forte**, **voce più chiara** (equalizzatore del parlato e compressione leggera) e **volume uniforme**
 - **Capitoli** dal feed e dai file (ID3 CHAP negli mp3, capitoli Nero e QuickTime negli m4b); capitoli togliibili, saltati

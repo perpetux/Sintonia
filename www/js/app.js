@@ -764,7 +764,7 @@ function altroRadio() {
     '<div class="voce">' + I('radio', 22) + '<span class="t">' + T('Preferite') + '</span><span class="v">' + np + '</span></div></div>';
 }
 function altroComune() {
-  return '<h3 class="sez">' + T('Uscita audio') + '</h3><div class="lista">' +
+  return '<h3 class="sez">' + T('Uscita audio') + '</h3><div class="lista">' + rigaEq() +
     '<div class="voce">' + I('volume', 22) + '<span class="t">' + T('Cassa o cuffie scollegate') + '</span>' + seg('stacco', [['pausa', T('Pausa')], ['continua', T('Continua')]], S.imp.stacco || 'pausa') + '</div></div>' +
     '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
     (inRadio() || inMusica() && M.f !== 'album' ? '' : '<div class="voce">' + I('griglia', 22) + '<span class="t">' + T('Colonne') + '</span>' + seg('colonne', [[3, '3'], [4, '4'], [5, '5']], S.imp.colonne) + '</div>') +
@@ -797,6 +797,7 @@ function render() {
   else if (top && top.tipo === 'pl') { chiave = 'pl:' + top.id; html = pagUnaPlaylist(top.id); }
   else if (top && top.tipo === 'plRegole') { chiave = 'plr:' + top.id; html = pagRegolePl(top.id); }
   else if (top && top.tipo === 'plPod') { chiave = 'plp:' + top.id; html = pagPodcastPl(top.id); }
+  else if (top && top.tipo === 'eq') { chiave = 'eq'; html = pagEq(); }
   else if (top && top.tipo === 'preferiti') { chiave = 'preferiti'; html = pagPreferiti(); }
   else if (top && top.tipo === 'cerca') { chiave = 'cerca'; html = pagCerca(); }
   else if (top && window.PAG_L && PAG_L[top.tipo]) { chiave = top.tipo + ':' + top.id; html = PAG_L[top.tipo](top.id); }
@@ -1276,7 +1277,7 @@ function foglioVel() {
   apriFoglio('<h2>' + T('Velocità') + '</h2><div class="griglia-scelte">' + [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.5, 3].map(function (x) {
     return '<button class="' + (Math.abs(x - v) < .01 ? 'on' : '') + '" data-a="velV" data-v="' + x + '">' + fmtVel(x) + '</button>';
   }).join('') + '</div><div class="lista"><button class="voce" data-a="velSoloPod">' + I('mic', 22) + '<span class="t">' + T('Solo per questo podcast') + '</span><span class="int' + (pp ? ' on' : '') + '"></span></button>' + voceRiga() +
-    '<button class="voce" data-a="chiaraPod">' + I('silenzio', 22) + '<span class="t">' + T('Voce più chiara') + '<small>' + (S.podcast[e.pid].imp && S.podcast[e.pid].imp.chiara != null ? T('solo questo podcast') : T('come per tutti')) + '</small></span><span class="int' + (chiaraPer(e) ? ' on' : '') + '"></span></button></div>');
+    '<button class="voce" data-a="chiaraPod">' + I('silenzio', 22) + '<span class="t">' + T('Voce più chiara') + '<small>' + (S.podcast[e.pid].imp && S.podcast[e.pid].imp.chiara != null ? T('solo questo podcast') : T('come per tutti')) + '</small></span><span class="int' + (chiaraPer(e) ? ' on' : '') + '"></span></button>' + rigaEq() + '</div>');
 }
 function foglioTimer() {
   var att = V.timerEp ? 'ep' : V.timerCap ? 'cap' : V.timerFine ? 'min' : '';
@@ -2274,6 +2275,7 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
   aggiornaSpazio();
   Lettore.salti(S.imp.indietro, S.imp.avanti);
   Lettore.stacco(S.imp.stacco !== 'continua');
+  eqMandaTutte();
   // prima si guarda cosa c'è nel lettore: se è partito altro dall'auto (anche se ora è in pausa) l'app lo prende come suo
   // e non ci ricarica sopra la sua puntata (prima un audiolibro ascoltato in auto veniva sostituito da un pezzo di podcast)
   Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {

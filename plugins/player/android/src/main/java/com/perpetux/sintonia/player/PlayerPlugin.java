@@ -587,6 +587,15 @@ public class PlayerPlugin extends Plugin {
         conCtl(c -> { PlaybackService.voceForte(on); call.resolve(); });
     }
 
+    /** Curva dell'equalizzatore per un tipo di ascolto ("musica", "parlato", "radio"): dieci dB separati da virgola, vuota = spento. */
+    @PluginMethod
+    public void equalizzatore(PluginCall call) {
+        String tipo = call.getString("tipo", "");
+        if (!java.util.Arrays.asList(Equalizzatore.TIPI).contains(tipo)) { call.reject("tipo"); return; }
+        String g = call.getString("g", "");
+        main.post(() -> { Equalizzatore.salva(getContext(), tipo, g); JSObject o = new JSObject(); o.put("inUso", Equalizzatore.inUso); call.resolve(o); });
+    }
+
     /** Capitoli scritti nel file audio (ID3 CHAP), disponibili dopo il caricamento. */
     @PluginMethod
     public void leggiCapitoli(PluginCall call) {

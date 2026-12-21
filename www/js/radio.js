@@ -168,7 +168,8 @@ function lettoreRadio(el) {
     '<div class="lt-ctrl"><button class="s" data-a="radioPrec"' + dis + '>' + I('radioPrec', 34) + '</button><button class="g" data-a="pp" id="lt-pp">' + tastoPP(36) + '</button><button class="s" data-a="radioSucc"' + dis + '>' + I('radioSucc', 34) + '</button></div>' +
     '<div class="lt-extra"><button class="' + (pref ? 'on' : '') + '" data-a="radioCuore" data-id="' + r.id + '"><b>' + I(pref ? 'cuorePieno' : 'cuore', 22) + '</b>' + T('Preferita') + '</button>' +
     '<button class="' + (tm ? 'on' : '') + '" data-a="fTimer"><b id="lt-timer">' + (tm || I('luna', 22)) + '</b>' + T('Timer') + '</button>' +
-    '<button data-a="radioBrani"><b>' + I('nota', 22) + '</b>' + T('Brani') + '</button></div>';
+    '<button data-a="radioBrani"><b>' + I('nota', 22) + '</b>' + T('Brani') + '</button>' +
+    '<button class="' + (eqDi('radio').on ? 'on' : '') + '" data-a="eqApri"><b>' + I('equalizzatore', 22) + '</b>' + T('Suono') + '</button></div>';
   el.classList.toggle('ferma', !playing);
   colora(el, $('#lettore .lt-cop img'), null);
 }

@@ -58,6 +58,7 @@ Up to date with version 1.3.2.
 ## Player
 - Tabs **Now playing · Notes · Chapters · Transcript · Bookmarks**
 - Per-podcast or per-book speed
+- 10-band **equalizer** for Music, Talk and Radio, with ready-made and personal curves
 - Gentle **Trim silence** (only pauses longer than 350 ms are shortened, word endings are not clipped)
 - **Voice boost**, **clearer voice** (speech equaliser and gentle compression) and **even volume**
 - **Chapters** from the feed and from files (ID3 CHAP in MP3, Nero and QuickTime chapters in M4B); chapters you can

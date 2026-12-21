@@ -804,6 +804,19 @@ file aggiornati|files updated|archivos actualizados|fichiers mis à jour|Dateien
 file aggiornato|file updated|archivo actualizado|fichier mis à jour|Datei aktualisiert
 non riusciti|failed|fallidos|échoués|fehlgeschlagen
 album corretto|album corrected|álbum corregido|album corrigé|Album korrigiert
+Equalizzatore|Equalizer|Ecualizador|Égaliseur|Equalizer
+Suono|Sound|Sonido|Son|Klang
+Attivo|On|Activo|Activé|Ein
+Acceso|On|Encendido|Activé|Ein
+Spento|Off|Apagado|Désactivé|Aus
+Piatta|Flat|Plana|Neutre|Neutral
+Più bassi|More bass|Más graves|Plus de graves|Mehr Bass
+Meno bassi|Less bass|Menos graves|Moins de graves|Weniger Bass
+Più alti|More treble|Más agudos|Plus d'aigus|Mehr Höhen
+Voce|Voice|Voz|Voix|Stimme
+Volume basso|Low volume|Volumen bajo|Volume faible|Leise hören
+Salva la curva|Save curve|Guardar la curva|Enregistrer la courbe|Kurve speichern
+Elimina la curva|Delete curve|Eliminar la curva|Supprimer la courbe|Kurve löschen
 `;
 var TRADUZIONI = {};
 (function () {

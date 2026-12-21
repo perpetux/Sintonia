@@ -152,6 +152,8 @@ Accendi il campanello sui podcast che ti interessano. La frequenza del controllo
 - **Indietro / Avanti** di 10–30 s e 15–60 s (si scelgono in Altro → Lettore).
 - **Velocità**: per podcast o per libro. Nello stesso foglio **Voce più forte**.
 - **Silenzi**: accorcia le pause lunghe senza tagliare le parole.
+- **Equalizzatore** (Altro → Uscita audio, menu Velocità dei podcast e dei libri, tasto **Suono** nel lettore di Musica e Radio): 10 bande,
+  curve pronte e proprie, separate per Musica, Parlato e Radio; vale anche in Android Auto.
 - **Voce più chiara** (equalizzatore del parlato e compressione leggera) e **Volume uniforme**: in Altro → Lettore e per
   podcast.
 - **Timer**: minuti, **fine puntata** o **fine capitolo**. Negli ultimi 10 secondi il volume sfuma. Con **Scuoti per
