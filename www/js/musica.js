@@ -526,7 +526,8 @@ function lettoreMusica(el) {
     '<button class="s p' + (rip !== 'no' ? ' on' : '') + '" data-a="musRipeti">' + I(rip === 'uno' ? 'ripeti1' : 'ripeti', 24) + '</button></div>' +
     '<div class="lt-extra"><button class="' + (tm ? 'on' : '') + '" data-a="fTimer"><b id="lt-timer">' + (tm || I('luna', 22)) + '</b>' + T('Timer') + '</button>' +
     '<button data-a="musInAscolto"><b>' + I('coda', 22) + '</b>' + T('Elenco') + '</button>' +
-    '<button data-a="musPlOra"><b>' + I('piu', 22) + '</b>' + T('Playlist') + '</button></div>';
+    '<button data-a="musPlOra"><b>' + I('piu', 22) + '</b>' + T('Playlist') + '</button>' +
+    '<button class="' + (eqDi('musica').on ? 'on' : '') + '" data-a="eqApri"><b>' + I('equalizzatore', 22) + '</b>' + T('Suono') + '</button></div>';
   el.classList.toggle('ferma', !playing);
   colora(el, $('#lettore .lt-cop img'), null);
   var barra = $('#lt-barra');

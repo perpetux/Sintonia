@@ -151,6 +151,8 @@ Notifications**; tapping **Podcasts with notifications** checks right away.
 - **Skip back / forward** by 10–30 s and 15–60 s (More → Player).
 - **Speed**: per podcast or per book. The same sheet has **Volume boost**.
 - **Silence**: shortens long pauses without clipping words.
+- **Equalizer** (More → Audio output, Speed menu of podcasts and books, **Sound** button in the Music and Radio players): 10 bands,
+  ready-made and personal curves, separate for Music, Talk and Radio; it also applies in Android Auto.
 - **Clearer voice** (speech equaliser and gentle compression) and **Even volume**: in More → Player and per podcast.
 - **Timer**: minutes, **End of episode** or **End of chapter**. The volume fades in the last 10 seconds. With **Shake to
   extend the sleep timer** on, shaking the phone restarts the timer (even right after it paused).

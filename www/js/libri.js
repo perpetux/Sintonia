@@ -536,7 +536,7 @@ function foglioVelLibro() {
   var v = l.vel || 1;
   apriFoglio('<h2>' + T('Velocità') + '</h2><div class="vel-passi"><button class="ib bordo" data-a="libVelPasso" data-v="-0.1">' + I('meno', 22, 2.2) + '</button><b>' + fmtVel(v) + '</b>' +
     '<button class="ib bordo" data-a="libVelPasso" data-v="0.1">' + I('piu', 22, 2.2) + '</button></div><div class="griglia-scelte">' +
-    [0.8, 1, 1.2, 1.4, 1.5, 1.7, 2, 2.5, 3].map(function (x) { return '<button class="' + (Math.abs(x - v) < .01 ? 'on' : '') + '" data-a="libVelV" data-v="' + x + '">' + fmtVel(x) + '</button>'; }).join('') + '</div>');
+    [0.8, 1, 1.2, 1.4, 1.5, 1.7, 2, 2.5, 3].map(function (x) { return '<button class="' + (Math.abs(x - v) < .01 ? 'on' : '') + '" data-a="libVelV" data-v="' + x + '">' + fmtVel(x) + '</button>'; }).join('') + '</div><div class="lista">' + rigaEq() + '</div>');
 }
 function impostaVelLibro(v) {
   var l = libroOra(); if (!l) return;
