@@ -10,7 +10,7 @@ Up to date with version 1.3.2.
   or by long-pressing the Library tab
 - One player for everything, with an always-visible mini player and controls from the notification, lock screen,
   headphones and Bluetooth
-- **Android Auto**: browse Queue, New, Downloaded, Podcasts, favourite radios and audiobooks from the car; when an
+- **Android Auto**: Home with new episodes from favorite podcasts and those with notifications; browse Queue, New, Downloaded, Podcasts, favourite radios and audiobooks from the car; when an
   episode ends the next one starts even if the app on the phone is closed
 - Home screen **widgets** (4×1 and 4×2): cover, title, skip back, play/pause, skip forward
 - **Shortcuts** when you long-press the app icon: Resume, Queue, favourite radio
@@ -41,6 +41,7 @@ Up to date with version 1.3.2.
 - Episode **multi-select**, **archive** (show/hide archived), **swipe actions** (right archives with Undo, left adds
   to the queue)
 - **New**: new episodes from all your podcasts, with a counter on the tab
+- **Favorites**: a feed with only the new episodes of the podcasts you pick, also usable in smart playlists
 - **Queue** with total length, drag to reorder, "Play next" and "Play last"; an interrupted episode goes back to the top
 - **When the queue ends**: stop, continue with the podcast, or **smart play** (learns your habits: what you play after
   a podcast, at what time, what you abandon; the Queue shows what comes next and why)

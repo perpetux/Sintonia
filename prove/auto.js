@@ -27,6 +27,15 @@ const { chromium } = require('playwright'); const path = require('path');
   v('podcast con le puntate', d.podcast.length >= 3 && d.podcast[0].ep.length > 0);
   v('radio preferita e libro con i file e la posizione', d.radio[0].id === 'rA' && d.libri[0].id === 'bL' && d.libri[0].file.length === 2 && d.libri[0].i === 1 && d.libri[0].pos === 30);
   v('copertine solo da internet (l\'auto non legge i file dell\'app)', Object.values(d.ep).every(e => !e.img || /^https?:/.test(e.img)));
+  // podcast con la notifica: puntate nuove in evidenza, solo i loro id tra i noti
+  const n = await pg.evaluate(p => {
+    const ps = Object.keys(S.podcast), e = S.ep[p][5], f = S.ep[ps[1]][5];
+    S.podcast[p].imp.avvisi = true; [e, f].forEach(x => { x.nuova = true; x.ascoltata = false; x.data = Date.now() - 1000; });
+    scriviAutoOra(); const a = window._auto;
+    return { e: e.id, f: f.id, a, noto: !!a.noti[e.id], altro: !!a.noti[f.id], n: a.podcast.find(x => x.id === p).n };
+  }, ids[2]);
+  v('avvisate: solo i podcast con il campanello', n.a.avvisate.includes(n.e) && !n.a.avvisate.includes(n.f) && n.a.novita.includes(n.f) && n.a.avvisati.join() === ids[2], n.a.avvisate);
+  v('puntate note e conteggio delle nuove', n.noto && !n.altro && n.n >= 1 && n.a.t.home === 'Home', [n.noto, n.altro, n.n]);
   // non si riscrive se non cambia niente
   await pg.evaluate(() => { window._auto = null; scriviAutoOra(); });
   v('senza cambiamenti: nessuna nuova scrittura', await pg.evaluate(() => window._auto === null));
@@ -53,6 +62,15 @@ const { chromium } = require('playwright'); const path = require('path');
   // puntate finite dal servizio ad app ferma: segnate come ascoltate alla riapertura
   await pg.evaluate(id => { window._finiteNative = [id]; return finiteNative(); }, ids[1]);
   v('finita ad app ferma segnata come ascoltata', await pg.evaluate(id => puntata(id).ascoltata && S.coda.indexOf(id) < 0, ids[1]));
+  // notificata ad app chiusa, finita in auto e non ancora letta dal feed: l'app la prende e la segna ascoltata
+  const x = await pg.evaluate(async p => {
+    const id = 'e' + hash(p + '|guid-auto');
+    window._puntateAuto = [{ id, pid: p, guid: 'guid-auto', t: 'Da auto', url: 'http://x/auto.mp3', dur: 600, data: Date.now() }];
+    window._finiteNative = [id]; await puntateDaAuto(); await finiteNative();
+    const c = unisciPuntate(p, [{ guid: 'guid-auto', titolo: 'Dal feed', data: Date.now(), url: 'http://x/auto.mp3', dur: 610 }], false);
+    return { e: puntata(id), doppie: S.ep[p].filter(q => q.guid === 'guid-auto').length, c: c.length };
+  }, ids[2]);
+  v('puntata ascoltata in auto prima del feed: presa, ascoltata, mai doppia', x.e && x.e.ascoltata && x.e.titolo === 'Dal feed' && x.doppie === 1 && x.c === 0, x);
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

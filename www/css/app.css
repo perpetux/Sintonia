@@ -203,6 +203,8 @@ h3.sez button { color: var(--arancio); font-weight: 700; letter-spacing: .04em; 
 .scheda-p .c { width: 132px; height: 132px; flex: none; font-size: 22px; }
 .scheda-p .c .cop { border-radius: 18px; box-shadow: 0 14px 28px #3a240f33; }
 .scheda-p h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.scheda-p .cuore-p { margin-left: auto; flex: none; color: var(--ink2); }
+.scheda-p .cuore-p.on { color: var(--arancio); }
 .scheda-p .aut { color: var(--arancio); font-weight: 700; font-size: 13.5px; margin-top: 4px; }
 .descr { font-size: 13.5px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12px; }
 .descr.aperta { -webkit-line-clamp: unset; }

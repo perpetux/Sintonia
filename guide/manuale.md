@@ -98,6 +98,7 @@ pallino o niente) si sceglie in **Altro → Podcast → Numero sulle copertine**
 - Filtri **Tutte · Da ascoltare · Scaricate**, ricerca nelle puntate, stagioni con il loro nome.
 - **Iscriviti** se lo stai solo guardando dalla ricerca.
 - **Campanello**: notifica quando esce una puntata nuova di quel podcast.
+- **Cuore**: mette il podcast tra i **Preferiti** (vedi Novità).
 - **Ingranaggio** (impostazioni del podcast): velocità, **Salta l'inizio**, **Salta la fine**, **Voce più chiara**,
   **Voce più forte**, **Scarica le nuove puntate**, **Tieni scaricate**, **Ordine delle puntate** (automatico, più recenti,
   più vecchie, più brevi, più lunghe; i podcast "a serie" partono dalla prima). Ogni voce può restare **Generale** (come per
@@ -118,6 +119,8 @@ Accendi il campanello sui podcast che ti interessano. La frequenza del controllo
 
 - **Novità**: le puntate nuove di tutti i podcast (uscite da quando ti sei iscritto, per 14 giorni o finché non le
   ascolti o archivi), più quelle iniziate.
+- **Novità → Preferiti**: solo le puntate nuove dei podcast che scegli tu (col cuore o da **Scegli i podcast**). Quando ne
+  esce una entra da sola; **Riproduci** le ascolta di seguito. Il filtro scelto resta anche riaprendo l'app.
 - **Coda**: l'ordine di ascolto, con la durata totale. Riordina trascinando la maniglia, togli scorrendo. Una puntata
   interrotta per ascoltarne un'altra torna in cima.
 - **A fine coda** (Altro → Lettore):
@@ -230,7 +233,9 @@ La sezione Musica legge i brani salvati sul telefono (al primo uso chiede il per
 
 ## 12. Android Auto, widget e scorciatoie
 
-- **Android Auto**: in auto trovi Coda, Novità, Scaricate, Podcast, radio preferite e audiolibri. A fine puntata parte la
+- **Android Auto**: la scheda **Home** mette in cima le puntate nuove dei podcast con la notifica e dei preferiti (anche
+  quelle appena notificate, senza aver aperto l'app), poi quello che stavi ascoltando. Nelle altre schede trovi Coda,
+  Preferiti, Novità, Scaricate, Podcast, audiolibri, musica recente e radio preferite. A fine puntata parte la
   seguente (coda o scelta intelligente) anche se l'app sul telefono è chiusa. Quando riapri l'app, ritrovi quello che
   ascoltavi in auto.
 - **Widget**: tieni premuto sulla schermata Home → Widget → Sintonia (4×1 o 4×2).

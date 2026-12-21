@@ -22,7 +22,7 @@ const { chromium } = require('playwright'); const path = require('path');
   v('Annulla rimette coda, file e "nuova"', !r.poi[0] && r.poi[1] && r.poi[2] === '/finto' && r.poi[3]);
   v('senza Annulla il file si elimina', await pg.evaluate(async () => { const e = Object.values(S.ep).flat()[0]; archiviaLista([e]); await new Promise(x => setTimeout(x, 6500)); return !e.file && e.archiviata; }));
   // iniziate
-  await pg.evaluate(() => { const l = Object.values(S.ep).flat(); l[8].pos = 40; l[8].suonata = 5; l[12].pos = 60; l[12].suonata = 9; V.filtroNov = 'corso'; vaiScheda('novita'); }); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { const l = Object.values(S.ep).flat(); l[8].pos = 40; l[8].suonata = 5; l[12].pos = 60; l[12].suonata = 9; S.imp.filtroNov = 'corso'; vaiScheda('novita'); }); await pg.waitForTimeout(200);
   v('Novità → Iniziate, dall\'ultima ascoltata', await pg.evaluate(() => { const l = Object.values(S.ep).flat(); return [...document.querySelectorAll('#vista .riga')].map(x => x.dataset.ek).join() === [l[12].id, l[8].id].join(); }));
   // lettore
   await pg.evaluate(() => ascolta(Object.values(S.ep).flat()[5].id)); await pg.waitForTimeout(700); await tira(150, 730, 640, 8); await T('touchEnd'); await pg.waitForTimeout(500);

@@ -951,6 +951,7 @@ public class PlayerPlugin extends Plugin {
                         for (MediaItem m : r.get().value) {
                             JSObject o = new JSObject();
                             o.put("id", m.mediaId); o.put("t", String.valueOf(m.mediaMetadata.title));
+                            o.put("gruppo", m.mediaMetadata.extras != null ? m.mediaMetadata.extras.getString(AutoLibreria.GRUPPO, "") : "");
                             o.put("sfogliabile", Boolean.TRUE.equals(m.mediaMetadata.isBrowsable)); o.put("suonabile", Boolean.TRUE.equals(m.mediaMetadata.isPlayable));
                             l.put(o);
                         }
@@ -984,13 +985,19 @@ public class PlayerPlugin extends Plugin {
     public void autoLibreria(PluginCall call) {
         try {
             ControlloWorker.scriviFile(new File(getContext().getFilesDir(), "auto.json"), call.getString("json", "{}"));
-            main.post(() -> { // la sessione si usa dal thread principale
-                if (PlaybackService.session instanceof androidx.media3.session.MediaLibraryService.MediaLibrarySession)
-                    for (String k : new String[]{ "radice", "recenti", "coda", "novita", "scaricate", "podcast", "radio", "libri", "musica" })
-                        ((androidx.media3.session.MediaLibraryService.MediaLibrarySession) PlaybackService.session).notifyChildrenChanged(k, 0, null);
-            });
+            AutoLibreria.cambiata();
             call.resolve();
         } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** Puntate notificate ad app chiusa e già ascoltate in auto: l'app non le ha ancora lette dal feed e le deve conoscere. */
+    @PluginMethod
+    public void puntateAuto(PluginCall call) {
+        JSArray l = new JSArray();
+        for (org.json.JSONObject e : AutoLibreria.avvisateToccate(getContext())) l.put(e);
+        JSObject r = new JSObject();
+        r.put("lista", l);
+        call.resolve(r);
     }
 
     /** Voce più chiara e volume uniforme (podcast e audiolibri); entrambi falsi = suono originale. */

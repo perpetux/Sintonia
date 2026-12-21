@@ -4,6 +4,10 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- Favorites for podcasts: pick them with the heart, their new episodes gather by themselves in New → Favorites; favorites can be used as a smart playlist rule
+- Android Auto: Home tab with the new episodes of favorite podcasts and of those with notifications on top; Favorites list; number of new episodes under each podcast; played and in-progress marks
+- Android Auto: episodes notified while the app was closed are now listed in the car (before, they appeared only after opening the app)
+- Notifications: feed items without audio are ignored
 - License: GPL-3.0-or-later (open source), with an additional permission for Google Play services and Play Billing
 - User manual and full feature list in `guide/` (English and Italian)
 - Telegram audiobooks: series taken from the Audible catalogue when the caption has no series line; series lines found in every caption of a book, "Volume 2 - Series" understood, series lines no longer read as the author

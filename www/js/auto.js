@@ -15,7 +15,7 @@ function datiAuto() {
   var scar = limita(scaricate().sort(function (a, b) { return (b.fileData || 0) - (a.fileData || 0); }), 50).map(metti);
   var podcast = (window.ordinePodcast ? ordinePodcast() : Object.keys(S.podcast)).map(function (pid) {
     var p = S.podcast[pid];
-    return { id: pid, t: p.titolo, img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
+    return { id: pid, t: p.titolo, n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
   });
   var radio = (window.radioPreferite ? radioPreferite() : []).map(function (id) { var r = S.radio[id]; return { id: id, t: r.titolo, url: r.url, img: /^https?:/.test(r.img || '') ? r.img : '', hls: !!r.hls }; });
   var libri = (window.libriVisibili ? libriVisibili() : []).filter(function (l) { return l.file && l.file.length; })
@@ -23,6 +23,15 @@ function datiAuto() {
       return { id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
     });
   var musica = musicaAuto();
+  // podcast con il campanello o preferiti: puntate nuove in cima alla prima scheda. `noti` = puntate recenti che l'app conosce già:
+  // le altre notificate ad app chiusa le aggiunge AutoLibreria da avvisi-nuove.json
+  var avvisati = Object.keys(S.podcast).filter(function (pid) { return S.podcast[pid].imp && S.podcast[pid].imp.avvisi; }), noti = {};
+  var avvisate = limita(tutteNuove().filter(function (e) { return avvisati.indexOf(e.pid) >= 0; }), 20).map(metti);
+  var preferiti = pidsPref(), preferite = limita(nuovePref(), 50).map(metti);
+  var evidenza = limita(tutteNuove().filter(function (e) { return avvisati.indexOf(e.pid) >= 0 || podPref(e.pid); }), 20).map(metti);
+  avvisati.forEach(function (pid) {
+    (S.ep[pid] || []).slice().sort(function (a, b) { return b.data - a.data; }).slice(0, 60).forEach(function (e) { noti[e.id] = 1; });
+  });
   // "In ascolto": puntate iniziate, libri in corso e musica recente, dal più recente (prima scheda in auto)
   var rec = [];
   var corr = S.corrente && !altroOra() ? puntata(S.corrente) : null;
@@ -44,8 +53,9 @@ function datiAuto() {
   if (ult && seg && seg.id !== ult.id) dopo[ult.id] = metti(seg);
   if (modo === 'intelligente' && window.sceltaIntelligente) { var y = sceltaIntelligente(null); poi = (y && metti(y.e)) || ''; }
   if (S.coda.length && puntata(S.coda[0])) prima = metti(puntata(S.coda[0]));
-  return { t: { recenti: T('In ascolto'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
+  return { t: { home: T('Home'), nuove: T('Puntate nuove'), conNotifica: T('Podcast con notifica'), altre: T('Altre'), preferite: T('Preferiti'), recenti: T('In ascolto'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
     ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, libri: libri, musica: musica, recenti: recenti,
+    avvisati: avvisati, avvisate: avvisate, noti: noti, preferiti: preferiti, preferite: preferite, evidenza: evidenza,
     modo: modo, dopo: dopo, primaCoda: prima, poi: poi };
 }
 /* ultime liste di musica ascoltate (album, playlist, ricerche…), per Android Auto */
@@ -92,6 +102,20 @@ function scriviAutoOra() {
 function scriviAuto() { if (!tAuto) tAuto = setTimeout(scriviAutoOra, 20000); }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') scriviAutoOra(); });
 
+/* puntate notificate ad app chiusa e ascoltate in auto prima che l'app rileggesse il feed: si aggiungono subito, così
+   posizione, "finita" e puntata in ascolto non si perdono (il prossimo aggiornamento le completa, stesso guid) */
+function puntateDaAuto() {
+  return Sistema.puntateAuto().then(function (l) {
+    var pids = {};
+    l.forEach(function (x) {
+      if (!S.podcast[x.pid] || puntata(x.id) || !x.url) return;
+      var e = { id: x.id, pid: x.pid, guid: x.guid, titolo: x.t, data: x.data, dur: x.dur || 0, url: x.url, tipo: '', bytes: 0, img: x.img || '', note: '', capitoli: '',
+        pos: 0, ascoltata: false, nuova: true, archiviata: false, file: '', fileBytes: 0 };
+      (S.ep[x.pid] = S.ep[x.pid] || []).unshift(e); idx[e.id] = e; pids[x.pid] = 1;
+    });
+    Object.keys(pids).forEach(salvaPodcastSubito);
+  }).catch(function () {});
+}
 /* al ritorno nell'app: se in auto (o da un'altra app) è partito altro, l'app lo prende come suo */
 function adottaNativo(st) {
   // anche in pausa: staccando l'auto il lettore si ferma, ma quello che contiene resta l'ultima cosa ascoltata

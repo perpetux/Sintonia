@@ -520,6 +520,7 @@ Più brevi|Shortest|Más cortos|Plus courts|Kürzeste
 Più lunghe|Longest|Más largos|Plus longs|Längste
 Più recenti|Newest|Más recientes|Plus récents|Neueste
 Podcast|Podcasts|Podcasts|Podcasts|Podcasts
+Scegli i podcast|Choose podcasts|Elegir los podcasts|Choisir les podcasts|Podcasts auswählen
 Podcast con notifica|Podcasts with notifications|Podcasts con notificación|Podcasts avec notification|Podcasts mit Mitteilung
 Presto|Soon|Pronto|Bientôt|Bald
 Prossime|Up next|Siguientes|À suivre|Als Nächstes

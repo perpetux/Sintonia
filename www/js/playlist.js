@@ -7,7 +7,7 @@
 var PL_STATO = [['tutte', 'Tutte'], ['da', 'Da ascoltare'], ['iniziate', 'Iniziate'], ['nonIniziate', 'Non iniziate']];
 var PL_GIORNI = [[0, 'Sempre'], [1, 'Ultime 24 ore'], [3, 'Ultimi 3 giorni'], [7, 'Ultima settimana'], [14, 'Ultime 2 settimane'], [30, 'Ultimo mese']];
 var PL_DUR = [['', 'Qualsiasi'], ['<15', 'Meno di 15 min'], ['<25', 'Meno di 25 min'], ['<45', 'Meno di 45 min'], ['>45', 'Più di 45 min'], ['>60', 'Più di 1 ora']];
-function plRegoleBase() { return { pod: [], stato: 'da', giorni: 0, dur: '', scaricate: false, ordine: 'recenti' }; }
+function plRegoleBase() { return { pod: [], pref: false, stato: 'da', giorni: 0, dur: '', scaricate: false, ordine: 'recenti' }; }
 
 function plAssicura() {
   if (S.plP && S.plOrd) return;
@@ -30,7 +30,7 @@ function plPuntate(id) {
   var pl = S.plP[id]; if (!pl) return [];
   if (pl.tipo === 'manuale') return pl.eps.map(puntata).filter(Boolean);
   var r = pl.r, l = [], dal = r.giorni ? Date.now() - r.giorni * 864e5 : 0;
-  var pods = r.pod && r.pod.length ? r.pod.filter(function (pid) { return S.ep[pid]; }) : Object.keys(S.podcast);
+  var pods = r.pref ? pidsPref() : r.pod && r.pod.length ? r.pod.filter(function (pid) { return S.ep[pid]; }) : Object.keys(S.podcast);
   pods.forEach(function (pid) {
     (S.ep[pid] || []).forEach(function (e) {
       if (e.archiviata) return;
@@ -74,7 +74,7 @@ function pagUnaPlaylist(id) {
 }
 function plRiassunto(r) {
   var t = [];
-  t.push(r.pod && r.pod.length ? r.pod.length + ' podcast' : T('Tutti i podcast'));
+  t.push(r.pref ? T('Preferiti') : r.pod && r.pod.length ? r.pod.length + ' podcast' : T('Tutti i podcast'));
   if (r.stato !== 'tutte') t.push(plTesto(PL_STATO, r.stato));
   if (r.giorni) t.push(plTesto(PL_GIORNI, r.giorni));
   if (r.dur) t.push(plTesto(PL_DUR, r.dur));
@@ -88,7 +88,7 @@ function pagRegolePl(id) {
   function riga(k, titolo, valore) { return '<button class="voce" data-a="plScelta" data-id="' + id + '" data-k="' + k + '"><span class="t">' + titolo + '</span><span class="v">' + esc(valore) + '</span>' + I('giu', 16, 2.2) + '</button>'; }
   return testa(T('Regole'), '', true) +
     '<div class="lista">' +
-    '<button class="voce" data-a="plPodcast" data-id="' + id + '"><span class="t">' + T('Podcast') + '</span><span class="v">' + (r.pod.length ? r.pod.length : T('Tutti')) + '</span>' + I('freccia', 16, 2.2) + '</button>' +
+    '<button class="voce" data-a="plPodcast" data-id="' + id + '"><span class="t">' + T('Podcast') + '</span><span class="v">' + (r.pref ? T('Preferiti') : r.pod.length ? r.pod.length : T('Tutti')) + '</span>' + I('freccia', 16, 2.2) + '</button>' +
     riga('stato', T('Puntate'), plTesto(PL_STATO, r.stato)) +
     riga('giorni', T('Uscite'), plTesto(PL_GIORNI, r.giorni)) +
     riga('dur', T('Durata'), plTesto(PL_DUR, r.dur)) +
@@ -99,7 +99,9 @@ function pagRegolePl(id) {
 function pagPodcastPl(id) {
   var pl = S.plP[id]; if (!pl) return testa('', '', true);
   var tutti = !pl.r.pod.length;
-  return testa(T('Podcast'), '<button class="chip" data-a="plPodTutti" data-id="' + id + '">' + (tutti ? T('Nessuno') : T('Tutti')) + '</button>', true) +
+  var pref = '<div class="lista"><button class="voce" data-a="plPref" data-id="' + id + '">' + I('cuore', 22) + '<span class="t">' + T('Preferiti') + '</span><span class="int' + (pl.r.pref ? ' on' : '') + '"></span></button></div>';
+  if (pl.r.pref) return testa(T('Podcast'), '', true) + pref;
+  return testa(T('Podcast'), '<button class="chip" data-a="plPodTutti" data-id="' + id + '">' + (tutti ? T('Nessuno') : T('Tutti')) + '</button>', true) + pref +
     ordinePodcast().map(function (pid) {
       var p = S.podcast[pid], on = tutti || pl.r.pod.indexOf(pid) >= 0;
       return '<div class="riga" data-a="plPodV" data-id="' + id + '" data-p="' + pid + '"><div class="c">' + cop(p) + '</div><div class="t"><b>' + esc(p.titolo) + '</b></div><span class="spunta-q' + (on ? ' on' : '') + '">' + I('spunta', 16, 3) + '</span></div>';
@@ -171,6 +173,7 @@ var AZP = {
     if (r.pod.length === Object.keys(S.podcast).length) r.pod = [];
     salvaStato(); render();
   },
+  plPref: function (el) { var r = S.plP[el.dataset.id].r; r.pref = !r.pref; salvaStato(); render(); },
   plPodTutti: function (el) {
     var r = S.plP[el.dataset.id].r;
     r.pod = r.pod.length ? [] : [ordinePodcast()[0]].filter(Boolean); // "Nessuno" lascia il primo: una playlist senza podcast non serve

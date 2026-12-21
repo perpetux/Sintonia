@@ -98,6 +98,7 @@ nothing) is in **More → Podcasts**.
 - Filters **All · Unplayed · Downloaded**, search in episodes, seasons with their names.
 - **Subscribe** if you opened it from search.
 - **Bell**: notification when a new episode of that podcast comes out.
+- **Heart**: adds the podcast to your **Favorites** (see New).
 - **Gear** (podcast settings): speed, **Skip intro**, **Skip outro**, **Clearer voice**, **Volume boost**, **Download new
   episodes**, **Keep downloaded**, **Episode order** (automatic, newest, oldest, shortest, longest; serial shows start
   from the first). Each one can stay **General** (as for all podcasts) or apply to this podcast only.
@@ -117,6 +118,8 @@ Notifications**; tapping **Podcasts with notifications** checks right away.
 
 - **New**: new episodes from all your podcasts (released since you subscribed, for 14 days or until you play or archive
   them), plus the ones you started.
+- **New → Favorites**: only the new episodes of the podcasts you pick (with the heart or **Choose podcasts**). New releases
+  show up there by themselves; **Play** goes through them in a row. The chosen filter is remembered.
 - **Queue**: your listening order with its total length. Drag the handle to reorder, swipe to remove. An episode you
   interrupt to play another one goes back to the top.
 - **At end of queue** (More → Player):
@@ -227,7 +230,9 @@ The Music section reads the songs stored on your phone (it asks for permission t
 
 ## 12. Android Auto, widgets and shortcuts
 
-- **Android Auto**: in the car you find Queue, New, Downloaded, Podcasts, favourite radios and audiobooks. When an
+- **Android Auto**: the **Home** tab starts with the new episodes of your favorite podcasts and of those with notifications
+  (including the ones just notified, without opening the app), then what you were playing. The other tabs hold Queue,
+  Favorites, New, Downloaded, Podcasts, audiobooks, recent music and favourite radios. When an
   episode ends, the next one (queue or smart play) starts even if the app on the phone is closed. When you reopen the
   app, you find what you were playing in the car.
 - **Widgets**: long-press the home screen → Widgets → Sintonia (4×1 or 4×2).

@@ -325,6 +325,7 @@ var Sistema = (function () {
       barre: function (scuro) { return Plug.barre({ scuro: scuro }).catch(function () {}); },
       testi: function (o) { return Plug.testi(o).catch(function () {}); },
       scorciatoie: function (voci) { return Plug.scorciatoie({ voci: voci }).catch(function () {}); },
+      puntateAuto: function () { return Plug.puntateAuto().then(function (r) { return r && r.lista || []; }, function () { return []; }); },
       autoLibreria: function (json) { return Plug.autoLibreria({ json: json }).catch(function () {}); },
       // testo in un file nuovo (per mandarlo con TDLib): restituisce il percorso
       tgFileTesto: function (nome, testo) { return Plug.tgFileTesto({ nome: nome, testo: testo }).then(function (r) { return r.path; }); },
@@ -339,6 +340,7 @@ var Sistema = (function () {
     impostaAvvisi: function (o) { window._ultimiAvvisi = o; return Promise.resolve(); }, controllaOra: function () { return Promise.resolve(); },
     temaSistema: function () { return Promise.resolve({}); }, barre: function (s) { window._barre = s; return Promise.resolve(); }, testi: function (o) { window._testi = o; return Promise.resolve(); },
     scorciatoie: function (voci) { window._scorciatoie = voci; return Promise.resolve(); },
+    puntateAuto: function () { return Promise.resolve(window._puntateAuto || []); },
     autoLibreria: function (json) { window._auto = JSON.parse(json); return Promise.resolve(); },
     tgFileTesto: function (nome, testo) { var p = '/tgsync/' + Date.now() + '/' + nome; (window._tgFile = window._tgFile || {})[p] = testo; return Promise.resolve(p); },
     sfondo: function () { return Promise.resolve(window._sfondo || { xiaomi: false, batteriaLibera: true }); },

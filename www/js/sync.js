@@ -7,7 +7,7 @@
 
 var SYNC_FILE = 'sintonia-sync.json';
 var SYNC_BLOCCHI = ['ordine', 'cartelle', 'coda', 'segnalibri', 'imp', 'radio', 'ordineR'];
-var SYNC_IMP_LOCALI = { sezione: 1, ultimoAgg: 1, sistemaNuove1: 1, sync: 1, syncEmail: 1, syncUltima: 1, zavorra: 1, syncVia: 1, syncTg: 1 };
+var SYNC_IMP_LOCALI = { filtroNov: 1, sezione: 1, ultimoAgg: 1, sistemaNuove1: 1, sync: 1, syncEmail: 1, syncUltima: 1, zavorra: 1, syncVia: 1, syncTg: 1 };
 var syncInCorso = null, syncErrore = '', syncAccensione = false;
 /* rotellina accanto a "Google Drive" mentre sincronizza, anche nei giri automatici: si aggiorna solo il segno, senza ridisegnare */
 function syncSegno() {

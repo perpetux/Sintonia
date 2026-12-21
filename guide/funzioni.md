@@ -10,7 +10,7 @@ Elenco aggiornato alla versione 1.3.2.
   sinistra o tenendo premuta la scheda Libreria
 - Un solo lettore per tutto, con mini lettore sempre visibile e comandi da notifica, schermata di blocco, cuffie e
   Bluetooth
-- **Android Auto**: Coda, Novità, Scaricate, Podcast, radio preferite e audiolibri sfogliabili dall'auto; a fine
+- **Android Auto**: Home con le puntate nuove dei podcast preferiti e con notifica, poi Coda, Novità, Scaricate, Podcast, radio preferite e audiolibri sfogliabili dall'auto; a fine
   puntata parte la seguente anche con l'app chiusa sul telefono
 - **Widget** della schermata Home (4×1 e 4×2): copertina, titolo, indietro, play/pausa, avanti
 - **Scorciatoie** tenendo premuta l'icona dell'app: Riprendi, Coda, radio preferita
@@ -41,6 +41,7 @@ Elenco aggiornato alla versione 1.3.2.
 - **Selezione multipla** delle puntate, **archivio** (mostra/nascondi archiviate), **scorrimento laterale**
   (a destra archivia con Annulla, a sinistra mette in coda)
 - **Novità**: le puntate nuove di tutti i podcast, con numero sulla scheda
+- **Preferiti**: un feed con le sole puntate nuove dei podcast che scegli, usabile anche nelle playlist intelligenti
 - **Coda** con durata totale, riordino trascinando, "Dopo questa" e "In fondo"; una puntata interrotta torna in cima
 - **A fine coda**: fermati, continua con il podcast o **riproduzione intelligente** (impara le tue abitudini: cosa
   ascolti dopo un certo podcast, a che ora, cosa abbandoni; la Coda mostra cosa viene dopo e perché)
