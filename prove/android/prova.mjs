@@ -199,7 +199,21 @@ await prova('Notifiche', async () => {
   await js(() => { for (const t of ['Uno', 'Serie']) { const p = Object.values(S.podcast).find(p => p.titolo === t); p.imp.avvisi = true; salvaPodcast(p.id); } sincronizzaAvvisi(); }); await aspetta(2500); await cmd('nuova=1'); sh('input keyevent 3'); await aspetta(800);
   await js(() => Sistema.controllaOra()); let l = []; for (let i = 0; i < 20; i++) { await aspetta(1500); l = notif().filter(x => /nuove/.test(x.canale || '')); if (l.length >= 2) break; }
   v('puntata nuova: notifica', l.some(x => /puntata 41/.test((x.testo || '') + (x.titolo || ''))), l); v('anche con il feed dalla più vecchia', l.some(x => /Serie/.test((x.titolo || '') + (x.testo || ''))), l); v('nessuna notifica di puntate vecchie', l.filter(x => !/puntata 41/.test((x.testo || '') + (x.titolo || ''))).filter(x => x.testo).length === 0, l);
-  sh('cmd statusbar expand-notifications'); await aspetta(1800); foto('notifiche-nuove'); sh('cmd statusbar collapse'); avvia(); await aspetta(1500);
+  // Android Auto: la puntata notificata ad app in sottofondo c'è, in cima, anche se l'app non l'ha ancora letta dal feed
+  const au = await js(async () => {
+    const ids = ['Uno', 'Serie'].map(t => 'e' + hash(Object.values(S.podcast).find(p => p.titolo === t).id + '|' + t + '-41')), voci = k => Plug.autoSfoglia({ id: k }).then(x => x.voci);
+    const p = Object.values(S.podcast).find(p => p.titolo === 'Uno');
+    return { ids, note: ids.map(i => !!puntata(i)), radice: await voci('radice'), casa: await voci('recenti'), nov: await voci('novita'), pod: await voci('p:' + p.id) };
+  });
+  console.log('auto: avvisate', JSON.stringify(au).slice(0, 1500));
+  v('auto: prima scheda Home', au.radice[0] && au.radice[0].id === 'recenti' && au.radice.length <= 4, au.radice);
+  v('auto: le puntate notificate in cima, sotto Puntate nuove', au.ids.every(i => au.casa.slice(0, 4).some(x => x.id === i && x.gruppo === 'Puntate nuove' && x.suonabile)), [au.ids, au.casa.slice(0, 4)]);
+  v('auto: in cima anche in Novità e nel podcast', au.ids.every(i => au.nov.slice(0, 4).some(x => x.id === i)) && au.pod[0].id === au.ids[0], [au.nov.slice(0, 3), au.pod.slice(0, 2)]);
+  await js(id => Plug.autoSuona({ id }), au.ids[0]);
+  v('auto: la puntata notificata parte', await fino(id => Lettore.stato().then(s => s.id === id && s.playing), 15000, au.ids[0]), await js(() => Lettore.stato()));
+  await aspetta(6000); await js(() => Lettore.pausa());
+  sh('cmd statusbar expand-notifications'); await aspetta(1800); foto('notifiche-nuove'); sh('cmd statusbar collapse'); avvia(); await aspetta(3000);
+  v('auto: tornando nell\'app la puntata è conosciuta e in ascolto', await fino(id => !!puntata(id) && S.corrente === id, 10000, au.ids[0]), await js(() => S.corrente));
 });
 await prova('Tema', async () => {
   await js(() => { cambiaTema('auto'); }); sh('cmd uimode night yes'); await aspetta(2500); v('automatico: scuro col telefono scuro', await js(() => document.documentElement.dataset.tema === 'scuro'), await js(() => [document.documentElement.dataset.tema, temaSistemaScuro])); await js(() => vaiScheda('libreria')); await aspetta(600); foto('scuro-libreria'); await js(() => vaiScheda('altro')); await aspetta(500); foto('scuro-altro');
@@ -308,8 +322,8 @@ await prova('Widget, Android Auto e voce', async () => {
   await aspetta(1500);
   const r = await js(() => Plug.autoSfoglia({ id: 'radice' }).then(x => x.voci.map(v => v.id)));
   console.log('auto: radice', JSON.stringify(r));
-  v('auto: Coda, Novità, Podcast, Audiolibri', ['coda', 'novita', 'podcast', 'libri'].every(k => r.includes(k)), r);
-  const pods = await js(() => Plug.autoSfoglia({ id: 'podcast' }).then(x => x.voci));
+  v('auto: al massimo 4 schede con Podcast e Audiolibri', r.length <= 4 && ['podcast', 'libri'].every(k => r.includes(k)), r);
+  const pods = await js(() => Plug.autoSfoglia({ id: 'podcast' }).then(x => x.voci.filter(v => v.id.startsWith('p:'))));
   v('auto: elenco dei podcast sfogliabili', pods.length >= 3 && pods.every(x => x.sfogliabile), pods.slice(0, 3));
   const uno = pods.find(x => x.t === 'Uno');
   const eps = await js(id => Plug.autoSfoglia({ id }).then(x => x.voci), uno ? uno.id : '');
