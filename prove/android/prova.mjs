@@ -317,6 +317,16 @@ await prova('Widget, Android Auto e voce', async () => {
   const fx = sh('dumpsys media.audio_flinger');
   v('voce più chiara: effetto Dynamics Processing attivo', /[Dd]ynamics ?[Pp]rocessing/.test(fx), fx.length);
   await js(() => { S.imp.chiara = false; S.imp.uniforme = false; return elaborazioneAudio(); });
+  // equalizzatore: i campioni passano davvero dai filtri, la riproduzione va avanti, spento torna il suono originale
+  const eqUso = () => js(() => eqManda('radio').then(r => r && r.inUso)); // la curva della radio non cambia quella in ascolto
+  v('equalizzatore: spento non tocca il suono', await js(() => playing) && (await eqUso()) === false);
+  await js(() => { eqMetti('parlato', { on: true, g: [6, 4, 0, 0, 0, 3, 4, 0, 0, -3] }); }); await aspetta(1500);
+  const e1 = await js(() => Lettore.stato().then(s => s.pos)); await aspetta(2500); const e2 = await js(() => Lettore.stato().then(s => s.pos));
+  v('equalizzatore: acceso, filtri in uso', (await eqUso()) === true);
+  v('equalizzatore: la riproduzione prosegue al ritmo giusto', e2 - e1 > 1.8 && e2 - e1 < 4.5, [e1, e2]);
+  v('equalizzatore: curva salvata per Android Auto', /name="eq-parlato">6,4,0,0,0,3,4,0,0,-3</.test(sh('run-as ' + PK + ' cat shared_prefs/sintonia.xml')));
+  await js(() => { eqMetti('parlato', { on: false }); }); await aspetta(1500);
+  v('equalizzatore: spento, suono originale', (await eqUso()) === false);
   // Android Auto: libreria sfogliata come fa l'auto
   await js(() => { S.libri.bA = { id: 'bA', src: 'tel', cart: 'x', titolo: 'Libro Auto', autore: 'Autore A', file: [{ uri: 'http://127.0.0.1:8765/audio/lungo.mp3?a=1', nome: 'Primo', dur: 600 }, { uri: 'http://127.0.0.1:8765/audio/lungo.mp3?a=2', nome: 'Secondo', dur: 600 }], pos: { i: 1, t: 12 }, gruppo: 'corrente', ultimo: Date.now(), segni: [] }; scriviAutoOra(); });
   await aspetta(1500);
