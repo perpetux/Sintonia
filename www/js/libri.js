@@ -384,6 +384,10 @@ function posizioneLibro(x) { // posizione salvata dal servizio (anche ad app chi
   var l = S.libri[x.id]; if (!l || !(x.pos >= 0) || !l.file[x.i]) return;
   if (l.posT && l.posT > x.t + 1500) return;
   l.pos = { i: x.i, t: x.pos }; l.posT = x.t; if (x.dur > 0) l.file[x.i].dur = x.dur;
+  // finito ad app chiusa (in auto): ultimo file ascoltato fino in fondo
+  if (x.i === l.file.length - 1 && x.dur > 120 && x.pos >= x.dur - 15 && l.gruppo !== 'finito') {
+    l.gruppo = 'finito'; if (l.src === 'abs' && window.Abs) Abs.sincronizza(l, true);
+  }
   salvaStato();
 }
 function libroFinito() {
@@ -550,7 +554,7 @@ function testaLibri() {
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('libro', 28, 1.8) + '<h1>' + T('Audiolibri') + '</h1></button><span class="spazio"></span>' +
     (VL.scan || VL.dati ? '<div class="carica piccola-s"></div>' : '') +
     (dueLibrerie() ? '<button class="fonte-l" data-a="libFonteMenu">' + esc(nomeFonte(fonteL())) + I('giu', 14, 2.6) + '</button>' : '') +
-    (haFontiLibri() ? '<button class="tb" data-a="libOrdina">' + I('ordina', 22) + '</button><button class="tb" data-a="libVista">' + I(el ? 'griglia' : 'filtro', 22) + '</button>' : '') +
+    (haFontiLibri() ? '<button class="tb" data-a="vista">' + I('ordina', 22) + '</button>' : '') +
     '<button class="tb" data-a="libAggiungiMenu">' + I('piu', 22, 2.2) + '</button></div>';
 }
 function pagLibri() {
@@ -846,7 +850,7 @@ function scriveLibri() { var a = document.activeElement; return !!(a && a.id ===
 function altroLibri() {
   var nasc = Object.keys(S.libri).filter(function (id) { return S.libri[id].nascosto; }).length;
   var riav = S.imp.libRiav != null ? S.imp.libRiav : 2;
-  return '<h3 class="sez">' + T('Cartelle degli audiolibri') + '</h3><div class="lista">' +
+  return '<h3 class="sez">' + T('Audiolibri') + '</h3><div class="lista">' + rigaVista() + '</div><h3 class="sez">' + T('Cartelle degli audiolibri') + '</h3><div class="lista">' +
     S.cartLibri.map(function (c) {
       var n = libriVisibili().filter(function (l) { return l.cart === c.uri; }).length;
       return '<button class="voce" data-a="libCartella" data-u="' + esc(c.uri) + '">' + I(c.modo === 'file' ? 'libro' : 'cartella', 22) + '<span class="t">' + esc(c.nome) + '<small>' + nomeModo(c.modo) + (c.modo === 'file' ? '' : ' · ' + n + ' ' + (n === 1 ? T('libro') : T('libri'))) + (c.err === 'permesso' ? ' · ' + T('nessun accesso') : '') + '</small></span>' + I('freccia', 16, 2.2) + '</button>';
@@ -862,9 +866,6 @@ function altroLibri() {
     '<div class="voce">' + Isalto(1, S.imp.avanti, 22) + '<span class="t">' + T('Avanti') + '</span>' + seg('saltoAv', [[15, '15'], [30, '30'], [45, '45'], [60, '60']], S.imp.avanti) + '</div>' +
     voceRiga() + righeElaborazione() +
     '<button class="voce" data-a="scuoti">' + I('luna', 22) + '<span class="t">' + T('Scuoti per prolungare il timer') + '</span><span class="int' + (S.imp.scuoti !== false ? ' on' : '') + '"></span></button></div>' +
-    '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
-    '<div class="voce">' + I('griglia', 22) + '<span class="t">' + T('Libreria') + '</span>' + seg('libVistaV', [['griglia', T('Griglia')], ['elenco', T('Elenco')]], S.imp.libVista || 'griglia') + '</div>' +
-    '<div class="voce">' + I('filtro', 22) + '<span class="t">' + T('Raggruppa') + '</span>' + seg('libRaggV', [['', T('No')], ['autore', T('Autore')], ['serie', T('Serie')]], S.imp.libRagg || '') + '</div></div>' +
     (window.righeAbs ? righeAbs() : '') + (window.righeTelegram ? righeTelegram() : '');
 }
 

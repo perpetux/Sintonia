@@ -71,6 +71,33 @@ const { chromium } = require('playwright'); const path = require('path');
     return { e: puntata(id), doppie: S.ep[p].filter(q => q.guid === 'guid-auto').length, c: c.length };
   }, ids[2]);
   v('puntata ascoltata in auto prima del feed: presa, ascoltata, mai doppia', x.e && x.e.ascoltata && x.e.titolo === 'Dal feed' && x.doppie === 1 && x.c === 0, x);
+  // scesi dall'auto: il servizio è stato chiuso (lettore vuoto) dopo una puntata; l'app aveva un libro finito
+  const y = await pg.evaluate(p => {
+    const e = S.ep[p][2]; e.ascoltata = false; e.archiviata = false;
+    S.libri.bL.gruppo = 'finito'; S.libroOra = 'bL'; S.imp.sezione = 'libri';
+    localStorage.setItem('sintonia-nascosta', String(Date.now() - 60000));
+    window._posNative = [{ id: 'bL', pos: 10, t: Date.now() - 50000, dur: 100, i: 1 }, { id: e.id, pos: 321, t: Date.now() - 5000, dur: 1800 }];
+    return posizioniNative().then(() => ({ ad: adottaUltimo({ pronto: false }), id: e.id, corr: S.corrente, libro: S.libroOra, sez: S.imp.sezione, pos: e.pos }));
+  }, ids[2]);
+  v('lettore chiuso dopo l\'auto: si riprende la puntata, non il libro', y.ad && y.corr === y.id && !y.libro && y.sez === 'podcast' && y.pos === 321, y);
+  const z = await pg.evaluate(p => {
+    const e = S.ep[p][S.ep[p].length - 1]; localStorage.setItem('sintonia-nascosta', String(Date.now()));
+    window._posNative = [{ id: e.id, pos: 5, t: Date.now() - 9000, dur: 1800 }];
+    return posizioniNative().then(() => adottaUltimo({ pronto: false }));
+  }, ids[2]);
+  v('ascolto di prima di chiudere l\'app: niente da adottare', !z, z);
+  const w = await pg.evaluate(p => {
+    const e = S.ep[p][1]; localStorage.setItem('sintonia-nascosta', '1');
+    window._posNative = [{ id: e.id, pos: 5, t: Date.now(), dur: 1800 }];
+    return posizioniNative().then(() => adottaUltimo({ pronto: true, id: 'rA' }));
+  }, ids[2]);
+  v('lettore con altro dentro: non si tocca', !w, w);
+  const fin = await pg.evaluate(() => {
+    const l = S.libri.bL; l.gruppo = 'corrente'; l.posT = 0; l.file[1].dur = 0;
+    window._posNative = [{ id: 'bL', pos: 595, t: Date.now(), dur: 600, i: 1 }];
+    return posizioniNative().then(() => l.gruppo);
+  });
+  v('libro finito ad app chiusa: segnato finito', fin === 'finito', fin);
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

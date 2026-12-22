@@ -88,7 +88,8 @@ fs.mkdirSync(OUT, { recursive: true });
   await foto('13-download');
   await pg.click('[data-a="scheda"][data-v="altro"]'); await pg.waitForTimeout(300);
   await foto('14-altro');
-  await pg.click('[data-a="colonne"][data-v="4"]');
+  await pg.click('#vista [data-a="vista"]'); await pg.waitForTimeout(400);
+  await pg.click('#foglio [data-a="vistaCol"][data-v="4"]'); await pg.evaluate(() => chiudiFoglio()); await pg.waitForTimeout(400);
   await pg.click('[data-a="scheda"][data-v="libreria"]'); await pg.waitForTimeout(300);
   await foto('15-quattro-colonne');
   // pressione lunga e trascinamento

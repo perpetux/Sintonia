@@ -47,7 +47,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.evaluate(() => { entraSel('libreria', true); V.sel.ids['p:' + ordinePodcast()[0]] = 1; aggiornaSel(); }); await guarda('multipla'); await foto(pg, L + '-2-selezione'); await pg.evaluate(() => fineSel());
     await pg.evaluate(() => { const l = Object.values(S.ep).flat(); l.slice(0, 2).forEach(scarica); inCoda(l[3].id, 'fondo'); archivia(l[5], true); l[0].nuova = true; l[0].data = Date.now(); });
     for (const s of ['novita', 'coda', 'download', 'altro']) { await pg.evaluate(s => vaiScheda(s), s); await pg.waitForTimeout(s === 'download' ? 3000 : 60); await guarda(s); await foto(pg, L + '-3-' + s); }
-    for (const az of ['sezioni', 'menuPiu', 'sceltaBadge', 'regoleDl', 'sceltaLingua']) { await pg.evaluate(a => AZ[a]({ dataset: {} }), az); await pg.waitForTimeout(250); await guarda(az); await pg.evaluate(() => chiudiFoglio()); await pg.waitForTimeout(250); }
+    for (const az of ['sezioni', 'menuPiu', 'vista', 'sceltaBadge', 'regoleDl', 'sceltaLingua']) { await pg.evaluate(a => AZ[a]({ dataset: {} }), az); await pg.waitForTimeout(250); await guarda(az); await pg.evaluate(() => chiudiFoglio()); await pg.waitForTimeout(250); }
     for (const k of ['autoDl', 'soloWifi', 'tieni', 'dopoAscolto', 'nonAscoltate', 'limiteGB']) { await pg.evaluate(k => foglioSceltaDl(k), k); await guarda(k); }
     await pg.evaluate(() => { foglioImpPod(ordinePodcast()[0]); }); await guarda('imp podcast');
     await pg.evaluate(() => { foglioEp(Object.values(S.ep).flat()[0].id); }); await guarda('foglio puntata');

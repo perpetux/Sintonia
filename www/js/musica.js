@@ -549,9 +549,8 @@ ICONE.ripeti1 = ICONE.ripeti + '<path d="M11 10.5l1.5-1v5" stroke-width="1.8"/>'
 function chiaveMusica() { var s = sottoM(); return 'musica:' + M.f + (s ? ':' + s.t + ':' + s.v : ''); }
 function testaMusica() {
   if (sottoM() && M.brani && M.permesso !== false) return ''; // le pagine interne hanno la loro testa, con la freccia
-  var ord = M.f !== 'cerca' && M.f !== 'preferiti' && !sottoM() && M.brani && M.brani.length; // i Preferiti hanno l'ordine scelto a mano
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('nota', 28, 1.8) + '<h1>' + T('Musica') + '</h1></button><span class="spazio"></span>' +
-    (ord ? '<button class="tb" data-a="musOrdina">' + I('ordina', 22) + '</button>' : '') +
+    (M.brani && M.brani.length && M.f !== 'cerca' ? '<button class="tb" data-a="vista">' + I('ordina', 22) + '</button>' : '') +
     '<button class="tb" data-a="musMenu">' + (M.car && M.brani ? '<div class="carica"></div>' : I('altro', 22)) + '</button></div>';
 }
 

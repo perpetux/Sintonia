@@ -17,6 +17,12 @@ function decim(s) { return LINGUA === 'en' ? s : s.replace('.', ','); }
 
 /* italiano|inglese|spagnolo|francese|tedesco */
 var TESTI = `
+Ordine e vista|Sort and view|Orden y vista|Tri et affichage|Sortierung und Ansicht
+Ultima puntata|Latest episode|Último episodio|Dernier épisode|Neueste Folge
+Ascoltate di recente|Recently played|Escuchadas recientemente|Écoutées récemment|Kürzlich gehört
+Ordine manuale|Manual order|Orden manual|Ordre manuel|Manuelle Reihenfolge
+colonne|columns|columnas|colonnes|Spalten
+Impostazioni generali|General settings|Ajustes generales|Réglages généraux|Allgemeine Einstellungen
 Sincronizza su Telegram|Sync with Telegram|Sincronizar con Telegram|Synchroniser avec Telegram|Mit Telegram synchronisieren
 Messaggi salvati|Saved Messages|Mensajes guardados|Messages enregistrés|Gespeicherte Nachrichten
 Eliminare anche i dati su Telegram?|Also delete the data on Telegram?|¿Eliminar también los datos en Telegram?|Supprimer aussi les données sur Telegram ?|Auch die Daten auf Telegram löschen?

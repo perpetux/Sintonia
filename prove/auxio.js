@@ -37,11 +37,11 @@ const path = require('path');
   v('ordinamento intelligente: "The Wall" sotto W, "Il Volo" sotto V', await pg.evaluate(() => { const t = [...document.querySelectorAll('.mus-alb .alb b')].map(x => x.textContent); return t.indexOf('Il Volo') > t.indexOf('Album 39') && t.indexOf('The Wall') > t.indexOf('Il Volo'); }));
   await foto('1-album');
   // ordinamento per anno decrescente
-  await clic('.testa [data-a="musOrdina"]'); await att(300);
-  v('foglio Ordina con i criteri degli album', await pg.evaluate(() => document.querySelectorAll('#foglio [data-a="musOrdV"]').length === 6));
-  await clic('#foglio [data-a="musOrdV"][data-k="anno"]'); await att(400);
-  await clic('.testa [data-a="musOrdina"]'); await att(300);
-  await clic('#foglio [data-a="musOrdDir"][data-v="giu"]'); await att(400);
+  await clic('.testa [data-a="vista"]'); await att(300);
+  v('foglio Ordina con i criteri degli album', await pg.evaluate(() => document.querySelectorAll('#foglio [data-a="vistaOrdM"]').length === 6));
+  await clic('#foglio [data-a="vistaOrdM"][data-k="anno"]'); await att(400);
+  await clic('.testa [data-a="vista"]'); await att(300);
+  await clic('#foglio [data-a="vistaDirM"][data-v="giu"]'); await att(400); await pg.evaluate(() => chiudiFoglio()); await att(400);
   v('album per anno, dal più recente', await pg.evaluate(() => /Album 39/.test(document.querySelectorAll('.mus-alb .alb b')[0].textContent) || document.querySelectorAll('.mus-alb .alb b')[0].textContent === 'Brani senza album'));
   // scorrimento veloce
   await att(300);
