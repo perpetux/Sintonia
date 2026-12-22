@@ -1116,14 +1116,6 @@ var AZM = {
     suonaMusica(x.l, x.i, { da: x.da });
   },
   musCasualeTutti: function () { var l = braniOrdinati(); if (l.length) suonaMusica(l, null, { casuale: true, da: T('Tutti i brani') }); },
-  musOrdina: function () {
-    var f = M.f, o = ordM(f);
-    apriFoglio('<h2>' + T('Ordina') + '</h2><div class="sotto">' + nomeSchedaM(f) + '</div><div class="menu-v">' + (ORD_M[f] || []).map(function (x) {
-      return '<button data-a="musOrdV" data-k="' + x[0] + '">' + '<span>' + T(x[1]) + '</span>' + (o.k === x[0] ? '<span class="dx">' + I('spunta', 22, 2.4) + '</span>' : '') + '</button>';
-    }).join('') + '</div>' + seg('musOrdDir', [['su', T('Crescente')], ['giu', T('Decrescente')]], o.giu ? 'giu' : 'su'));
-  },
-  musOrdV: function (el) { var m = S.imp.musOrd || (S.imp.musOrd = {}), o = ordM(M.f); m[M.f] = { k: el.dataset.k, giu: o.giu }; salvaStato(); chiudiFoglio().then(function () { render(); vista.scrollTop = 0; }); },
-  musOrdDir: function (el) { var m = S.imp.musOrd || (S.imp.musOrd = {}), o = ordM(M.f); m[M.f] = { k: o.k, giu: el.dataset.v === 'giu' }; salvaStato(); chiudiFoglio().then(function () { render(); vista.scrollTop = 0; }); },
   /* menu uguale per album, artisti, generi, cartelle e playlist (come Auxio) */
   musMenuEl: function (el) {
     var t = el.dataset.t, v = el.dataset.v, l = braniDi(t, v); if (!l) return;

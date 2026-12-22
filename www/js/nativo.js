@@ -104,6 +104,7 @@ var Lettore = (function () {
   a.addEventListener('error', function () { emetti('errore', { errore: 'audio' }); });
   return {
     _emetti: emetti, // solo nel browser: le prove simulano gli stati del lettore nativo
+    _finito: function () { a.dispatchEvent(new Event('ended')); }, // fine del file (il server delle prove non permette i salti)
     on: function (t, f) { asc[t].push(f); },
     carica: function (o) {
       mus = null;
