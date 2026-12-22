@@ -146,6 +146,32 @@ function adottaNativo(st) {
   salvaStato(); renderMini(); aggiornaPlay(); render();
   return true;
 }
+/* il servizio è stato chiuso (scesi dall'auto, Android l'ha fermato) ma aveva suonato altro mentre l'app era chiusa:
+   la sua ultima posizione salvata dice cosa. Si adotta in pausa, solo se è più recente del momento in cui l'app è
+   andata in secondo piano e se il lettore non contiene già qualcos'altro. */
+function adottaUltimo(st) {
+  var u = V.ultNativo; V.ultNativo = null;
+  if (!u || !u.id) return false;
+  if (st && st.pronto && st.id && String(st.id).split(':')[0] !== u.id) return false;
+  if (u.t <= (+localStorage.getItem('sintonia-nascosta') || 0)) return false;
+  var id = String(u.id);
+  if (id.charAt(0) === 'e') {
+    var e = puntata(id);
+    if (!e || e.ascoltata || e.archiviata || !altroOra() && S.corrente === id) return false;
+    S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = null;
+    S.corrente = id; S.coda = S.coda.filter(function (x) { return x !== id; }); playing = false;
+    vaiSezioneDi('podcast');
+  } else if (id.charAt(0) === 'b' && S.libri && S.libri[id]) {
+    var l = S.libri[id];
+    if (l.gruppo === 'finito' || S.libroOra === id) return false;
+    S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = id; playing = false;
+    if (l.gruppo === 'nuovo') l.gruppo = 'corrente';
+    vaiSezioneDi('libri');
+  } else return false;
+  salvaStato(); renderMini(); aggiornaPlay(); render();
+  return true;
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') localStorage.setItem('sintonia-nascosta', String(Date.now())); });
 /* l'app si apre sulla sezione di quello che si stava ascoltando */
 function vaiSezioneDi(sez) {
   if ((S.imp.sezione || 'podcast') === sez) return;

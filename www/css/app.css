@@ -66,7 +66,7 @@ h4.stagione { margin: 18px 0 4px; font-size: 13px; font-weight: 800; letter-spac
 .pl-regole .chip { font-weight: 600; }
 .spunta-q { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linea); display: grid; place-items: center; color: transparent; }
 .spunta-q.on { background: var(--ink); border-color: var(--ink); color: var(--carta); }
-.lib-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin-bottom: 6px; }
+.lib-griglia { display: grid; grid-template-columns: repeat(var(--col-libri, 3), 1fr); gap: 14px 10px; margin-bottom: 6px; }
 .lib-c { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lib-c .cc { position: relative; }
 .lib-c .cc .cop { width: 100%; aspect-ratio: 1; border-radius: 12px; }
@@ -252,6 +252,9 @@ h3.sez button { color: var(--arancio); font-weight: 700; letter-spacing: .04em; 
 #schede { display: flex; justify-content: space-around; padding: 6px 4px calc(8px + var(--bot)); border-top: 1px solid var(--linea); background: var(--carta); }
 #schede button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink2); min-width: 60px; height: 52px; justify-content: center; position: relative; }
 #schede button.on { color: var(--arancio); }
+#schede button.sez span { display: inline-flex; align-items: center; gap: 2px; max-width: 84px; }
+#schede .sez-su { display: inline-flex; opacity: .7; }
+#schede .sez-su svg { display: block; }
 #schede button em { position: absolute; top: 2px; left: 50%; margin-left: 6px; font-style: normal; background: var(--arancio); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; line-height: 16px; }
 
 /* lettore a tutto schermo */
@@ -875,3 +878,8 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .eq.spento input::-webkit-slider-thumb { background: var(--ink3); }
 .eq-b input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--ink); }
 .eq-c { margin-top: 4px; }
+
+/* Altro: inizio delle impostazioni comuni a tutte le sezioni */
+.titolo-gen { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 30px 0 2px; padding-top: 18px; border-top: 1px solid var(--linea); }
+.foglio-vista .menu-v { margin-bottom: 6px; }
+.foglio-vista .seg { margin: 4px 0 8px; }
