@@ -50,7 +50,8 @@ No account is needed.
 
 Sintonia has four **sections**: **Podcasts**, **Audiobooks**, **Radio**, **Music**.
 
-- **Switch section**: tap the title at the top left, or **long-press the Library tab** in the bottom bar.
+- **Switch section**: the first tab of the bottom bar shows the section name with a small arrow: **tap it again** when
+  you are already there (at the top) or **long-press it**. The title at the top left works too.
 - **Bottom bar**
   - Podcasts: **Library · New · Queue · Downloads · More**
   - Audiobooks, Radio and Music: **Library · Search · More**
@@ -82,8 +83,9 @@ directly.
 **Create a folder**: the **+** button at the top → **New folder**, or select several podcasts and tap **Folder**, or
 **Move to → New folder** from the long-press bar.
 
-**Columns**: 3, 4 or 5 in **More → Appearance → Columns**. The **Badge on covers** (new episodes, unplayed, dot or
-nothing) is in **More → Podcasts**.
+**Sort and view** (button at the top of every section, or first row of More): grid order (manual by dragging, name,
+latest episode, recently added, most unplayed; folders follow the same order), **columns** (3, 4 or 5, per section) and
+**badge on covers** (new episodes, unplayed, dot or nothing). Moving an item by hand switches back to manual order.
 
 ## 5. Podcasts
 
@@ -181,8 +183,8 @@ Or **Add a single file** for one M4B/MP3. **Refresh the library** rescans the fo
 At the top choose **Home · Library · Series · Authors**; with more than one source, the menu in the header picks **On
 this phone**, **Audiobookshelf** or **Telegram**.
 - **Home**: shelves **Continue listening**, **Favorites**, **Continue the series**, **Recently added**.
-- **Library**: grid or list (More → Appearance), search including chapters, filters by author, series, narrator, genre,
-  tag and language, **Sort** button (nine orders).
+- **Library**: search including chapters, filters by author, series, narrator, genre, tag and language; from **Sort and
+  view**: nine orders, grid or list, columns, grouping.
 - **Book page**: cover, synopsis and length (fetched online from the public Audible catalogue and Google Books; **Search
   the synopsis** to try again), chapters, series, **Play / Continue**.
 - **Book ⋯ menu**: favourite, edit (title, author, series and number), cover (from the folder, the internet or your
@@ -257,14 +259,14 @@ Audiobooks from the phone are not in the backup (folder permissions don't move b
 
 | Group | Main items |
 |---|---|
-| Podcasts | Refresh podcasts, Statistics, Bookmarks, Badge on covers, Import/Export OPML |
+| Podcasts | Sort and view, Refresh podcasts, Statistics, Bookmarks, Import/Export OPML |
 | Player | Skip back, Skip forward, Trim silence, Volume boost, Clearer voice, Even volume, Shake to extend the sleep timer, At end of queue |
 | Downloads | Global rules, Downloads with the app closed |
 | Notifications | Check frequency, Podcasts with notifications |
-| Audiobooks | Folders, Add a single file, Hidden books, Auto rewind, Grid/List, Group by, Audiobookshelf, Telegram |
-| Radio | Add from address, Favourites |
-| Music | Music folders, Rescan phone music, audio options, Details and covers |
-| Appearance | Columns, Theme, Language |
+| Audiobooks | Sort and view, Folders, Add a single file, Hidden books, Auto rewind, Audiobookshelf, Telegram |
+| Radio | Sort and view, Add from address, Favourites |
+| Music | Sort and view, Music folders, Rescan phone music, audio options, Details and covers |
+| General settings | Theme, Language, Backup, Sintonia |
 | Backup | Export, Restore, Google Drive |
 | Sintonia | Version, Updates (GitHub), Source code, Privacy, Support Sintonia |
 
