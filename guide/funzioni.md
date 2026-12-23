@@ -6,8 +6,8 @@ Tutto gratis, per tutti. Nessuna pubblicità, nessun account, nessun abbonamento
 Elenco aggiornato alla versione 1.3.2.
 
 ## Generale
-- Quattro sezioni in un'app: **Podcast**, **Audiolibri**, **Radio**, **Musica**; si cambia dal titolo in alto a
-  sinistra o tenendo premuta la scheda Libreria
+- Quattro sezioni in un'app: **Podcast**, **Audiolibri**, **Radio**, **Musica**; si cambia dalla prima scheda in basso,
+  che porta il nome della sezione (secondo tocco o pressione lunga), o dal titolo in alto a sinistra
 - Un solo lettore per tutto, con mini lettore sempre visibile e comandi da notifica, schermata di blocco, cuffie e
   Bluetooth
 - **Android Auto**: Home con le puntate nuove dei podcast preferiti e con notifica, poi Coda, Novità, Scaricate, Podcast, radio preferite e audiolibri sfogliabili dall'auto; a fine
@@ -24,7 +24,8 @@ Elenco aggiornato alla versione 1.3.2.
 - Aggiornamento dall'app (solo versione GitHub): avviso quando esce una versione ufficiale, installazione con un tocco
 
 ## Libreria (Podcast, Radio, Musica)
-- Griglia di copertine da 3, 4 o 5 colonne, in ordine personale trascinando col dito
+- Griglia di copertine da 3, 4 o 5 colonne per sezione, in ordine personale trascinando col dito o per nome, ultima
+  puntata, aggiunti di recente, puntate da ascoltare (foglio **Ordine e vista** in ogni sezione)
 - **Cartelle in quattro dimensioni** (piccola, media, grande, larga) come sulla schermata Home di Android, con le
   copertine toccabili direttamente nelle cartelle grandi
 - Ogni elemento piccolo (1×1), largo (2×1) o grande (2×2), con la prossima puntata pronta da ascoltare

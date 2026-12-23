@@ -16,13 +16,16 @@ import java.util.List;
 
 /**
  * Libreria per Android Auto (e per chi sfoglia la sessione): l'app scrive files/auto.json, qui si costruisce l'albero
- * e si trasforma un id scelto in auto in qualcosa da suonare. Auto mostra al massimo 4 schede: Home (prima le puntate nuove dei
- * podcast con la notifica o preferiti, poi puntate iniziate, libri in corso e musica recente, mescolati dal più recente) · Podcast (Coda, Novità, Scaricate, poi i podcast) ·
- * Audiolibri · Musica (liste recenti e Radio) oppure solo Radio.
- * In più: recenti: [id], musica: [{id: "mus:…", t, a, img, brani: [{id, url, titolo, artista, album, img}], i, pos}].
- * Notifiche: avvisati: [pid] con il campanello, avvisate: [eid] nuove da ascoltare, preferiti/preferite: lo stesso per i
+ * e si trasforma un id scelto in auto in qualcosa da suonare. Auto mostra al massimo 4 schede:
+ *  Home = "Continua ad ascoltare" di tutte le sezioni (puntate, libri, musica, radio) in ordine di ultimo ascolto, contando
+ *  anche quello che si è ascoltato ad app chiusa; Podcast = puntate nuove, poi gli elenchi (Coda, Preferiti, Novità, Scaricate)
+ *  e i podcast; Audiolibri = continua, seguiti, titoli simili, preferiti, aggiunti; Radio e musica (o solo una delle due).
+ * In più: recenti: [id], quando: {id: ms dell'ultimo ascolto}, radioRec: come radio (recenti non preferite),
+ * libriSez: [{k, t, ids: [bid]}], nei libri `dopo` = seguito nella serie, nei podcast u = feed e ult = data dell'ultima puntata,
+ * musica: [{id: "mus:…", t, a, img, brani: [{id, url, titolo, artista, album, img}], i, pos}].
+ * Notifiche: avvisati: [pid] con il campanello, avvisate: [eid] le loro nuove da ascoltare, preferiti/preferite: lo stesso per i
  * podcast preferiti, evidenza: [eid] nuove di entrambi (in cima alla Home), noti: {eid: 1} puntate recenti che l'app
- * conosce. Quelle trovate da ControlloWorker ad app chiusa stanno in files/avvisi-nuove.json e si uniscono qui finché l'app
+ * conosce. Quelle trovate ad app chiusa da ControlloWorker o da AutoFeed (tutti i podcast, collegando l'auto) stanno in files/avvisi-nuove.json e si uniscono qui finché l'app
  * non le conosce: chi riceve la notifica e sale in auto trova la puntata anche senza aver aperto l'app.
  * auto.json = { t: {coda, novita, scaricate, podcast, radio, libri} (nomi nella lingua dell'app),
  *               ep: {eid: {t, p, img, url, pos, dur}}, coda: [eid], novita: [eid], scaricate: [eid],
@@ -77,7 +80,7 @@ final class AutoLibreria {
         return l;
     }
 
-    /** Aggiunge le puntate appena notificate (le più recenti davanti, al massimo 60) e aggiorna l'auto collegata. */
+    /** Aggiunge le puntate appena notificate (le più recenti davanti, al massimo 200) e aggiorna l'auto collegata. */
     static synchronized void aggiungiAvvisate(Context c, List<JSONObject> nuove) throws Exception {
         List<JSONObject> l = new ArrayList<>(nuove);
         java.util.Set<String> ids = new java.util.HashSet<>();
@@ -85,7 +88,7 @@ final class AutoLibreria {
         for (JSONObject e : leggiAvvisate(c)) if (ids.add(e.optString("id"))) l.add(e);
         l.sort((a, b) -> Long.compare(b.optLong("data"), a.optLong("data")));
         JSONArray a = new JSONArray();
-        for (int i = 0; i < l.size() && i < 60; i++) a.put(l.get(i));
+        for (int i = 0; i < l.size() && i < 200; i++) a.put(l.get(i));
         ControlloWorker.scriviFile(new File(c.getFilesDir(), AVVISATE), a.toString());
         cambiata();
     }
@@ -110,25 +113,37 @@ final class AutoLibreria {
         if (ep == null || noti == null || extra.isEmpty()) return;
         java.util.Set<String> con = insieme(d.optJSONArray("avvisati"));
         java.util.Set<String> pref = insieme(d.optJSONArray("preferiti"));
-        List<String> nuove = new ArrayList<>(), delPref = new ArrayList<>();
+        List<String> nuove = new ArrayList<>(), conAvviso = new ArrayList<>(), inVista = new ArrayList<>(), delPref = new ArrayList<>();
+        java.util.Map<String, List<String>> perPod = new java.util.LinkedHashMap<>();
         JSONArray pod = d.optJSONArray("podcast");
         for (JSONObject e : extra) {
             String id = e.optString("id"), pid = e.optString("pid");
-            if (noti.has(id) || ep.has(id) || !con.contains(pid)) continue;
+            if (noti.has(id) || ep.has(id) || pid.isEmpty()) continue;
+            boolean seguito = false;
             for (int i = 0; pod != null && i < pod.length(); i++) {
                 JSONObject p = pod.optJSONObject(i);
                 if (p == null || !pid.equals(p.optString("id"))) continue;
                 if (!e.optString("img").startsWith("http")) e.put("img", p.optString("img"));
-                List<String> una = new ArrayList<>(); una.add(id);
-                p.put("ep", davanti(una, p.optJSONArray("ep"))).put("n", p.optInt("n") + 1);
+                p.put("n", p.optInt("n") + 1);
+                seguito = true;
             }
+            if (!seguito) continue; // podcast non più seguito
             ep.put(id, e);
             nuove.add(id);
+            if (!perPod.containsKey(pid)) perPod.put(pid, new ArrayList<>());
+            perPod.get(pid).add(id);
+            if (con.contains(pid)) conAvviso.add(id);
             if (pref.contains(pid)) delPref.add(id);
+            if (con.contains(pid) || pref.contains(pid)) inVista.add(id);
+        }
+        for (int i = 0; pod != null && i < pod.length(); i++) { // dalla più recente, come in avvisi-nuove.json
+            JSONObject p = pod.optJSONObject(i);
+            List<String> sue = p != null ? perPod.get(p.optString("id")) : null;
+            if (sue != null) p.put("ep", davanti(sue, p.optJSONArray("ep")));
         }
         if (nuove.isEmpty()) return;
-        d.put("avvisate", davanti(nuove, d.optJSONArray("avvisate")));
-        d.put("evidenza", davanti(nuove, d.optJSONArray("evidenza")));
+        d.put("avvisate", davanti(conAvviso, d.optJSONArray("avvisate")));
+        d.put("evidenza", davanti(inVista, d.optJSONArray("evidenza")));
         d.put("preferite", davanti(delPref, d.optJSONArray("preferite")));
         d.put("novita", davanti(nuove, d.optJSONArray("novita")));
     }
@@ -140,13 +155,16 @@ final class AutoLibreria {
     }
 
     /** L'auto (o chi sfoglia) rilegge gli elenchi. */
-    static void cambiata() {
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { // la sessione si usa dal thread principale
-            if (PlaybackService.session instanceof androidx.media3.session.MediaLibraryService.MediaLibrarySession)
-                for (String k : new String[]{ RADICE, "recenti", "coda", "novita", "preferite", "scaricate", "podcast", "radio", "libri", "musica" })
-                    ((androidx.media3.session.MediaLibraryService.MediaLibrarySession) PlaybackService.session).notifyChildrenChanged(k, 0, null);
-        });
+    static void cambiata() { // più cambiamenti vicini (i feed letti alla connessione) = un avviso solo
+        principale.removeCallbacks(avvisa);
+        principale.postDelayed(avvisa, 600);
     }
+    private static final android.os.Handler principale = new android.os.Handler(android.os.Looper.getMainLooper()); // la sessione si usa da qui
+    private static final Runnable avvisa = () -> {
+            if (PlaybackService.session instanceof androidx.media3.session.MediaLibraryService.MediaLibrarySession)
+                for (String k : CARTELLE)
+                    ((androidx.media3.session.MediaLibraryService.MediaLibrarySession) PlaybackService.session).notifyChildrenChanged(k, Integer.MAX_VALUE, null);
+    };
 
     /** Finita in auto e non ancora segnata dall'app: non è più nuova. */
     private static boolean finita(Context c, JSONObject d, String eid) {
@@ -187,28 +205,22 @@ final class AutoLibreria {
         JSONObject d = dati(c);
         List<MediaItem> l = new ArrayList<>();
         if (RADICE.equals(id)) {
-            if (pieno(d, "recenti") || pieno(d, "evidenza")) l.add(cartella("recenti", nome(d, "home", nome(d, "recenti", "In ascolto")), 2, null));
-            l.add(cartella("podcast", nome(d, "podcast", "Podcast"), 1, null));
-            if (pieno(d, "libri")) l.add(cartella("libri", nome(d, "libri", "Audiolibri"), 2, null));
-            if (pieno(d, "musica")) l.add(cartella("musica", nome(d, "musica", "Musica"), 2, null));
-            else if (pieno(d, "radio")) l.add(cartella("radio", nome(d, "radio", "Radio"), 2, null));
+            if (!recenti(c, d).isEmpty()) l.add(scheda(d, "recenti"));
+            l.add(scheda(d, "podcast"));
+            if (pieno(d, "libri")) l.add(scheda(d, "libri"));
+            if (pieno(d, "musica")) l.add(scheda(d, "musica"));
+            else if (pieno(d, "radio") || pieno(d, "radioRec")) l.add(scheda(d, "radio"));
         } else if ("recenti".equals(id)) {
-            JSONArray v = d.optJSONArray("evidenza"), a = d.optJSONArray("recenti");
-            java.util.Set<String> messe = new java.util.HashSet<>();
-            for (int i = 0; v != null && i < v.length() && messe.size() < 12; i++) {
-                String e = v.optString(i);
-                MediaItem m = finita(c, d, e) ? null : puntata(c, d, e);
-                if (m != null && messe.add(e)) l.add(gruppo(m, nome(d, "nuove", "Puntate nuove")));
-            }
-            for (int i = 0; a != null && i < a.length(); i++) {
-                if (messe.contains(a.optString(i))) continue;
-                MediaItem m = voce(c, a.optString(i));
-                if (m != null) l.add(messe.isEmpty() ? m : gruppo(m, nome(d, "recenti", "In ascolto")));
-            }
-        } else if ("musica".equals(id)) {
-            if (pieno(d, "radio")) l.add(cartella("radio", nome(d, "radio", "Radio"), 2, null));
+            l.addAll(recenti(c, d));
+        } else if ("musica".equals(id)) { // Radio e musica: le radio (al massimo 12, poi l'elenco intero), poi le liste recenti
+            List<MediaItem> r = radio(d, true);
+            for (int i = 0; i < r.size() && i < 12; i++) l.add(gruppo(r.get(i), nome(d, "radio", "Radio")));
+            if (r.size() > 12) l.add(gruppo(cartella("radio", nome(d, "tutteRadio", "Tutte le radio"), 2, null), nome(d, "radio", "Radio")));
             JSONArray a = d.optJSONArray("musica");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject m = a.optJSONObject(i); if (m != null) l.add(musica(m)); }
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject m = a.optJSONObject(i);
+                if (m != null) l.add(r.isEmpty() ? musica(m) : gruppo(musica(m), nome(d, "musica", "Musica")));
+            }
         } else if ("novita".equals(id)) { // prima i podcast con la notifica, poi gli altri
             JSONArray a = d.optJSONArray(id);
             java.util.Set<String> con = insieme(d.optJSONArray("avvisate"));
@@ -226,12 +238,23 @@ final class AutoLibreria {
             for (int i = 0; a != null && i < a.length(); i++) {
                 if ("preferite".equals(id) && finita(c, d, a.optString(i))) continue; MediaItem m = puntata(c, d, a.optString(i)); if (m != null) l.add(m); }
         } else if ("podcast".equals(id)) {
-            if (pieno(d, "coda")) l.add(cartella("coda", nome(d, "coda", "Coda"), 1, null));
-            if (pieno(d, "preferiti")) l.add(cartella("preferite", nome(d, "preferite", "Preferiti"), 1, null));
-            l.add(cartella("novita", nome(d, "novita", "Novità"), 1, null));
-            if (pieno(d, "scaricate")) l.add(cartella("scaricate", nome(d, "scaricate", "Scaricate"), 1, null));
+            // puntate nuove: prima quelle con la notifica o dei preferiti, poi le altre
+            java.util.Set<String> messe = new java.util.HashSet<>();
+            for (String k : new String[]{ "evidenza", "novita" }) {
+                JSONArray n = d.optJSONArray(k);
+                for (int i = 0; n != null && i < n.length() && messe.size() < ("evidenza".equals(k) ? 10 : 15); i++) {
+                    String e = n.optString(i);
+                    MediaItem m = messe.contains(e) || finita(c, d, e) ? null : puntata(c, d, e);
+                    if (m != null) { messe.add(e); l.add(gruppo(m, nome(d, "nuove", "Puntate nuove"))); }
+                }
+            }
+            String el = nome(d, "elenchi", "Elenchi");
+            if (pieno(d, "coda")) l.add(gruppo(scheda(d, "coda"), el));
+            if (pieno(d, "preferiti")) l.add(gruppo(scheda(d, "preferite"), el));
+            l.add(gruppo(scheda(d, "novita"), el));
+            if (pieno(d, "scaricate")) l.add(gruppo(scheda(d, "scaricate"), el));
             JSONArray a = d.optJSONArray("podcast");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null) l.add(conNuove(cartella("p:" + p.optString("id"), p.optString("t"), 1, p.optString("img")), d, p.optInt("n"))); }
+            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null) l.add(gruppo(conNuove(cartella("p:" + p.optString("id"), p.optString("t"), 1, p.optString("img")), d, p.optInt("n")), nome(d, "podcast", "Podcast"))); }
         } else if (id.startsWith("p:")) {
             JSONArray a = d.optJSONArray("podcast");
             for (int i = 0; a != null && i < a.length(); i++) {
@@ -241,11 +264,154 @@ final class AutoLibreria {
                 for (int k = 0; e != null && k < e.length(); k++) { MediaItem m = puntata(c, d, e.optString(k)); if (m != null) l.add(m); }
             }
         } else if ("radio".equals(id)) {
-            JSONArray a = d.optJSONArray("radio");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject r = a.optJSONObject(i); if (r != null) l.add(radio(r)); }
+            l.addAll(radio(d, false));
         } else if ("libri".equals(id)) {
-            JSONArray a = d.optJSONArray("libri");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject b = a.optJSONObject(i); if (b != null) l.add(libro(b)); }
+            l.addAll(libri(c, d));
+        }
+        return l;
+    }
+
+    static final String[] CARTELLE = { RADICE, "recenti", "coda", "novita", "preferite", "scaricate", "podcast", "radio", "libri", "musica" };
+
+    /** Le cartelle fisse, con il loro nome nella lingua dell'app. */
+    private static MediaItem scheda(JSONObject d, String id) {
+        switch (id) {
+            case "recenti": return cartella(id, nome(d, "home", "Home"), 2, null);
+            case "podcast": return cartella(id, nome(d, id, "Podcast"), 1, null);
+            case "libri": return cartella(id, nome(d, id, "Audiolibri"), 2, null);
+            case "radio": return cartella(id, nome(d, id, "Radio"), 2, null);
+            case "musica": return cartella(id, pieno(d, "radio") || pieno(d, "radioRec") ? nome(d, "radioMusica", "Radio e musica") : nome(d, id, "Musica"), 2, null);
+            case "coda": return cartella(id, nome(d, id, "Coda"), 1, null);
+            case "preferite": return cartella(id, nome(d, id, "Preferiti"), 1, null);
+            case "novita": return cartella(id, nome(d, id, "Novità"), 1, null);
+            case "scaricate": return cartella(id, nome(d, id, "Scaricate"), 1, null);
+            default: return null;
+        }
+    }
+
+    // ---------- Home: continua ad ascoltare ----------
+    /** Radio e musica ascoltate per ultime dal servizio: "r…" -> ms, "musica" -> "brano|posizione ms|ms", "lista" -> "mus:…" scelta in auto. */
+    static final String ULTIMI = "sintonia-ultimi";
+
+    /** Ora dell'ultimo ascolto di una voce: la più recente fra quella scritta dall'app e quella del servizio. */
+    private static long quando(Context c, JSONObject d, String id) {
+        JSONObject q = d.optJSONObject("quando");
+        long t = q != null ? q.optLong(id) : 0;
+        if (id.startsWith("mus:")) return id.equals(listaOra(c, d)) ? Math.max(t, ultimaMusica(c, 2)) : t;
+        if (id.startsWith("r")) return Math.max(t, c.getSharedPreferences(ULTIMI, 0).getLong(id, 0));
+        String[] p = c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getString(id.startsWith("libro:") ? id.substring(6) : id, "").split("\\|");
+        if (p.length > 1) { try { t = Math.max(t, Long.parseLong(p[1])); } catch (NumberFormatException ignorata) { } }
+        return t;
+    }
+
+    private static long ultimaMusica(Context c, int campo) {
+        String[] p = c.getSharedPreferences(ULTIMI, 0).getString("musica", "").split("\\|");
+        try { return p.length > 2 ? Long.parseLong(p[campo]) : 0; } catch (NumberFormatException e) { return 0; }
+    }
+
+    private static int indiceBrano(JSONObject lista, String brano) {
+        JSONArray b = lista.optJSONArray("brani");
+        for (int k = 0; b != null && k < b.length(); k++) { JSONObject x = b.optJSONObject(k); if (x != null && brano.equals(x.optString("id"))) return k; }
+        return -1;
+    }
+
+    /** La lista di musica a cui appartiene l'ultimo brano suonato dal servizio ("" = nessuna): quella scelta in auto, se lo contiene. */
+    private static String listaOra(Context c, JSONObject d) {
+        android.content.SharedPreferences sp = c.getSharedPreferences(ULTIMI, 0);
+        String brano = sp.getString("musica", "").split("\\|")[0], scelta = sp.getString("lista", ""), prima = "";
+        if (brano.isEmpty()) return "";
+        JSONArray a = d.optJSONArray("musica");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject m = a.optJSONObject(i);
+            if (m == null || indiceBrano(m, brano) < 0) continue;
+            if (scelta.equals(m.optString("id"))) return scelta;
+            if (prima.isEmpty()) prima = m.optString("id");
+        }
+        return prima;
+    }
+
+    /** Puntate, libri, musica e radio ascoltati di recente, mescolati dall'ultimo; un massimo per tipo, così nessuna sezione sparisce. */
+    private static List<MediaItem> recenti(Context c, JSONObject d) {
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        JSONArray a = d.optJSONArray("recenti");
+        for (int i = 0; a != null && i < a.length(); i++) ids.add(a.optString(i));
+        for (String k : c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getAll().keySet()) ids.add(k.startsWith("b") ? "libro:" + k : k); // ascoltati ad app chiusa
+        for (String k : c.getSharedPreferences(ULTIMI, 0).getAll().keySet()) if (k.startsWith("r")) ids.add(k);
+        final java.util.Map<String, Long> q = new java.util.HashMap<>();
+        for (String id : ids) q.put(id, quando(c, d, id));
+        List<String> ord = new ArrayList<>(ids);
+        ord.sort((x, y) -> Long.compare(q.get(y), q.get(x))); // a parità resta l'ordine dell'app
+        List<MediaItem> l = new ArrayList<>();
+        int ep = 0, li = 0, mu = 0, ra = 0;
+        for (String id : ord) {
+            if (id.startsWith("e") ? ep >= 8 || finita(c, d, id) : id.startsWith("libro:") ? li >= 5 || libroFinito(c, d, id.substring(6)) : id.startsWith("mus:") ? mu >= 4 : ra >= 4) continue;
+            MediaItem m = voce(c, id);
+            if (m == null) continue;
+            if (id.startsWith("e")) ep++; else if (id.startsWith("libro:")) li++; else if (id.startsWith("mus:")) mu++;
+            else { ra++; m = m.buildUpon().setMediaMetadata(m.mediaMetadata.buildUpon().setArtist(nome(d, "radio", "Radio")).build()).build(); }
+            l.add(gruppo(m, nome(d, "continua", "Continua ad ascoltare")));
+        }
+        return l;
+    }
+
+    // ---------- radio ----------
+    /** Preferite, poi quelle ascoltate di recente; `insieme` = senza divisione in gruppi. */
+    private static List<MediaItem> radio(JSONObject d, boolean insieme) {
+        List<MediaItem> l = new ArrayList<>();
+        boolean divise = !insieme && pieno(d, "radio") && pieno(d, "radioRec");
+        for (String k : new String[]{ "radio", "radioRec" }) {
+            JSONArray a = d.optJSONArray(k);
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject r = a.optJSONObject(i);
+                if (r != null) l.add(divise ? gruppo(radio(r), "radio".equals(k) ? nome(d, "preferite", "Preferiti") : nome(d, "recentiRadio", "Ascoltate di recente")) : radio(r));
+            }
+        }
+        return l;
+    }
+
+    // ---------- audiolibri ----------
+    private static JSONObject datiLibro(JSONObject d, String bid) {
+        JSONArray a = d.optJSONArray("libri");
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject b = a.optJSONObject(i); if (b != null && bid.equals(b.optString("id"))) return b; }
+        return null;
+    }
+
+    /** Finito ad app chiusa: fermo negli ultimi 15 s dell'ultimo file (stessa regola di posizioneLibro in libri.js). */
+    private static boolean libroFinito(Context c, JSONObject d, String bid) {
+        JSONObject b = datiLibro(d, bid);
+        JSONArray f = b != null ? b.optJSONArray("file") : null;
+        String[] p = c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getString(bid, "").split("\\|");
+        if (f == null || p.length < 4) return false;
+        try { long pos = Long.parseLong(p[0]), dur = Long.parseLong(p[2]); return Integer.parseInt(p[3]) >= f.length() - 1 && dur > 120000 && pos >= dur - 15000; }
+        catch (NumberFormatException e) { return false; }
+    }
+
+    /** Continua ad ascoltare (dall'ultimo), Continua la serie, Titoli simili, Preferiti, Aggiunti: ogni libro una volta sola. */
+    private static List<MediaItem> libri(Context c, JSONObject d) {
+        List<MediaItem> l = new ArrayList<>();
+        JSONArray sez = d.optJSONArray("libriSez");
+        java.util.Set<String> messi = new java.util.HashSet<>();
+        List<String> seguiti = new ArrayList<>(); // di quelli finiti in auto
+        for (int s = 0; sez != null && s < sez.length(); s++) {
+            JSONObject z = sez.optJSONObject(s);
+            if (z == null) continue;
+            String k = z.optString("k");
+            java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+            JSONArray a = z.optJSONArray("ids");
+            if ("serie".equals(k)) ids.addAll(seguiti);
+            for (int i = 0; a != null && i < a.length(); i++) ids.add(a.optString(i));
+            List<String> ord = new ArrayList<>(ids);
+            if ("continua".equals(k)) {
+                for (String x : c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getAll().keySet()) if (x.startsWith("b") && !ids.contains(x)) ord.add(x); // iniziati in auto
+                ord.sort((x, y) -> Long.compare(quando(c, d, "libro:" + y), quando(c, d, "libro:" + x)));
+            }
+            for (String bid : ord) {
+                JSONObject b = datiLibro(d, bid);
+                if (b == null || messi.contains(bid)) continue;
+                if (libroFinito(c, d, bid)) { String dopo = b.optString("dopo", ""); if (!dopo.isEmpty()) seguiti.add(dopo); messi.add(bid); continue; }
+                messi.add(bid);
+                l.add(gruppo(libro(c, b), z.optString("t")));
+            }
         }
         return l;
     }
@@ -270,6 +436,7 @@ final class AutoLibreria {
     /** Brani di una lista di musica scelta in auto: [elenco, indice, posizione in ms]. */
     static Object[] braniMusica(Context c, String id) {
         JSONArray a = dati(c).optJSONArray("musica");
+        String listaPrima = listaOra(c, dati(c));
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject m = a.optJSONObject(i);
             if (m == null || !id.equals(m.optString("id"))) continue;
@@ -277,6 +444,11 @@ final class AutoLibreria {
             JSONArray b = m.optJSONArray("brani");
             for (int k = 0; b != null && k < b.length(); k++) { JSONObject x = b.optJSONObject(k); if (x != null) l.add(PlaybackService.voceMusica(x)); }
             if (l.isEmpty()) return null;
+            c.getSharedPreferences(ULTIMI, 0).edit().putString("lista", id).apply();
+            JSONObject q = dati(c).optJSONObject("quando"); // riascoltata ad app chiusa: dal brano in cui la si era lasciata
+            String brano = c.getSharedPreferences(ULTIMI, 0).getString("musica", "").split("\\|")[0];
+            int i0 = brano.isEmpty() ? -1 : indiceBrano(m, brano);
+            if (i0 >= 0 && i0 < l.size() && id.equals(listaPrima) && ultimaMusica(c, 2) > (q != null ? q.optLong(id) : 0)) return new Object[]{ l, i0, ultimaMusica(c, 1) };
             return new Object[]{ l, Math.max(0, Math.min(m.optInt("i", 0), l.size() - 1)), (long) (m.optDouble("pos", 0) * 1000) };
         }
         return null;
@@ -305,9 +477,16 @@ final class AutoLibreria {
         return m.buildUpon().setMediaMetadata(m.mediaMetadata.buildUpon().setIsBrowsable(false).setIsPlayable(true).build()).build();
     }
 
-    private static MediaItem libro(JSONObject b) {
+    private static MediaItem libro(Context c, JSONObject b) {
         MediaMetadata.Builder md = new MediaMetadata.Builder().setTitle(b.optString("t")).setArtist(b.optString("a"))
                 .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK);
+        double perc = b.optDouble("perc", 0); // barra dell'avanzamento, come per le puntate
+        if (perc > 0 && perc < 100) {
+            Bundle x = new Bundle();
+            x.putInt("android.media.extra.PLAYBACK_STATUS", 1);
+            x.putDouble("androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE", perc / 100);
+            md.setExtras(x);
+        }
         String img = b.optString("img", "");
         if (!img.isEmpty()) md.setArtworkUri(Uri.parse(img));
         return new MediaItem.Builder().setMediaId("libro:" + b.optString("id")).setMediaMetadata(md.build()).build();
@@ -318,13 +497,20 @@ final class AutoLibreria {
         if (RADICE.equals(id)) return radice();
         JSONObject d = dati(c);
         if (id.startsWith("e")) return puntata(c, d, id);
-        for (String k : new String[]{ "radio", "libri", "musica" }) {
+        MediaItem sch = scheda(d, id); // cartelle comprese: senza, Media3 rifiuta l'iscrizione e l'auto non riceve gli aggiornamenti
+        if (sch != null) return sch;
+        if (id.startsWith("p:")) {
+            JSONArray a = d.optJSONArray("podcast");
+            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null && id.equals("p:" + p.optString("id"))) return cartella(id, p.optString("t"), 1, p.optString("img")); }
+            return null;
+        }
+        for (String k : new String[]{ "radio", "radioRec", "libri", "musica" }) {
             JSONArray a = d.optJSONArray(k);
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject x = a.optJSONObject(i);
                 if (x == null) continue;
-                if ("radio".equals(k) && id.equals(x.optString("id"))) return radio(x);
-                if ("libri".equals(k) && id.equals("libro:" + x.optString("id"))) return libro(x);
+                if (k.startsWith("radio") && id.equals(x.optString("id"))) return radio(x);
+                if ("libri".equals(k) && id.equals("libro:" + x.optString("id"))) return libro(c, x);
                 if ("musica".equals(k) && id.equals(x.optString("id"))) return musica(x);
             }
         }
@@ -332,10 +518,12 @@ final class AutoLibreria {
     }
 
     /** Radio preferite, per avanti e indietro durante l'ascolto in auto. */
-    static List<MediaItem> radioPreferite(Context c) {
+    static List<MediaItem> radioPreferite(Context c, MediaItem scelta) {
         List<MediaItem> l = new ArrayList<>();
         JSONArray a = dati(c).optJSONArray("radio");
         for (int i = 0; a != null && i < a.length(); i++) { JSONObject r = a.optJSONObject(i); if (r != null) l.add(radio(r)); }
+        for (MediaItem m : l) if (m.mediaId.equals(scelta.mediaId)) return l;
+        l.add(0, scelta); // una recente non preferita
         return l;
     }
 

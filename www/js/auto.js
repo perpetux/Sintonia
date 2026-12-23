@@ -15,12 +15,17 @@ function datiAuto() {
   var scar = limita(scaricate().sort(function (a, b) { return (b.fileData || 0) - (a.fileData || 0); }), 50).map(metti);
   var podcast = (window.ordinePodcast ? ordinePodcast() : Object.keys(S.podcast)).map(function (pid) {
     var p = S.podcast[pid];
-    return { id: pid, t: p.titolo, n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
+    // u, ult: collegando l'auto il servizio rilegge i feed e aggiunge le puntate più recenti di queste (AutoFeed.java)
+    return { id: pid, t: p.titolo, u: p.url || '', ult: (S.ep[pid] || []).reduce(function (m, e) { return Math.max(m, e.data || 0); }, 0), n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
   });
-  var radio = (window.radioPreferite ? radioPreferite() : []).map(function (id) { var r = S.radio[id]; return { id: id, t: r.titolo, url: r.url, img: /^https?:/.test(r.img || '') ? r.img : '', hls: !!r.hls }; });
-  var libri = (window.libriVisibili ? libriVisibili() : []).filter(function (l) { return l.file && l.file.length; })
-    .sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); }).slice(0, 30).map(function (l) {
-      return { id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
+  var pref = window.radioPreferite ? radioPreferite() : [];
+  var perAuto = function (id) { var r = S.radio[id]; return { id: id, t: r.titolo, url: r.url, img: /^https?:/.test(r.img || '') ? r.img : '', hls: !!r.hls }; };
+  var radio = pref.map(perAuto);
+  var radioRec = (S.recentiR || []).filter(function (id) { return S.radio[id] && pref.indexOf(id) < 0; }).slice(0, 10).map(perAuto);
+  var sez = scaffaliAuto(), presi = {}, libri = [];
+  sez.sez.forEach(function (z) { z.ids.forEach(function (id) { presi[id] = 1; if (sez.dopo[id]) presi[sez.dopo[id]] = 1; }); });
+  libri = Object.keys(presi).map(function (id) { return S.libri[id]; }).filter(Boolean).map(function (l) {
+      return { dopo: sez.dopo[l.id], perc: l.gruppo === 'corrente' ? Math.round(percLibro(l)) : undefined, id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
     });
   var musica = musicaAuto();
   // podcast con il campanello o preferiti: puntate nuove in cima alla prima scheda. `noti` = puntate recenti che l'app conosce già:
@@ -29,20 +34,25 @@ function datiAuto() {
   var avvisate = limita(tutteNuove().filter(function (e) { return avvisati.indexOf(e.pid) >= 0; }), 20).map(metti);
   var preferiti = pidsPref(), preferite = limita(nuovePref(), 50).map(metti);
   var evidenza = limita(tutteNuove().filter(function (e) { return avvisati.indexOf(e.pid) >= 0 || podPref(e.pid); }), 20).map(metti);
-  avvisati.forEach(function (pid) {
-    (S.ep[pid] || []).slice().sort(function (a, b) { return b.data - a.data; }).slice(0, 60).forEach(function (e) { noti[e.id] = 1; });
+  Object.keys(S.podcast).forEach(function (pid) {
+    (S.ep[pid] || []).slice().sort(function (a, b) { return b.data - a.data; }).slice(0, 40).forEach(function (e) { noti[e.id] = 1; });
   });
-  // "In ascolto": puntate iniziate, libri in corso e musica recente, dal più recente (prima scheda in auto)
-  var rec = [];
+  // "Continua ad ascoltare" di tutte le sezioni, dall'ultimo ascolto (prima scheda in auto); l'ora va insieme all'id:
+  // il servizio la confronta con quello che si è ascoltato ad app chiusa. Al minuto, per non riscrivere il file di continuo
+  var rec = [], minuto = function (t) { return Math.floor((t || 0) / 6e4) * 6e4; };
   var corr = S.corrente && !altroOra() ? puntata(S.corrente) : null;
-  if (corr) rec.push({ id: metti(corr), q: Date.now() });
-  inCorso().slice(0, 8).forEach(function (e) { if (!corr || e.id !== corr.id) rec.push({ id: metti(e), q: e.suonata || e.posT || 0 }); });
+  var oraEp = function (e) { return Math.max(e.suonata || 0, e.pos > 0 ? e.posT || 0 : 0); };
+  if (corr && !corr.ascoltata) rec.push({ id: metti(corr), q: oraEp(corr) });
+  inCorso().sort(function (a, b) { return oraEp(b) - oraEp(a); }).slice(0, 10).forEach(function (e) { if (!corr || e.id !== corr.id) rec.push({ id: metti(e), q: oraEp(e) }); });
   libri.forEach(function (l) {
     var x = S.libri[l.id];
-    if (x && x.gruppo === 'corrente') rec.push({ id: 'libro:' + l.id, q: S.libroOra === l.id ? Date.now() : x.ultimo || 0 });
+    if (x && x.gruppo === 'corrente') rec.push({ id: 'libro:' + l.id, q: Math.max(x.ultimo || 0, x.pos && x.pos.t > 0 ? x.posT || 0 : 0) });
   });
   musica.forEach(function (m) { rec.push({ id: m.id, q: m.q }); });
-  var recenti = rec.sort(function (a, b) { return b.q - a.q; }).slice(0, 15).map(function (r) { return r.id; });
+  if (S.radioOra && playing && S.radio[S.radioOra]) S.radio[S.radioOra].ultimo = Date.now();
+  (S.recentiR || []).slice(0, 6).forEach(function (id) { if (S.radio[id]) rec.push({ id: id, q: S.radio[id].ultimo || 0 }); });
+  rec.forEach(function (r) { r.q = minuto(r.q); });
+  var quando = {}, recenti = rec.sort(function (a, b) { return b.q - a.q; }).slice(0, 40).map(function (r) { quando[r.id] = r.q; return r.id; });
   // cosa parte a fine puntata quando l'app non c'è (Android Auto, schermo spento): il servizio lo legge da qui
   var modo = S.imp.fineCoda || 'intelligente', dopo = {}, poi = '', prima = '';
   var catena = [S.corrente].concat(S.coda).filter(function (id) { var e = id && puntata(id); return e && !e.archiviata; });
@@ -53,10 +63,60 @@ function datiAuto() {
   if (ult && seg && seg.id !== ult.id) dopo[ult.id] = metti(seg);
   if (modo === 'intelligente' && window.sceltaIntelligente) { var y = sceltaIntelligente(null); poi = (y && metti(y.e)) || ''; }
   if (S.coda.length && puntata(S.coda[0])) prima = metti(puntata(S.coda[0]));
-  return { t: { home: T('Home'), nuove: T('Puntate nuove'), conNotifica: T('Podcast con notifica'), altre: T('Altre'), preferite: T('Preferiti'), recenti: T('In ascolto'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
-    ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, libri: libri, musica: musica, recenti: recenti,
+  return { t: { home: T('Home'), nuove: T('Puntate nuove'), conNotifica: T('Podcast con notifica'), altre: T('Altre'), preferite: T('Preferiti'), recenti: T('In ascolto'), continua: T('Continua ad ascoltare'), elenchi: T('Elenchi'), radioMusica: T('Radio e musica'), tutteRadio: T('Tutte le radio'), recentiRadio: T('Ascoltate di recente'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
+    ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, radioRec: radioRec, libri: libri, libriSez: sez.sez, musica: musica, recenti: recenti, quando: quando,
     avvisati: avvisati, avvisate: avvisate, noti: noti, preferiti: preferiti, preferite: preferite, evidenza: evidenza,
     modo: modo, dopo: dopo, primaCoda: prima, poi: poi };
+}
+/* audiolibri in auto: Continua ad ascoltare · Continua la serie (il primo non iniziato dopo l'ultimo finito o quello in corso) ·
+   Titoli simili (senza AI: stesso autore, voce, generi ed etichette degli ultimi ascoltati) · Preferiti · Aggiunti di recente.
+   Con migliaia di libri costa: si rifà solo se cambia qualcosa (libri, iniziati, finiti, preferiti) o dopo 10 minuti */
+var scaffAuto = null;
+function scaffaliAuto() {
+  var tutti = (window.libriVisibili ? libriVisibili() : []).filter(function (l) { return l.file && l.file.length; });
+  var firma = tutti.length + '|' + tutti.filter(function (l) { return l.gruppo !== 'nuovo' || l.pref; }).map(function (l) { return l.id + l.gruppo + (l.pref ? 1 : 0) + Math.floor((l.ultimo || 0) / 36e5); }).join();
+  if (scaffAuto && scaffAuto.firma === firma && Date.now() - scaffAuto.t < 6e5) return scaffAuto;
+  var ult = function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); }, inizio = function (l) { return l.gruppo !== 'corrente' && l.gruppo !== 'finito'; };
+  var correnti = tutti.filter(function (l) { return l.gruppo === 'corrente'; }).sort(ult).slice(0, 12);
+  var dopo = {}, seguiti = [], primo = {}, inSerie = {};
+  serieDi(tutti).forEach(function (s) {
+    var qui = -1, nx = null;
+    s.libri.forEach(function (l, i) { inSerie[l.id] = 1; if (!inizio(l)) qui = i; });
+    s.libri.forEach(function (l, i) { if (l.gruppo !== 'corrente') return; var n = s.libri.slice(i + 1).find(inizio); if (n && !dopo[l.id]) dopo[l.id] = n.id; });
+    nx = s.libri.slice(qui + 1).find(inizio);
+    if (nx) primo[nx.id] = 1; // della serie si propone solo il prossimo da ascoltare, mai il quinto
+    if (qui >= 0 && nx) seguiti.push({ id: nx.id, q: s.ultimo, corso: s.libri.some(function (l) { return l.gruppo === 'corrente'; }) });
+  });
+  seguiti.sort(function (a, b) { return a.corso - b.corso || b.q - a.q; }); // prima le serie ferme: lì il seguito è la cosa da ascoltare
+  var semi = tutti.filter(function (l) { return !inizio(l); }).sort(ult).slice(0, 5), punti = [];
+  var insieme = function (l, k) { var o = {}; valoriL(l, k).forEach(function (v) { v = piega(v).trim(); if (v) o[v] = 1; }); return o; };
+  var campi = [['autore', 4, 4], ['narr', 1, 1], ['genere', 2, 4], ['tag', 1, 2]]; // campo, punti per valore, massimo
+  var descr = semi.map(function (l) { return { l: l, c: campi.map(function (k) { return insieme(l, k[0]); }) }; });
+  if (semi.length) tutti.forEach(function (l) {
+    if (!inizio(l) || inSerie[l.id] && !primo[l.id]) return;
+    var c = campi.map(function (k) { return insieme(l, k[0]); }), p = 0;
+    descr.forEach(function (s, n) {
+      if (l.lingua && s.l.lingua && piega(l.lingua) !== piega(s.l.lingua)) return;
+      var q = 0;
+      campi.forEach(function (k, i) { q += Math.min(k[2], k[1] * Object.keys(c[i]).filter(function (v) { return s.c[i][v]; }).length); });
+      p = Math.max(p, q >= 2 ? q - n * .3 : 0); // conta di più l'ultimo ascoltato
+    });
+    if (p > 0) punti.push({ id: l.id, p: p, a: l.aggiunto || 0 });
+  });
+  punti.sort(function (a, b) { return b.p - a.p || b.a - a.a; });
+  var visti = {}, sez = [];
+  [['continua', T('Continua ad ascoltare'), correnti.map(function (l) { return l.id; }), 12],
+    ['serie', T('Continua la serie'), seguiti.map(function (x) { return x.id; }), 8],
+    ['simili', T('Titoli simili'), punti.map(function (x) { return x.id; }), 8],
+    ['preferiti', T('Preferiti'), tutti.filter(function (l) { return l.pref; }).sort(function (a, b) { return a.pref - b.pref; }).map(function (l) { return l.id; }), 8],
+    ['aggiunti', T('Aggiunti di recente'), tutti.filter(inizio).sort(function (a, b) { return (b.aggiunto || 0) - (a.aggiunto || 0); }).slice(0, 40).map(function (l) { return l.id; }), 8]
+  ].forEach(function (z) {
+    var ids = z[2].filter(function (id) { return !visti[id]; }).slice(0, z[3]);
+    ids.forEach(function (id) { visti[id] = 1; });
+    // serve anche quando è vuota: il servizio ci mette i libri iniziati in auto e i seguiti di quelli finiti in auto
+    if (ids.length || z[0] === 'continua' || z[0] === 'serie') sez.push({ k: z[0], t: z[1], ids: ids });
+  });
+  return (scaffAuto = { firma: firma, t: Date.now(), sez: sez, dopo: dopo });
 }
 /* ultime liste di musica ascoltate (album, playlist, ricerche…), per Android Auto */
 function ricordaMusica(l, da) {
@@ -71,6 +131,7 @@ function musicaAuto() {
     try { return JSON.parse(localStorage.getItem('sintonia-auto-musica') || '[]'); } catch (e) { return []; }
   }
   var mo = S.musicaOra, out = [];
+  if (mo && playing) (S.musRec || []).forEach(function (r) { if (r.k === mo.da) r.q = Date.now(); });
   (S.musRec || []).forEach(function (r) {
     var ora = !!(mo && mo.da === r.k), ids = r.ids, i = 0;
     if (ora) { var da = Math.max(0, mo.i - 20); ids = mo.ids.slice(da, da + 150); i = mo.i - da; }
@@ -84,7 +145,7 @@ function musicaAuto() {
     if (!brani.length) return;
     var img = brani[Math.max(0, Math.min(i, brani.length - 1))].img || brani[0].img || '';
     out.push({ id: 'mus:' + hashBreve(r.k), t: r.k, a: contaBrani(brani.length), img: /^https?:/.test(img) ? img : '', brani: brani,
-      i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: ora ? (playing ? Date.now() : r.q) : r.q });
+      i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: Math.floor((r.q || 0) / 6e4) * 6e4 });
   });
   try { localStorage.setItem('sintonia-auto-musica', JSON.stringify(out)); } catch (e) {}
   return out;
@@ -128,6 +189,7 @@ function adottaNativo(st) {
     vaiSezioneDi('podcast');
   } else if (id.charAt(0) === 'r' && S.radio[id] && S.radioOra !== id) {
     S.musicaOra = null; S.libroOra = null; S.radioOra = id; playing = suona;
+    if (window.segnaRecente) segnaRecente(id);
     vaiSezioneDi('radio');
   } else if (id.charAt(0) === 'b' && id.indexOf(':') > 0 && S.libri && S.libri[id.split(':')[0]] && S.libroOra !== id.split(':')[0]) {
     S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = id.split(':')[0]; playing = suona;

@@ -102,7 +102,10 @@ public class ControlloWorker extends Worker {
     static List<Uscita> leggiFeed(String url) throws Exception { return leggiFeed(url, null); }
 
     /** Con `cache`: null se il feed non è cambiato dall'ultimo controllo. */
-    static List<Uscita> leggiFeed(String url, android.content.SharedPreferences cache) throws Exception {
+    static List<Uscita> leggiFeed(String url, android.content.SharedPreferences cache) throws Exception { return leggiFeed(url, cache, false); }
+
+    /** `presto`: se il feed elenca prima le più recenti bastano le prime 10 (i feed lunghi pesano molti MB). */
+    static List<Uscita> leggiFeed(String url, android.content.SharedPreferences cache, boolean presto) throws Exception {
         List<Uscita> l = new ArrayList<>();
         try (InputStream in = apri(url, cache)) {
             if (in == null) return null;
@@ -129,13 +132,20 @@ public class ControlloWorker extends Worker {
                     else if ("pubDate".equals(tag)) cor.data = data(t);
                     else if ("itunes:duration".equals(tag)) cor.dur = secondi(t);
                 } else if (ev == XmlPullParser.END_TAG) {
-                    if ("item".equals(x.getName()) && cor != null) { if (cor.guid != null && !cor.url.isEmpty()) l.add(cor); cor = null; /* senza audio non è una puntata, come nell'app */ }
+                    if ("item".equals(x.getName()) && cor != null) { if (cor.guid != null && !cor.url.isEmpty()) l.add(cor); cor = null; /* senza audio non è una puntata, come nell'app */
+                        if (presto && l.size() == 10 && inOrdine(l)) break; }
                     tag = null;
                 }
             }
         }
         l.sort((a, b) -> Long.compare(b.data, a.data));
         return l.size() > 30 ? new ArrayList<>(l.subList(0, 30)) : l;
+    }
+
+    /** Dalla più recente alla più vecchia, tutte con la data. */
+    private static boolean inOrdine(List<Uscita> l) {
+        for (int i = 0; i < l.size(); i++) if (l.get(i).data == 0 || i > 0 && l.get(i).data > l.get(i - 1).data) return false;
+        return l.get(0).data > l.get(l.size() - 1).data;
     }
 
     /** Durata del feed: secondi, mm:ss oppure hh:mm:ss. */

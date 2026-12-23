@@ -888,14 +888,6 @@ var AZL = {
     salvaStato(); chiudiFoglio().then(render);
   },
   libFonte: function (el) { S.imp.libFonte = el.dataset.v; VL.fil = null; salvaStato(); render(); vista.scrollTop = 0; },
-  libOrdina: function () {
-    var o = ordL();
-    apriFoglio('<h2>' + T('Ordina') + '</h2><div class="menu-v">' + ORD_L.map(function (x) {
-      return '<button data-a="libOrdV" data-k="' + x[0] + '"><span>' + T(x[1]) + '</span>' + (o.k === x[0] ? '<span class="dx">' + I('spunta', 22, 2.4) + '</span>' : '') + '</button>';
-    }).join('') + '</div>' + (o.k === 'auto' ? '' : seg('libOrdDir', [['su', T('Crescente')], ['giu', T('Decrescente')]], o.giu ? 'giu' : 'su')));
-  },
-  libOrdV: function (el) { var k = el.dataset.k; S.imp.libOrd = { k: k, giu: !!ORD_L_GIU[k] }; salvaStato(); chiudiFoglio().then(function () { render(); vista.scrollTop = 0; }); },
-  libOrdDir: function (el) { var o = ordL(); S.imp.libOrd = { k: o.k, giu: el.dataset.v === 'giu' }; salvaStato(); chiudiFoglio().then(function () { render(); vista.scrollTop = 0; }); },
   libFiltro: function (el) {
     var k = el.dataset.k;
     if (VL.fil && VL.fil.k === k) { VL.fil = null; render(); return; }
@@ -983,8 +975,6 @@ var AZL = {
     }, function () {});
   },
   libAggiorna: function () { scansionaTutto(); render(); },
-  libVista: function () { S.imp.libVista = S.imp.libVista === 'elenco' ? 'griglia' : 'elenco'; salvaStato(); render(); },
-  libVistaV: function (el) { S.imp.libVista = el.dataset.v; salvaStato(); render(); },
   libRiavScelta: function () {
     var r = S.imp.libRiav != null ? S.imp.libRiav : 2;
     apriFoglio('<h2>' + T('Riavvolgi alla ripresa') + '</h2><div class="menu-v">' + RIAVV_L.map(function (x) {
@@ -1097,7 +1087,6 @@ var AZL = {
     var l = S.libri[VL.copPer]; if (!l) return;
     l.cop = ''; l.copMan = false; delete l.copOrig; l.copCercata = 0; salvaStato(); chiudiFoglio().then(function () { completaDati(); render(); });
   },
-  libRaggV: function (el) { S.imp.libRagg = el.dataset.v; salvaStato(); render(); },
   libNascondi: function (el) {
     var l = S.libri[el.dataset.id];
     chiudiFoglio().then(function () {

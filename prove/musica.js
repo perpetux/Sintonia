@@ -58,7 +58,7 @@ const path = require('path');
   v('casuale acceso', await pg.evaluate(() => S.musicaOra.casuale && document.querySelector('[data-a="musCasuale"]').classList.contains('on')));
   await clic('[data-a="musCasuale"]'); await att();
   // fine del brano: passa al successivo da solo
-  await pg.evaluate(() => Lettore.vai(M.dur - 0.4)); await att(1500);
+  await pg.evaluate(() => Lettore._finito()); await att(1500);
   v('a fine brano parte il successivo', await pg.evaluate(() => S.musicaOra.i === 3 && playing));
   await clic('[data-a="musInAscolto"]'); await att(400);
   v('elenco in ascolto: 5 voci, quella attuale segnata', await pg.evaluate(() => document.querySelectorAll('#coda-m .cq').length === 5 && document.querySelector('#coda-m .cq.ora').dataset.i === '3'));

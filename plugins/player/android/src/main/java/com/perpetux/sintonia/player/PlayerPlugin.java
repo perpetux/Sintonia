@@ -972,6 +972,34 @@ public class PlayerPlugin extends Plugin {
         }, ContextCompat.getMainExecutor(getContext()));
     }
 
+    /** Per le prove: l'app si iscrive a un elenco come fa l'auto e conta gli avvisi di cambiamento (evento autoCambiata). */
+    @PluginMethod
+    public void autoSegui(PluginCall call) {
+        String id = call.getString("id", "recenti");
+        ListenableFuture<androidx.media3.session.MediaBrowser> f = new androidx.media3.session.MediaBrowser.Builder(getContext(),
+                new SessionToken(getContext(), new android.content.ComponentName(getContext(), PlaybackService.class))).setApplicationLooper(Looper.getMainLooper())
+                .setListener(new androidx.media3.session.MediaBrowser.Listener() {
+                    @Override public void onChildrenChanged(@androidx.annotation.NonNull androidx.media3.session.MediaBrowser b, @androidx.annotation.NonNull String quale, int quanti,
+                            @androidx.annotation.Nullable androidx.media3.session.MediaLibraryService.LibraryParams p) {
+                        JSObject o = new JSObject(); o.put("id", quale); notifyListeners("autoCambiata", o);
+                    }
+                }).buildAsync();
+        f.addListener(() -> {
+            try {
+                androidx.media3.session.MediaBrowser b = f.get();
+                ListenableFuture<androidx.media3.session.LibraryResult<Void>> r = b.subscribe(id, null);
+                r.addListener(() -> {
+                    try { JSObject o = new JSObject(); o.put("esito", r.get().resultCode); call.resolve(o); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+                }, ContextCompat.getMainExecutor(getContext()));
+                main.postDelayed(b::release, 60000);
+            } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+        }, ContextCompat.getMainExecutor(getContext()));
+    }
+
+    /** Per le prove: quello che succede collegando l'auto (rilettura di tutti i feed). */
+    @PluginMethod
+    public void autoAggiorna(PluginCall call) { AutoFeed.aggiorna(getContext(), true); call.resolve(); }
+
     /** Per le prove: si fa partire un elemento con il solo id, come quando lo si sceglie in auto. */
     @PluginMethod
     public void autoSuona(PluginCall call) {

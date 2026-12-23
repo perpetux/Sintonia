@@ -50,8 +50,8 @@ Non serve nessun account.
 
 Sintonia ha quattro **sezioni**: **Podcast**, **Audiolibri**, **Radio**, **Musica**.
 
-- **Cambiare sezione**: tocca il titolo in alto a sinistra, oppure **tieni premuta la scheda Libreria** nella barra in
-  basso.
+- **Cambiare sezione**: la prima scheda della barra in basso porta il nome della sezione con una freccina: **toccala di
+  nuovo** quando sei già lì (in cima) o **tienila premuta**. Funziona anche il titolo in alto a sinistra.
 - **Barra in basso**
   - Podcast: **Libreria · Novità · Coda · Download · Altro**
   - Audiolibri, Radio e Musica: **Libreria · Cerca · Altro**
@@ -83,8 +83,10 @@ toccare direttamente le copertine dentro.
 **Creare una cartella**: tasto **+** in alto → **Nuova cartella**, oppure seleziona più podcast e tocca **Cartella**,
 oppure **Sposta in → Nuova cartella** dalla barra della pressione lunga.
 
-**Colonne**: 3, 4 o 5, in **Altro → Aspetto → Colonne**. Il **numero sulle copertine** (puntate nuove, da ascoltare,
-pallino o niente) si sceglie in **Altro → Podcast → Numero sulle copertine**.
+**Ordine e vista** (tasto in alto in ogni sezione, o prima riga di Altro): ordine della griglia (a mano trascinando,
+per nome, ultima puntata uscita, aggiunti di recente, più puntate da ascoltare; le cartelle seguono lo stesso ordine),
+**colonne** (3, 4 o 5, per ogni sezione) e **numero sulle copertine** (puntate nuove, da ascoltare, pallino o niente).
+Spostando un elemento col dito si torna all'ordine a mano.
 
 ## 5. Podcast
 
@@ -183,8 +185,8 @@ Oppure **Aggiungi un file** per un singolo m4b/mp3. **Aggiorna la libreria** ril
 In alto si sceglie tra **Home · Libreria · Serie · Autori**; se usi più fonti, il menu nella testata sceglie **Sul
 telefono**, **Audiobookshelf** o **Telegram**.
 - **Home**: scaffali **Continua ad ascoltare**, **Preferiti**, **Continua la serie**, **Aggiunti di recente**.
-- **Libreria**: griglia o elenco (Altro → Aspetto), ricerca anche nei capitoli, filtri per autore, serie, narratore,
-  genere, tag e lingua, tasto **Ordina** (nove ordinamenti).
+- **Libreria**: ricerca anche nei capitoli, filtri per autore, serie, narratore, genere, tag e lingua; dal tasto
+  **Ordine e vista**: nove ordinamenti, griglia o elenco, colonne, raggruppamento.
 - **Pagina del libro**: copertina, sinossi e durata (cercate online nel catalogo pubblico di Audible e in Google Books;
   **Cerca la sinossi** per riprovare), capitoli, serie, **Ascolta / Continua**.
 - **Menu ⋯ del libro**: preferito, modifica (titolo, autore, serie e numero), copertina (dalla cartella, da internet o
@@ -261,14 +263,14 @@ riaggiungono le cartelle.
 
 | Gruppo | Voci principali |
 |---|---|
-| Podcast | Aggiorna i podcast, Statistiche, Segnalibri, Numero sulle copertine, Importa/Esporta OPML |
+| Podcast | Ordine e vista, Aggiorna i podcast, Statistiche, Segnalibri, Importa/Esporta OPML |
 | Lettore | Indietro, Avanti, Togli i silenzi, Voce più forte, Voce più chiara, Volume uniforme, Scuoti per prolungare il timer, A fine coda |
 | Download | Regole generali, Download ad app chiusa |
 | Notifiche | Frequenza del controllo, Podcast con notifica |
-| Audiolibri | Cartelle, Aggiungi un file, Libri nascosti, Riavvolgi alla ripresa, Griglia/Elenco, Raggruppa, Audiobookshelf, Telegram |
-| Radio | Aggiungi da indirizzo, Preferite |
-| Musica | Cartelle della musica, Rileggi, opzioni audio, Dati e copertine |
-| Aspetto | Colonne, Tema, Lingua |
+| Audiolibri | Ordine e vista, Cartelle, Aggiungi un file, Libri nascosti, Riavvolgi alla ripresa, Audiobookshelf, Telegram |
+| Radio | Ordine e vista, Aggiungi da indirizzo, Preferite |
+| Musica | Ordine e vista, Cartelle della musica, Rileggi, opzioni audio, Dati e copertine |
+| Impostazioni generali | Tema, Lingua, Copia di sicurezza, Sintonia |
 | Copia di sicurezza | Esporta, Ripristina, Google Drive |
 | Sintonia | Versione, Aggiornamenti (GitHub), Codice sorgente, Privacy, Sostieni Sintonia |
 

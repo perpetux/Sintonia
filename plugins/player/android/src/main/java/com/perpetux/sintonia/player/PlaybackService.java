@@ -555,6 +555,9 @@ public class PlaybackService extends MediaLibraryService {
             absAvanzamento(p[0], p[1], player.getCurrentPosition());
             return;
         }
+        long ora = System.currentTimeMillis(); // radio e musica: solo quando e dove, per "Continua ad ascoltare" in auto
+        if (eRadio(m)) { getSharedPreferences(AutoLibreria.ULTIMI, 0).edit().putLong(m.mediaId, ora).apply(); return; }
+        if (eMusica(m)) { getSharedPreferences(AutoLibreria.ULTIMI, 0).edit().putString("musica", m.mediaId + "|" + player.getCurrentPosition() + "|" + ora).apply(); return; }
         if (!m.mediaId.startsWith("e")) return;
         getSharedPreferences(POSIZIONI, 0).edit()
                 .putString(m.mediaId, player.getCurrentPosition() + "|" + System.currentTimeMillis() + "|" + (d > 0 ? d : 0))
@@ -782,12 +785,14 @@ public class PlaybackService extends MediaLibraryService {
     private final class LibreriaAuto implements MediaLibrarySession.Callback {
         @NonNull @Override
         public ListenableFuture<LibraryResult<MediaItem>> onGetLibraryRoot(@NonNull MediaLibrarySession s, @NonNull MediaSession.ControllerInfo b, LibraryParams params) {
+            if (auto(s, b)) { reg("auto collegata: " + b.getPackageName()); AutoFeed.aggiorna(PlaybackService.this, false); }
             return Futures.immediateFuture(LibraryResult.ofItem(AutoLibreria.radice(), params));
         }
 
         @NonNull @Override
         public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> onGetChildren(@NonNull MediaLibrarySession s, @NonNull MediaSession.ControllerInfo b,
                 @NonNull String parentId, int page, int pageSize, LibraryParams params) {
+            if (auto(s, b)) AutoFeed.aggiorna(PlaybackService.this, false); // viaggio lungo: anche sfogliando, non più di un giro ogni 10 minuti
             List<MediaItem> l = AutoLibreria.figli(PlaybackService.this, parentId);
             int da = Math.max(0, page) * Math.max(1, pageSize), a = Math.min(l.size(), da + Math.max(1, pageSize));
             return Futures.immediateFuture(LibraryResult.ofItemList(da < l.size() ? ImmutableList.copyOf(l.subList(da, a)) : ImmutableList.of(), params));
@@ -798,6 +803,9 @@ public class PlaybackService extends MediaLibraryService {
             MediaItem m = AutoLibreria.voce(PlaybackService.this, id);
             return Futures.immediateFuture(m != null ? LibraryResult.ofItem(m, null) : LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
         }
+
+        /** Android Auto sul telefono o Android nell'auto. */
+        private boolean auto(MediaSession s, MediaSession.ControllerInfo c) { return s.isAutoCompanionController(c) || s.isAutomotiveController(c); }
 
         /** Comandi di cuffie, casse, auto, orologi e altre app: nel registro, per capire chi ha fermato o fatto saltare. */
         @Override
@@ -857,7 +865,7 @@ public class PlaybackService extends MediaLibraryService {
                 }
                 MediaItem x = AutoLibreria.voce(PlaybackService.this, id);
                 if (x != null && x.localConfiguration != null) {
-                    if (eRadio(x)) { radio = AutoLibreria.radioPreferite(PlaybackService.this); attributi(true); }
+                    if (eRadio(x)) { radio = AutoLibreria.radioPreferite(PlaybackService.this, x); attributi(true); }
                     else attributi(false);
                     long da = id.startsWith("e") ? AutoLibreria.posizione(PlaybackService.this, id) : C.TIME_UNSET;
                     return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(ImmutableList.of(x), 0, da));

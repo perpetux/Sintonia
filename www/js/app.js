@@ -1505,13 +1505,6 @@ var AZ = {
     }).join('') + '</div>');
   },
   sceltaLinguaV: function (el) { var l = el.dataset.v; if (l === LINGUA) { chiudiFoglio(); return; } chiudiFoglio().then(function () { cambiaLingua(l); }); },
-  sceltaBadge: function () {
-    var att = S.imp.badge || 'pallino';
-    apriFoglio('<h2>' + T('Numero sulle copertine') + '</h2><div class="menu-v">' + [['nuove', T('Puntate nuove')], ['daAscoltare', T('Puntate da ascoltare')], ['pallino', T('Pallino se c\'è una novità')], ['nessuno', T('Nessuno')]].map(function (o) {
-      return '<button data-a="sceltaBadgeV" data-v="' + o[0] + '">' + o[1] + (att === o[0] ? '<span class="dx">' + I('spunta', 20, 2.4) + '</span>' : '') + '</button>';
-    }).join('') + '</div>');
-  },
-  sceltaBadgeV: function (el) { S.imp.badge = el.dataset.v; salvaStato(); chiudiFoglio().then(render); },
   azioneToast: function () { var f = azioneToast; azioneToast = null; $('#toast').classList.remove('on'); if (f) f(); },
   campanello: function (el) {
     var p = S.podcast[el.dataset.id]; p.imp = p.imp || {};
@@ -1777,7 +1770,6 @@ var AZ = {
     conferma(T('Eliminare') + ' ' + l.length + ' ' + T('puntate ascoltate?'), T('Elimina'), true).then(function (si) { if (si) { l.forEach(eliminaFile); render(); aggiornaSpazio(); } });
   },
   annullaTutti: function () { Object.keys(S.dl).forEach(function (id) { Scarichi.annulla(id); }); },
-  colonne: function (el) { S.imp.colonne = +el.dataset.v; salvaStato(); render(); },
   stacco: function (el) { S.imp.stacco = el.dataset.v; salvaStato(); Lettore.stacco(S.imp.stacco !== 'continua'); render(); },
   registroLettore: function () {
     Lettore.registro().then(function (t) {
@@ -2308,10 +2300,10 @@ var NOMI_TASTI = {
   vista: 'Ordine e vista', aggiornaPod: 'Aggiorna', archiviaTutte: 'Archivia tutte', campanello: 'Notifiche', prefCuore: 'Preferiti', capScegli: 'Scegli', cartApri: 'Apri',
   cerca: 'Cerca', cercaEp: 'Cerca nelle puntate', chiudiCart: 'Chiudi', chiudiLettore: 'Chiudi il lettore', radioCuore: 'Preferita',
   dl: 'Download', impPod: 'Impostazioni', indietro: 'Indietro', iscriviRis: 'Iscriviti', libAggiungiMenu: 'Aggiungi',
-  libCapSucc: 'Capitolo successivo', libCopQ: 'Cerca', libMenu: 'Altre azioni', libOrdina: 'Ordina', libPlay: 'Riproduci',
-  libSegnoModifica: 'Modifica', libSegnoVia: 'Elimina', libVelPasso: 'Velocità', libVista: 'Vista', menuPiu: 'Aggiungi',
+  libCapSucc: 'Capitolo successivo', libCopQ: 'Cerca', libMenu: 'Altre azioni', libPlay: 'Riproduci',
+  libSegnoModifica: 'Modifica', libSegnoVia: 'Elimina', libVelPasso: 'Velocità', menuPiu: 'Aggiungi',
   menuPod: 'Altre azioni', metaFerma: 'Ferma', mischia: 'Mescola', musAltro: 'Altre azioni', musCasuale: 'Casuale',
-  musCasualeTutti: 'Casuale', musMenuEl: 'Altre azioni', musOrdina: 'Ordina', musPrec: 'Precedente', musPrefPlay: 'Riproduci',
+  musCasualeTutti: 'Casuale', musMenuEl: 'Altre azioni', musPrec: 'Precedente', musPrefPlay: 'Riproduci',
   musRipeti: 'Ripeti', musSchedaGiu: 'Sposta giù', musSchedaSu: 'Sposta su', musSucc: 'Successivo', musSu: 'Indietro',
   playEp: 'Riproduci', playlist: 'Playlist', plMenu: 'Altre azioni', plNuova: 'Nuova playlist', plTogli: 'Togli',
   poiInCoda: 'In coda', pp: 'Riproduci o metti in pausa', radioCerca: 'Cerca', radioFiltro: 'Filtri', radioPrec: 'Precedente',

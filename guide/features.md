@@ -6,8 +6,8 @@ Everything free, for everyone. No ads, no account, no subscription. Your data st
 Up to date with version 1.3.2.
 
 ## General
-- Four sections in one app: **Podcasts**, **Audiobooks**, **Radio**, **Music**; switch from the title at the top left
-  or by long-pressing the Library tab
+- Four sections in one app: **Podcasts**, **Audiobooks**, **Radio**, **Music**; switch from the first bottom tab,
+  which shows the section name (tap again or long-press), or from the title at the top left
 - One player for everything, with an always-visible mini player and controls from the notification, lock screen,
   headphones and Bluetooth
 - **Android Auto**: Home with new episodes from favorite podcasts and those with notifications; browse Queue, New, Downloaded, Podcasts, favourite radios and audiobooks from the car; when an
@@ -24,7 +24,8 @@ Up to date with version 1.3.2.
 - In-app updates (GitHub version only): notice when an official release is out, install with one tap
 
 ## Library (Podcasts, Radio, Music)
-- Artwork grid with 3, 4 or 5 columns, in your own order by dragging
+- Artwork grid with 3, 4 or 5 columns per section, in your own order by dragging or by name, latest episode, recently
+  added, unplayed episodes (**Sort and view** sheet in every section)
 - **Folders in four sizes** (small, medium, large, wide) like on the Android home screen, with covers you can tap
   directly inside large folders
 - Every item can be small (1×1), wide (2×1) or large (2×2), with its next episode ready to play

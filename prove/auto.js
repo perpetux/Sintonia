@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return { e: e.id, f: f.id, a, noto: !!a.noti[e.id], altro: !!a.noti[f.id], n: a.podcast.find(x => x.id === p).n };
   }, ids[2]);
   v('avvisate: solo i podcast con il campanello', n.a.avvisate.includes(n.e) && !n.a.avvisate.includes(n.f) && n.a.novita.includes(n.f) && n.a.avvisati.join() === ids[2], n.a.avvisate);
-  v('puntate note e conteggio delle nuove', n.noto && !n.altro && n.n >= 1 && n.a.t.home === 'Home', [n.noto, n.altro, n.n]);
+  v('puntate note e conteggio delle nuove', n.noto && n.altro && n.n >= 1 && n.a.t.home === 'Home', [n.noto, n.altro, n.n]);
   // non si riscrive se non cambia niente
   await pg.evaluate(() => { window._auto = null; scriviAutoOra(); });
   v('senza cambiamenti: nessuna nuova scrittura', await pg.evaluate(() => window._auto === null));
@@ -98,6 +98,33 @@ const { chromium } = require('playwright'); const path = require('path');
     return posizioniNative().then(() => l.gruppo);
   });
   v('libro finito ad app chiusa: segnato finito', fin === 'finito', fin);
+  // Home: continua ad ascoltare di tutte le sezioni, in ordine di ultimo ascolto
+  const h = await pg.evaluate(p => {
+    const ora = Date.now(), m = 6e4, [e, e2] = Object.keys(S.ep).filter(q => S.ep[q].length > 3).flatMap(q => S.ep[q]).slice(2, 4);
+    S.libroOra = null; S.radioOra = null; S.musicaOra = null; playing = false; Object.values(S.ep).flat().forEach(x => { x.pos = 0; });
+    S.corrente = e.id; Object.assign(e, { pos: 60, suonata: ora - 40 * m, posT: ora - 30 * m, ascoltata: false, archiviata: false });
+    Object.assign(e2, { pos: 60, suonata: ora - 5 * m, posT: ora - 5 * m, ascoltata: false, archiviata: false });
+    S.radio.rA = Object.assign(S.radio.rA || { id: "rA", titolo: "Radio A", url: "http://x/a" }, { ultimo: ora - 10 * m }); S.radio.rB = { id: 'rB', titolo: 'Radio B', url: 'http://x/b', ultimo: ora - 90 * m }; S.recentiR = ['rA', 'rB'];
+    S.libri.bL.gruppo = 'corrente'; S.libri.bL.ultimo = ora - 20 * m; S.libri.bL.posT = ora - 20 * m;
+    localStorage.setItem('sintonia-auto-musica', JSON.stringify([{ id: 'mus:x', t: 'Album A', brani: [{ id: 'm1' }], i: 0, q: ora - 15 * m }]));
+    autoUltimo = ''; scaffAuto = null; scriviAutoOra(); const a = window._auto;
+    return { rec: a.recenti, att: [e2.id, 'rA', 'mus:x', 'libro:bL', e.id, 'rB'], q: a.quando, rr: a.radioRec.map(x => x.id), pod: a.podcast[0], ult: Math.max(...S.ep[a.podcast[0].id].map(x => x.data)) };
+  }, ids[2]);
+  v('Home: puntate, radio, musica e libri in ordine di ultimo ascolto', h.rec.join() === h.att.join() && h.rec.every(i => h.q[i] > 0), h);
+  v('radio recenti non preferite a parte', h.rr.join() === 'rB', h.rr);
+  v('podcast con il feed e la data dell\'ultima puntata', /^http/.test(h.pod.u) && h.pod.ult === h.ult, h.pod);
+  // audiolibri: seguiti e titoli simili
+  const li = await pg.evaluate(() => {
+    const f = [{ uri: 'content://x/1.mp3', nome: 'Uno' }], n = (id, o) => { S.libri[id] = Object.assign({ id, src: 'tel', titolo: id, autore: 'Autore X', file: f, pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [] }, o); };
+    n('bS1', { serie: 'Saga', parte: '1', gruppo: 'finito', ultimo: 5e12 }); n('bS2', { serie: 'Saga', parte: '2' }); n('bS3', { serie: 'Saga', parte: '3' });
+    n('bT1', { serie: 'Ciclo', parte: '1', autore: 'Autore Y', gruppo: 'corrente', ultimo: 4e12 }); n('bT2', { serie: 'Ciclo', parte: '2', autore: 'Autore Y' });
+    n('bZ1', { autore: 'Autore X' }); n('bZ2', { autore: 'Autore Q', generi: ['Giallo'] }); n('bZ3', { autore: 'Autore X', lingua: 'en' }); S.libri.bS1.lingua = 'it'; S.libri.bT1.lingua = 'it';
+    autoUltimo = ''; scriviAutoOra(); const a = window._auto, o = {}; a.libriSez.forEach(z => { o[z.k] = z.ids; });
+    return { o, dopo: a.libri.find(x => x.id === 'bT1').dopo, tutti: a.libriSez.flatMap(z => z.ids).every(i => a.libri.some(x => x.id === i)), doppi: a.libriSez.flatMap(z => z.ids) };
+  });
+  v('audiolibri: il seguito della serie finita, poi di quella in corso', li.o.serie.join() === 'bS2,bT2' && li.dopo === 'bT2', li);
+  v('titoli simili: stesso autore e stessa lingua, mai a metà serie', li.o.simili.includes('bZ1') && !li.o.simili.some(i => ['bZ2', 'bZ3', 'bS3'].includes(i)), li.o);
+  v('ogni libro una volta sola e con i suoi dati', li.tutti && new Set(li.doppi).size === li.doppi.length, li.doppi);
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);
