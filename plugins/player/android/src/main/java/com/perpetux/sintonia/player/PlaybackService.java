@@ -785,7 +785,14 @@ public class PlaybackService extends MediaLibraryService {
     private final class LibreriaAuto implements MediaLibrarySession.Callback {
         @NonNull @Override
         public ListenableFuture<LibraryResult<MediaItem>> onGetLibraryRoot(@NonNull MediaLibrarySession s, @NonNull MediaSession.ControllerInfo b, LibraryParams params) {
-            if (auto(s, b)) { reg("auto collegata: " + b.getPackageName()); AutoFeed.aggiorna(PlaybackService.this, false); }
+            if (auto(s, b)) {
+                reg("auto collegata: " + b.getPackageName());
+                AutoFeed.aggiorna(PlaybackService.this, false);
+                android.os.Bundle x = params != null ? new android.os.Bundle(params.extras) : new android.os.Bundle();
+                x.putAll(AutoLibreria.stile(AutoLibreria.GRIGLIA)); // aspetto predefinito: griglia; ogni elenco può dire il suo
+                LibraryParams p = new LibraryParams.Builder().setExtras(x).setRecent(params != null && params.isRecent).setOffline(params != null && params.isOffline).setSuggested(params != null && params.isSuggested).build();
+                return Futures.immediateFuture(LibraryResult.ofItem(AutoLibreria.radice(), p));
+            }
             return Futures.immediateFuture(LibraryResult.ofItem(AutoLibreria.radice(), params));
         }
 

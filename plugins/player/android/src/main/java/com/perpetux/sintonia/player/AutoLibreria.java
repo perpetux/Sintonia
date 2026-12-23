@@ -22,6 +22,7 @@ import java.util.List;
  *  e i podcast; Audiolibri = continua, seguiti, titoli simili, preferiti, aggiunti; Radio e musica (o solo una delle due).
  * In più: recenti: [id], quando: {id: ms dell'ultimo ascolto}, radioRec: come radio (recenti non preferite),
  * libriSez: [{k, t, ids: [bid]}], nei libri `dopo` = seguito nella serie, nei podcast u = feed e ult = data dell'ultima puntata,
+ * copie: {indirizzo: file sul telefono}, cop = copertina solo sul telefono (libri, musica),
  * musica: [{id: "mus:…", t, a, img, brani: [{id, url, titolo, artista, album, img}], i, pos}].
  * Notifiche: avvisati: [pid] con il campanello, avvisate: [eid] le loro nuove da ascoltare, preferiti/preferite: lo stesso per i
  * podcast preferiti, evidenza: [eid] nuove di entrambi (in cima alla Home), noti: {eid: 1} puntate recenti che l'app
@@ -40,6 +41,7 @@ final class AutoLibreria {
     private static long letto, lettoAvv;
 
     static synchronized JSONObject dati(Context c) {
+        pacchetto = c.getPackageName();
         File f = new File(c.getFilesDir(), "auto.json"), av = new File(c.getFilesDir(), AVVISATE);
         if (!f.exists()) return dati = new JSONObject();
         if (dati != null && f.lastModified() == letto && av.lastModified() == lettoAvv) return dati;
@@ -184,10 +186,14 @@ final class AutoLibreria {
         return m.buildUpon().setMediaMetadata(m.mediaMetadata.buildUpon().setExtras(b).build()).build();
     }
 
-    private static Bundle stile(int figli) {
+    // come Auto mostra le voci: elenco (titoli lunghi), griglia di copertine, icona con margine
+    static final int ELENCO = 1, GRIGLIA = 2, ICONA = 4;
+
+    static Bundle stile(int figli) {
         Bundle b = new Bundle();
+        b.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
         b.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", figli);
-        b.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1);
+        b.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", figli);
         return b;
     }
 
@@ -205,6 +211,12 @@ final class AutoLibreria {
     static List<MediaItem> figli(Context c, String id) {
         JSONObject d = dati(c);
         List<MediaItem> l = new ArrayList<>();
+        for (MediaItem m : voci(c, d, id)) l.add(perAuto(c, d, m));
+        return l;
+    }
+
+    private static List<MediaItem> voci(Context c, JSONObject d, String id) {
+        List<MediaItem> l = new ArrayList<>();
         if (RADICE.equals(id)) {
             if (!recenti(c, d).isEmpty()) l.add(scheda(d, "recenti"));
             l.add(scheda(d, "podcast"));
@@ -216,7 +228,7 @@ final class AutoLibreria {
         } else if ("musica".equals(id)) { // Radio e musica: le radio (al massimo 12, poi l'elenco intero), poi le liste recenti
             List<MediaItem> r = radio(d, true);
             for (int i = 0; i < r.size() && i < 12; i++) l.add(gruppo(r.get(i), nome(d, "radio", "Radio")));
-            if (r.size() > 12) l.add(gruppo(cartella("radio", nome(d, "tutteRadio", "Tutte le radio"), 2, null), nome(d, "radio", "Radio")));
+            if (r.size() > 12) l.add(gruppo(icona(cartella("radio", nome(d, "tutteRadio", "Tutte le radio"), GRIGLIA, null), R.drawable.ic_auto_radio), nome(d, "radio", "Radio")));
             JSONArray a = d.optJSONArray("musica");
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject m = a.optJSONObject(i);
@@ -250,12 +262,12 @@ final class AutoLibreria {
                 }
             }
             String el = nome(d, "elenchi", "Elenchi");
-            if (pieno(d, "coda")) l.add(gruppo(scheda(d, "coda"), el));
-            if (pieno(d, "preferiti")) l.add(gruppo(scheda(d, "preferite"), el));
-            l.add(gruppo(scheda(d, "novita"), el));
-            if (pieno(d, "scaricate")) l.add(gruppo(scheda(d, "scaricate"), el));
+            if (pieno(d, "coda")) l.add(gruppo(icona(scheda(d, "coda"), 0), el));
+            if (pieno(d, "preferiti")) l.add(gruppo(icona(scheda(d, "preferite"), 0), el));
+            l.add(gruppo(icona(scheda(d, "novita"), 0), el));
+            if (pieno(d, "scaricate")) l.add(gruppo(icona(scheda(d, "scaricate"), 0), el));
             JSONArray a = d.optJSONArray("podcast");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null) l.add(gruppo(conNuove(cartella("p:" + p.optString("id"), p.optString("t"), 1, p.optString("img")), d, p.optInt("n")), nome(d, "podcast", "Podcast"))); }
+            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null) l.add(gruppo(conNuove(cartella("p:" + p.optString("id"), p.optString("t"), ELENCO, p.optString("img")), d, p.optInt("n")), nome(d, "podcast", "Podcast"))); }
         } else if (id.startsWith("p:")) {
             JSONArray a = d.optJSONArray("podcast");
             for (int i = 0; a != null && i < a.length(); i++) {
@@ -275,17 +287,46 @@ final class AutoLibreria {
     /** Le cartelle fisse, con il loro nome nella lingua dell'app. */
     private static MediaItem scheda(JSONObject d, String id) {
         switch (id) {
-            case "recenti": return cartella(id, nome(d, "home", "Home"), 2, null);
-            case "podcast": return cartella(id, nome(d, id, "Podcast"), 1, null);
-            case "libri": return cartella(id, nome(d, id, "Audiolibri"), 2, null);
-            case "radio": return cartella(id, nome(d, id, "Radio"), 2, null);
-            case "musica": return cartella(id, pieno(d, "radio") || pieno(d, "radioRec") ? nome(d, "radioMusica", "Radio e musica") : nome(d, id, "Musica"), 2, null);
-            case "coda": return cartella(id, nome(d, id, "Coda"), 1, null);
-            case "preferite": return cartella(id, nome(d, id, "Preferiti"), 1, null);
-            case "novita": return cartella(id, nome(d, id, "Novità"), 1, null);
-            case "scaricate": return cartella(id, nome(d, id, "Scaricate"), 1, null);
+            case "recenti": return conIcona(cartella(id, nome(d, "home", "Home"), GRIGLIA, null), R.drawable.ic_auto_casa);
+            case "podcast": return conIcona(cartella(id, nome(d, id, "Podcast"), GRIGLIA, null), R.drawable.ic_auto_podcast);
+            case "libri": return conIcona(cartella(id, nome(d, id, "Audiolibri"), GRIGLIA, null), R.drawable.ic_auto_libri);
+            case "radio": return conIcona(cartella(id, nome(d, id, "Radio"), GRIGLIA, null), R.drawable.ic_auto_radio);
+            case "musica": return conIcona(cartella(id, pieno(d, "radio") || pieno(d, "radioRec") ? nome(d, "radioMusica", "Radio e musica") : nome(d, id, "Musica"), GRIGLIA, null), R.drawable.ic_auto_musica);
+            case "coda": return conIcona(cartella(id, nome(d, id, "Coda"), ELENCO, null), R.drawable.ic_auto_coda);
+            case "preferite": return conIcona(cartella(id, nome(d, id, "Preferiti"), ELENCO, null), R.drawable.ic_auto_preferite);
+            case "novita": return conIcona(cartella(id, nome(d, id, "Novità"), ELENCO, null), R.drawable.ic_auto_novita);
+            case "scaricate": return conIcona(cartella(id, nome(d, id, "Scaricate"), ELENCO, null), R.drawable.ic_auto_scaricate);
             default: return null;
         }
+    }
+
+    private static String pacchetto = "com.perpetux.sintonia";
+
+    private static MediaItem conImmagine(MediaItem m, Uri u) { return m.buildUpon().setMediaMetadata(m.mediaMetadata.buildUpon().setArtworkUri(u).build()).build(); }
+
+    private static MediaItem conIcona(MediaItem m, int disegno) {
+        return conImmagine(m, new Uri.Builder().scheme("android.resource").authority(pacchetto).appendPath(String.valueOf(disegno)).build());
+    }
+
+    /** In una griglia: disegno con il margine invece di una copertina piena (`disegno` 0 = quello che ha già). */
+    private static MediaItem icona(MediaItem m, int disegno) {
+        if (disegno != 0) m = conIcona(m, disegno);
+        Bundle b = m.mediaMetadata.extras != null ? new Bundle(m.mediaMetadata.extras) : new Bundle();
+        b.putInt("android.media.browse.CONTENT_STYLE_SINGLE_ITEM_HINT", ICONA);
+        return m.buildUpon().setMediaMetadata(m.mediaMetadata.buildUpon().setExtras(b).build()).build();
+    }
+
+    /** Auto prende solo immagini servite dal telefono: le copertine passano da CopertineAuto, chi non ne ha prende un disegno. */
+    private static MediaItem perAuto(Context c, JSONObject d, MediaItem m) {
+        Uri u = m.mediaMetadata.artworkUri;
+        if (u != null && "android.resource".equals(u.getScheme())) return m;
+        String fonte = u != null ? u.toString() : "";
+        JSONObject cp = d.optJSONObject("copie"); // copertine già salvate sul telefono, per indirizzo
+        String copia = cp != null ? cp.optString(fonte) : "";
+        if (!copia.isEmpty() && new File(copia.replaceFirst("^file://", "")).exists()) fonte = copia;
+        if (!fonte.isEmpty()) return conImmagine(m, CopertineAuto.per(c, fonte));
+        String id = m.mediaId;
+        return icona(m, id.startsWith("libro:") ? R.drawable.ic_auto_libri : id.startsWith("mus:") ? R.drawable.ic_auto_musica : id.startsWith("r") ? R.drawable.ic_auto_radio : R.drawable.ic_auto_podcast);
     }
 
     // ---------- Home: continua ad ascoltare ----------
@@ -423,11 +464,17 @@ final class AutoLibreria {
 
     private static boolean pieno(JSONObject d, String k) { JSONArray a = d.optJSONArray(k); return a != null && a.length() > 0; }
 
+    /** Copertina dall'indirizzo o, se non c'è, dal file sul telefono. */
+    private static String immagine(JSONObject o) {
+        String img = o.optString("img", ""), cop = o.optString("cop", "");
+        return img.isEmpty() && cop.startsWith("/") ? Uri.fromFile(new File(cop)).toString() : img.isEmpty() ? cop : img;
+    }
+
     /** Una lista di musica recente (album, playlist…): si suona tutta, dal brano in cui si era. */
     private static MediaItem musica(JSONObject m) {
         MediaMetadata.Builder md = new MediaMetadata.Builder().setTitle(m.optString("t")).setArtist(m.optString("a"))
                 .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST);
-        String img = m.optString("img", "");
+        String img = immagine(m);
         if (!img.isEmpty()) md.setArtworkUri(Uri.parse(img));
         return new MediaItem.Builder().setMediaId(m.optString("id")).setMediaMetadata(md.build()).build();
     }
@@ -486,7 +533,7 @@ final class AutoLibreria {
             x.putDouble("androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE", perc / 100);
             md.setExtras(x);
         }
-        String img = b.optString("img", "");
+        String img = immagine(b);
         if (!img.isEmpty()) md.setArtworkUri(Uri.parse(img));
         return new MediaItem.Builder().setMediaId("libro:" + b.optString("id")).setMediaMetadata(md.build()).build();
     }
@@ -500,7 +547,7 @@ final class AutoLibreria {
         if (sch != null) return sch;
         if (id.startsWith("p:")) {
             JSONArray a = d.optJSONArray("podcast");
-            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null && id.equals("p:" + p.optString("id"))) return cartella(id, p.optString("t"), 1, p.optString("img")); }
+            for (int i = 0; a != null && i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null && id.equals("p:" + p.optString("id"))) return cartella(id, p.optString("t"), ELENCO, p.optString("img")); }
             return null;
         }
         for (String k : new String[]{ "radio", "radioRec", "libri", "musica" }) {

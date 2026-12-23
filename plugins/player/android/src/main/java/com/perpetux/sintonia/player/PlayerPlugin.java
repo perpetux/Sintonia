@@ -961,6 +961,8 @@ public class PlayerPlugin extends Plugin {
                             JSObject o = new JSObject();
                             o.put("id", m.mediaId); o.put("t", String.valueOf(m.mediaMetadata.title));
                             o.put("gruppo", m.mediaMetadata.extras != null ? m.mediaMetadata.extras.getString(AutoLibreria.GRUPPO, "") : "");
+                            o.put("img", String.valueOf(m.mediaMetadata.artworkUri));
+                            o.put("stile", m.mediaMetadata.extras != null ? m.mediaMetadata.extras.getInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 0) : 0);
                             o.put("sfogliabile", Boolean.TRUE.equals(m.mediaMetadata.isBrowsable)); o.put("suonabile", Boolean.TRUE.equals(m.mediaMetadata.isPlayable));
                             l.put(o);
                         }

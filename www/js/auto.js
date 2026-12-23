@@ -3,7 +3,7 @@
 'use strict';
 
 function datiAuto() {
-  var ep = {}, limita = function (l, n) { return l.filter(Boolean).slice(0, n); };
+  var ep = {}, copie = {}, file = function (f) { return /^(\/|file:)/.test(f || '') ? f : ''; }, limita = function (l, n) { return l.filter(Boolean).slice(0, n); };
   function metti(e) {
     if (!e || ep[e.id]) return e && e.id;
     var p = S.podcast[e.pid] || {}, img = e.img || p.img || '';
@@ -15,6 +15,7 @@ function datiAuto() {
   var scar = limita(scaricate().sort(function (a, b) { return (b.fileData || 0) - (a.fileData || 0); }), 50).map(metti);
   var podcast = (window.ordinePodcast ? ordinePodcast() : Object.keys(S.podcast)).map(function (pid) {
     var p = S.podcast[pid];
+    if (p.img && file(p.cop) && (!p.copDa || p.copDa === p.img)) copie[p.img] = p.cop;
     // u, ult: collegando l'auto il servizio rilegge i feed e aggiunge le puntate più recenti di queste (AutoFeed.java)
     return { id: pid, t: p.titolo, u: p.url || '', ult: (S.ep[pid] || []).reduce(function (m, e) { return Math.max(m, e.data || 0); }, 0), n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
   });
@@ -25,9 +26,10 @@ function datiAuto() {
   var sez = scaffaliAuto(), presi = {}, libri = [];
   sez.sez.forEach(function (z) { z.ids.forEach(function (id) { presi[id] = 1; if (sez.dopo[id]) presi[sez.dopo[id]] = 1; }); });
   libri = Object.keys(presi).map(function (id) { return S.libri[id]; }).filter(Boolean).map(function (l) {
-      return { dopo: sez.dopo[l.id], perc: l.gruppo === 'corrente' ? Math.round(percLibro(l)) : undefined, id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
+      return { dopo: sez.dopo[l.id], cop: file(l.cop) || undefined, perc: l.gruppo === 'corrente' ? Math.round(percLibro(l)) : undefined, id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
     });
   var musica = musicaAuto();
+  libri.forEach(function (l) { if (l.img && l.cop) copie[l.img] = l.cop; });
   // podcast con il campanello o preferiti: puntate nuove in cima alla prima scheda. `noti` = puntate recenti che l'app conosce già:
   // le altre notificate ad app chiusa le aggiunge AutoLibreria da avvisi-nuove.json
   var avvisati = Object.keys(S.podcast).filter(function (pid) { return S.podcast[pid].imp && S.podcast[pid].imp.avvisi; }), noti = {};
@@ -63,7 +65,7 @@ function datiAuto() {
   if (modo === 'intelligente' && window.sceltaIntelligente) { var y = sceltaIntelligente(null); poi = (y && metti(y.e)) || ''; }
   if (S.coda.length && puntata(S.coda[0])) prima = metti(puntata(S.coda[0]));
   return { t: { home: T('Home'), nuove: T('Puntate nuove'), conNotifica: T('Podcast con notifica'), altre: T('Altre'), preferite: T('Preferiti'), recenti: T('In ascolto'), continua: T('Continua ad ascoltare'), elenchi: T('Elenchi'), radioMusica: T('Radio e musica'), tutteRadio: T('Tutte le radio'), recentiRadio: T('Ascoltate di recente'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
-    ep: ep, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, radioRec: radioRec, libri: libri, libriSez: sez.sez, musica: musica, recenti: recenti, quando: quando,
+    ep: ep, copie: copie, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, radioRec: radioRec, libri: libri, libriSez: sez.sez, musica: musica, recenti: recenti, quando: quando,
     avvisati: avvisati, avvisate: avvisate, noti: noti, preferiti: preferiti, preferite: preferite, evidenza: evidenza,
     modo: modo, dopo: dopo, primaCoda: prima, poi: poi };
 }
@@ -134,16 +136,16 @@ function musicaAuto() {
   (S.musRec || []).forEach(function (r) {
     var ora = !!(mo && mo.da === r.k), ids = r.ids, i = 0;
     if (ora) { var da = Math.max(0, mo.i - 20); ids = mo.ids.slice(da, da + 150); i = mo.i - da; }
-    var brani = [];
+    var brani = [], locale = '';
     ids.forEach(function (id, k) {
       var b = M.perId[id];
       if (!b || !b.url) { if (k < i) i--; return; }
-      var v = voceLettore(b); if (!/^(https?|content):/.test(v.img || '')) v.img = '';
+      var v = voceLettore(b); if (k === i || !locale) locale = v.img || locale; if (!/^(https?|content):/.test(v.img || '')) v.img = '';
       brani.push(v);
     });
     if (!brani.length) return;
     var img = brani[Math.max(0, Math.min(i, brani.length - 1))].img || brani[0].img || '';
-    out.push({ id: 'mus:' + hashBreve(r.k), t: r.k, a: contaBrani(brani.length), img: /^https?:/.test(img) ? img : '', brani: brani,
+    out.push({ id: 'mus:' + hashBreve(r.k), t: r.k, a: contaBrani(brani.length), img: /^https?:/.test(img) ? img : '', cop: /^(\/|file:|content:)/.test(locale) ? locale : undefined, brani: brani,
       i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: r.q || 0 });
   });
   try { localStorage.setItem('sintonia-auto-musica', JSON.stringify(out)); } catch (e) {}

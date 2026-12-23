@@ -43,6 +43,11 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+        <!-- copertine per Android Auto: sola lettura, solo quelle degli elenchi mostrati in auto -->
+        <provider
+            android:name="com.perpetux.sintonia.player.CopertineAuto"
+            android:authorities="${applicationId}.copertineauto"
+            android:exported="true" />
         <!-- APK dell'aggiornamento (cache/aggiornamento) passato all'installatore di Android -->
         <provider
             android:name="com.perpetux.sintonia.player.Aggiornamento$Provider"

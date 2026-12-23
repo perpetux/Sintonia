@@ -111,6 +111,11 @@ const { chromium } = require('playwright'); const path = require('path');
     return { rec: a.recenti, att: [e2.id, 'rA', 'mus:x', 'libro:bL', e.id, 'rB'], q: a.quando, rr: a.radioRec.map(x => x.id), pod: a.podcast[0], ult: Math.max(...S.ep[a.podcast[0].id].map(x => x.data)) };
   }, ids[2]);
   v('Home: puntate, radio, musica e libri in ordine di ultimo ascolto', h.rec.join() === h.att.join() && h.rec.every(i => h.q[i] > 0), h);
+  const cp = await pg.evaluate(() => {
+    const p = S.podcast[Object.keys(S.podcast)[0]]; Object.assign(p, { img: 'http://x/p.png', cop: '/dati/p.jpg', copDa: 'http://x/p.png' });
+    S.libri.bL.cop = '/dati/L.jpg'; autoUltimo = ''; scaffAuto = null; scriviAutoOra(); const a = window._auto; return { c: a.copie['http://x/p.png'], l: a.libri.find(x => x.id === 'bL') };
+  });
+  v('copertine salvate sul telefono indicate al servizio', cp.c === '/dati/p.jpg' && cp.l.cop === '/dati/L.jpg' && cp.l.img === '', cp);
   v('radio recenti non preferite a parte', h.rr.join() === 'rB', h.rr);
   v('podcast con il feed e la data dell\'ultima puntata', /^http/.test(h.pod.u) && h.pod.ult === h.ult, h.pod);
   // audiolibri: seguiti e titoli simili
