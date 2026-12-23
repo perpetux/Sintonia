@@ -78,6 +78,7 @@ final class AutoFeed {
             es.shutdown();
             es.awaitTermination(5, java.util.concurrent.TimeUnit.MINUTES);
         } catch (Exception ignorata) { }
+        CopertineAuto.pulisci(c);
         boolean senzaRete = riusciti.get() == 0 && falliti.get() > 0;
         PlaybackService.reg("feed per l'auto: letti " + riusciti.get() + ", non riusciti " + falliti.get());
         synchronized (AutoFeed.class) {

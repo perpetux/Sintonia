@@ -237,11 +237,12 @@ La sezione Musica legge i brani salvati sul telefono (al primo uso chiede il per
 
 ## 12. Android Auto, widget e scorciatoie
 
-- **Android Auto**: la scheda **Home** mette in cima le puntate nuove dei podcast con la notifica e dei preferiti (anche
-  quelle appena notificate, senza aver aperto l'app), poi quello che stavi ascoltando. Nelle altre schede trovi Coda,
-  Preferiti, Novità, Scaricate, Podcast, audiolibri, musica recente e radio preferite. A fine puntata parte la
-  seguente (coda o scelta intelligente) anche se l'app sul telefono è chiusa. Quando riapri l'app, ritrovi quello che
-  ascoltavi in auto.
+- **Android Auto**: la scheda **Home** è **Continua ad ascoltare** di tutte le sezioni (puntate, audiolibri, musica, radio),
+  dall'ultimo ascolto. **Podcast** comincia dalle puntate nuove, poi Coda, Preferiti, Novità, Scaricate e tutti i podcast:
+  collegando l'auto l'app rilegge i feed da sola, anche se è chiusa. **Audiolibri** ha quelli in corso, i seguiti delle
+  serie, i titoli simili, i preferiti e gli ultimi aggiunti. **Radio e musica** ha le radio preferite e recenti e le ultime
+  liste ascoltate. A fine puntata parte la seguente (coda o scelta intelligente) anche se l'app sul telefono è chiusa.
+  Quando riapri l'app, ritrovi quello che ascoltavi in auto.
 - **Widget**: tieni premuto sulla schermata Home → Widget → Sintonia (4×1 o 4×2).
 - **Scorciatoie**: tieni premuta l'icona di Sintonia: **Riprendi**, **Coda**, radio preferita.
 - Comandi da cuffie, notifica, schermata di blocco e Bluetooth: play/pausa, e avanti/indietro diventano salti.

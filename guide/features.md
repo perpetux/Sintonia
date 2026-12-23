@@ -10,8 +10,9 @@ Up to date with version 1.3.2.
   which shows the section name (tap again or long-press), or from the title at the top left
 - One player for everything, with an always-visible mini player and controls from the notification, lock screen,
   headphones and Bluetooth
-- **Android Auto**: Home with new episodes from favorite podcasts and those with notifications; browse Queue, New, Downloaded, Podcasts, favourite radios and audiobooks from the car; when an
-  episode ends the next one starts even if the app on the phone is closed
+- **Android Auto**: Home with **Continue listening** across podcasts, audiobooks, music and radio, latest first; new
+  episodes (feeds refreshed when the car connects), audiobooks with sequels and similar titles, radio and recent music in
+  the other tabs; when an episode ends the next one starts even if the app on the phone is closed
 - Home screen **widgets** (4×1 and 4×2): cover, title, skip back, play/pause, skip forward
 - **Shortcuts** when you long-press the app icon: Resume, Queue, favourite radio
 - Themed icon (Android 13+)

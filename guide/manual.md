@@ -234,11 +234,12 @@ The Music section reads the songs stored on your phone (it asks for permission t
 
 ## 12. Android Auto, widgets and shortcuts
 
-- **Android Auto**: the **Home** tab starts with the new episodes of your favorite podcasts and of those with notifications
-  (including the ones just notified, without opening the app), then what you were playing. The other tabs hold Queue,
-  Favorites, New, Downloaded, Podcasts, audiobooks, recent music and favourite radios. When an
-  episode ends, the next one (queue or smart play) starts even if the app on the phone is closed. When you reopen the
-  app, you find what you were playing in the car.
+- **Android Auto**: the **Home** tab is **Continue listening** across all sections (episodes, audiobooks, music, radio),
+  latest first. **Podcasts** starts with the new episodes, then Queue, Favorites, New, Downloaded and all podcasts: when
+  the car connects the app refreshes the feeds by itself, even if it is closed. **Audiobooks** has the ones in progress,
+  the next books of your series, similar titles, favorites and the latest added. **Radio & music** has favorite and recent
+  stations and the last lists you played. When an episode ends, the next one (queue or smart play) starts even if the app
+  on the phone is closed. When you reopen the app, you find what you were playing in the car.
 - **Widgets**: long-press the home screen → Widgets → Sintonia (4×1 or 4×2).
 - **Shortcuts**: long-press the Sintonia icon: **Resume**, **Queue**, favourite radio.
 - Controls from headphones, notification, lock screen and Bluetooth: play/pause, and next/previous become skips.
