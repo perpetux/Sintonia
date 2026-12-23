@@ -35,6 +35,7 @@ final class AutoLibreria {
     private AutoLibreria() { }
 
     static final String RADICE = "radice";
+    static final String[] CARTELLE = { RADICE, "recenti", "coda", "novita", "preferite", "scaricate", "podcast", "radio", "libri", "musica" };
     private static JSONObject dati;
     private static long letto, lettoAvv;
 
@@ -270,8 +271,6 @@ final class AutoLibreria {
         }
         return l;
     }
-
-    static final String[] CARTELLE = { RADICE, "recenti", "coda", "novita", "preferite", "scaricate", "podcast", "radio", "libri", "musica" };
 
     /** Le cartelle fisse, con il loro nome nella lingua dell'app. */
     private static MediaItem scheda(JSONObject d, String id) {
