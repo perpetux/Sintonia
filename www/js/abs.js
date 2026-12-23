@@ -97,7 +97,7 @@ var Abs = {
       s.ultima = Date.now(); s.err = '';
       return absInviaInSospeso();
     }).catch(function (e) { if (!/accesso/.test(e && e.message)) s.errRete = Date.now(); console.warn('Audiobookshelf', e); })
-      .then(function () { VL.scan--; salvaStato(); render(); });
+      .then(function () { VL.scan--; salvaStato(); rendiFermo(); });
   },
   /* sessione d'ascolto: tracce in riproduzione diretta, capitoli, posizione salvata sul server */
   sessione: function (l) {

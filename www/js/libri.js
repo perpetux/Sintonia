@@ -270,7 +270,7 @@ function scansionaCartella(c, gia) {
     riprendiLibri(Object.keys(visti));
     c.ultima = Date.now();
   }, function (e) { c.err = /permesso/.test(e && (e.message || e)) ? 'permesso' : 'errore'; })
-    .then(function () { VL.scan--; salvaStato(); render(); return completaDati(); });
+    .then(function () { VL.scan--; salvaStato(); rendiFermo(); return completaDati(); });
 }
 function scansionaTutto() { return S.cartLibri.reduce(function (p, c) { return p.then(function () { return scansionaCartella(c); }); }, Promise.resolve()); }
 
@@ -306,7 +306,7 @@ function completaDati() {
           if (d.i === 0 && x.autore && !d.l.autore) d.l.autore = x.autore;
           if (x.cop && !d.l.cop) { d.l.cop = x.cop; d.l.copV = Date.now(); }
         });
-        salvaStato(); if (inLibri() && !V.pila.length && V.scheda === 'libreria') render();
+        salvaStato(); if (inLibri() && !V.pila.length && V.scheda === 'libreria') rendiFermo();
       }, function () {});
     });
   }, Promise.resolve());
@@ -314,7 +314,7 @@ function completaDati() {
     return Promise.all(senzaCop.map(function (l) {
       return LibriN.copertina(l.imgCart, l.id + '.jpg').then(function (p) { if (p) { l.cop = p; l.copV = Date.now(); } });
     }));
-  }).then(function () { VL.dati = false; salvaStato(); render(); }, function () { VL.dati = false; });
+  }).then(function () { VL.dati = false; salvaStato(); rendiFermo(); }, function () { VL.dati = false; });
 }
 
 /* ---------- riproduzione ---------- */
@@ -701,8 +701,36 @@ function espandiResto(fino) {
     if (fino == null && giri >= 3) { requestAnimationFrame(function () { espandiResto(); }); return; } // al massimo 4 pezzi per fotogramma
   }
 }
+/* ridisegno a metà di un elenco di libri, serie o autori: si resta sull'elemento che si stava guardando, anche se sopra ne
+   sono comparsi altri (copertine, serie e libri arrivano in sottofondo) */
+var GRIGLIE_L = '#vista .lib-c[data-lib], #vista .gr-s > [data-k], #vista .gr-a > [data-k], #vista .riga[data-lib]';
+function segnoLibri(sc) {
+  if (sc < 50 || typeof inLibri !== 'function' || !inLibri()) return null;
+  var v = document.getElementById('vista'), su = v.getBoundingClientRect().top, l = document.querySelectorAll(GRIGLIE_L), a = 0, b = l.length;
+  while (a < b) { var m = (a + b) >> 1; if (l[m].getBoundingClientRect().bottom > su + 1) b = m; else a = m + 1; } // il primo visibile
+  if (a >= l.length) return null;
+  return { k: l[a].dataset.lib || l[a].dataset.k, y: l[a].getBoundingClientRect().top - su };
+}
+function tornaSegno(s, sc) {
+  var v = document.getElementById('vista'), su = v.getBoundingClientRect().top, meglio = null;
+  document.querySelectorAll(GRIGLIE_L).forEach(function (e) {
+    if ((e.dataset.lib || e.dataset.k) !== s.k) return;
+    var y = e.getBoundingClientRect().top - su + v.scrollTop - s.y;
+    if (meglio == null || Math.abs(y - sc) < Math.abs(meglio - sc)) meglio = y; // un libro può stare in più gruppi: il più vicino
+  });
+  return meglio == null ? sc : meglio;
+}
+/* ridisegno chiesto da un lavoro in sottofondo: mai durante lo scorrimento (lo fermerebbe), uno solo quando la lista è ferma */
+var scorsoIl = 0, tFermo = 0;
+function rendiFermo() {
+  if (tFermo) return;
+  var manca = scorsoIl + 1000 - Date.now();
+  if (manca <= 0) { render(); return; }
+  tFermo = setTimeout(function () { tFermo = 0; rendiFermo(); }, manca + 50);
+}
 (function () {
   var v = document.getElementById('vista'), t = 0;
+  if (v) v.addEventListener('scroll', function () { scorsoIl = Date.now(); }, { passive: true });
   if (v) v.addEventListener('scroll', function () { if (!t && v.querySelector('.lib-resto')) t = requestAnimationFrame(function () { t = 0; espandiResto(); }); }, { passive: true });
 })();
 function corpoLibriTutto() {

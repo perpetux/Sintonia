@@ -52,11 +52,35 @@ const { chromium } = require('playwright');
   // Serie e Autori a pezzi
   const sa = await pg.evaluate(() => { S.imp.libSez = 'serie'; render(); const s = document.querySelectorAll('#vista .gr-s > *').length; S.imp.libSez = 'autori'; render(); return { s, a: document.querySelectorAll('#vista .gr-a > *').length }; });
   v('Serie e Autori: solo i primi elementi', sa.s > 0 && sa.s <= 300 && sa.a > 0 && sa.a <= 300, sa);
+  // scorrendo le serie, dati arrivati in sottofondo ridisegnano la pagina: si resta sull'elemento che si guardava (2026-12-23)
+  for (const [sez, gr] of [['serie', '.gr-s'], ['autori', '.gr-a'], ['libreria', '.lib-griglia']]) {
+    const g = await pg.evaluate(async ([sez, gr]) => {
+      const fermo = n => new Promise(ok => setTimeout(ok, n)), primo = () => { const y = vista.getBoundingClientRect().top; const e = [...document.querySelectorAll('#vista ' + gr + ' > *')].find(x => x.getBoundingClientRect().bottom > y + 1); return e ? [e.dataset.k || e.dataset.lib, Math.round(e.getBoundingClientRect().top - y)] : null; };
+      S.imp.libSez = sez; render(); vista.scrollTop = 0; await fermo(100);
+      for (let i = 0; i < 30; i++) { vista.scrollTop += 700; await fermo(20); }
+      await fermo(100); const prima = primo(), y0 = vista.scrollTop;
+      render(); const dopo = primo(); await fermo(100);
+      // e se sopra compare qualcosa di nuovo, non scivola
+      S.libri.nuovo = Object.assign({}, S.libri.b1, { id: 'nuovo', titolo: 'Libro 0000 a', autore: 'Aaa', serie: 'Aaa', parte: '1' }); S.libri.nuovo2 = Object.assign({}, S.libri.nuovo, { id: 'nuovo2', titolo: 'Libro 0000 b', autore: 'Aab', serie: 'Aab' });
+      S.libri.nuovo3 = Object.assign({}, S.libri.nuovo, { id: 'nuovo3', titolo: 'Libro 0000 c', autore: 'Aac', serie: 'Aac' });
+      render(); const poi = primo(); ['nuovo', 'nuovo2', 'nuovo3'].forEach(k => delete S.libri[k]);
+      return { y0, prima, dopo, poi };
+    }, [sez, gr]);
+    v(sez + ': ridisegno a metà elenco, stesso punto', g.y0 > 5000 && JSON.stringify(g.prima) === JSON.stringify(g.dopo), g);
+    v(sez + ': elementi nuovi sopra, stesso punto', g.poi && Math.abs(g.poi[1] - g.prima[1]) < 3, g); // stessa riga alla stessa altezza
+  }
+  // il ridisegno in sottofondo aspetta che lo scorrimento sia finito
+  const sf = await pg.evaluate(async () => {
+    S.imp.libSez = 'serie'; render(); let n = 0; const vr = window.render; window.render = function () { n++; return vr.apply(this, arguments); };
+    rendiFermo(); for (let i = 0; i < 10; i++) { vista.scrollTop += 60; await new Promise(ok => setTimeout(ok, 60)); if (i === 0) rendiFermo(); }
+    const durante = n; await new Promise(ok => setTimeout(ok, 1800)); window.render = vr; return { durante, dopo: n };
+  });
+  v('in sottofondo: niente ridisegni mentre si scorre, uno solo dopo', sf.durante <= 1 && sf.dopo === sf.durante + 1, sf);
   // tempi con la CPU rallentata
   const cdp = await pg.context().newCDPSession(pg);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   const t = await pg.evaluate(async () => {
-    S.imp.libSez = 'libreria'; render(); await new Promise(ok => setTimeout(ok, 500));
+    vista.scrollTop = 0; S.imp.libSez = 'libreria'; render(); await new Promise(ok => setTimeout(ok, 500));
     let t0 = performance.now(); render(); await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 0))); const ridisegno = performance.now() - t0;
     apri({ tipo: 'libroL', id: 'b10' }); await new Promise(ok => setTimeout(ok, 1500));
     t0 = performance.now(); await new Promise(ok => { window.addEventListener('popstate', () => requestAnimationFrame(() => setTimeout(ok, 0)), { once: true }); history.back(); });

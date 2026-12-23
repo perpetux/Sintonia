@@ -427,4 +427,4 @@ Object.assign(AZ, {
 });
 
 /* più copertine o serie arrivate di fila: un solo ridisegno ogni 10 s (render aspetta da solo la fine dei gesti) */
-var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) render(); }, 10000); }; })();
+var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) rendiFermo(); }, 10000); }; })();

@@ -801,7 +801,7 @@ function render() {
   else if (top && top.tipo === 'cerca') { chiave = 'cerca'; html = pagCerca(); }
   else if (top && window.PAG_L && PAG_L[top.tipo]) { chiave = top.tipo + ':' + top.id; html = PAG_L[top.tipo](top.id); }
   else { chiave = V.scheda === 'libreria' && inLibri() ? 'libri:' + VL.f : V.scheda === 'libreria' && inRadio() ? 'radio:' + VR.f : V.scheda === 'libreria' && inMusica() ? chiaveMusica() : V.scheda; html = { libreria: pagLibreria, novita: pagNovita, coda: pagCoda, download: pagDownload, altro: pagAltro }[V.scheda](); }
-  var sc = vista.scrollTop;
+  var sc = vista.scrollTop, segno = chiave === chiaveVista && window.segnoLibri ? segnoLibri(sc) : null;
   var foc = document.activeElement && document.activeElement.id === 'campo-cerca', focR = document.activeElement && document.activeElement.id === 'campo-radio', focM = document.activeElement && document.activeElement.id === 'campo-mus', focL = document.activeElement && document.activeElement.id === 'campo-libri';
   var anim = chiave !== chiaveVista && V.anim ? ' anim-' + V.anim : '';
   V.anim = null;
@@ -809,7 +809,11 @@ function render() {
   if (chiave === 'radio:cerca') collegaRadio(chiave !== chiaveVista || focR);
   if (chiave === 'musica:cerca') collegaMusica(chiave !== chiaveVista || focM);
   if (chiave === 'libri:cerca') collegaLibri(chiave !== chiaveVista || focL);
-  if (chiave === chiaveVista) vista.scrollTop = sc;
+  if (chiave === chiaveVista) {
+    // elenchi disegnati a pezzi: senza rimettere anche i pezzi già scorsi la pagina è troppo corta e si finirebbe indietro
+    if (sc && window.espandiResto) espandiResto(sc + vista.clientHeight * 2);
+    vista.scrollTop = segno ? tornaSegno(segno, sc) : sc;
+  }
   chiaveVista = chiave;
   var ce = $('#campo-cerca-ep');
   if (ce) {
