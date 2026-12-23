@@ -238,7 +238,7 @@ La sezione Musica legge i brani salvati sul telefono (al primo uso chiede il per
 ## 12. Android Auto, widget e scorciatoie
 
 - **Android Auto**: la scheda **Home** è **Continua ad ascoltare** di tutte le sezioni (puntate, audiolibri, musica, radio),
-  dall'ultimo ascolto. **Podcast** comincia dalle puntate nuove, poi Coda, Preferiti, Novità, Scaricate e tutti i podcast:
+  dall'ultimo ascolto, in una griglia di copertine come nelle altre schede. **Podcast** comincia dalle puntate nuove, poi Coda, Preferiti, Novità, Scaricate e tutti i podcast:
   collegando l'auto l'app rilegge i feed da sola, anche se è chiusa. **Audiolibri** ha quelli in corso, i seguiti delle
   serie, i titoli simili, i preferiti e gli ultimi aggiunti. **Radio e musica** ha le radio preferite e recenti e le ultime
   liste ascoltate. A fine puntata parte la seguente (coda o scelta intelligente) anche se l'app sul telefono è chiusa.
