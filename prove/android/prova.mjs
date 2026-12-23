@@ -350,6 +350,14 @@ await prova('Widget, Android Auto e voce', async () => {
   const pods = await js(() => Plug.autoSfoglia({ id: 'podcast' }).then(x => x.voci.filter(v => v.id.startsWith('p:'))));
   v('auto: elenco dei podcast sfogliabili', pods.length >= 3 && pods.every(x => x.sfogliabile), pods.slice(0, 3));
   const uno = pods.find(x => x.t === 'Uno');
+  // griglia di copertine: l'immagine la legge un'altra app (qui la shell, in auto Android Auto), solo se è negli elenchi
+  const rad = await js(() => Plug.autoSfoglia({ id: 'radice' }).then(x => x.voci));
+  v('auto: schede a griglia e con la loro icona', rad.every(x => x.stile === 2 && /^android\.resource:/.test(x.img)), rad);
+  v('auto: le puntate di un podcast restano un elenco', pods.every(x => x.stile === 1), pods.slice(0, 2));
+  v('auto: copertine servite dal telefono', pods.every(x => /^(content|android\.resource):/.test(x.img)) && uno && /^content:/.test(uno.img), pods.slice(0, 3));
+  const leggi = u => sh(`content read --uri '${u}' | wc -c`).trim(), pesa = uno ? leggi(uno.img) : '';
+  v('auto: copertina leggibile da fuori', +pesa.split('\n').pop() > 200, [pesa, uno]);
+  v('auto: indirizzo inventato rifiutato', /Exception|Error|No such/i.test(sh(`content read --uri 'content://${PK}.copertineauto/..%2F..%2Ffiles%2Fauto.json' 2>&1 | head -c 400`)));
   const eps = await js(id => Plug.autoSfoglia({ id }).then(x => x.voci), uno ? uno.id : '');
   v('auto: puntate suonabili', eps.length > 3 && eps.every(x => x.suonabile), eps.slice(0, 2));
   // scelta in auto: si manda il solo id
