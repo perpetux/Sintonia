@@ -203,11 +203,19 @@ await prova('Notifiche', async () => {
   const au = await js(async () => {
     const ids = ['Uno', 'Serie'].map(t => 'e' + hash(Object.values(S.podcast).find(p => p.titolo === t).id + '|' + t + '-41')), voci = k => Plug.autoSfoglia({ id: k }).then(x => x.voci);
     const p = Object.values(S.podcast).find(p => p.titolo === 'Uno');
-    return { ids, note: ids.map(i => !!puntata(i)), radice: await voci('radice'), casa: await voci('recenti'), nov: await voci('novita'), pod: await voci('p:' + p.id) };
+    return { ids, note: ids.map(i => !!puntata(i)), radice: await voci('radice'), casa: await voci('recenti'), sch: await voci('podcast'), nov: await voci('novita'), pod: await voci('p:' + p.id) };
   });
   console.log('auto: avvisate', JSON.stringify(au).slice(0, 1500));
   v('auto: prima scheda Home', au.radice[0] && au.radice[0].id === 'recenti' && au.radice.length <= 4, au.radice);
-  v('auto: le puntate notificate in cima, sotto Puntate nuove', au.ids.every(i => au.casa.slice(0, 4).some(x => x.id === i && x.gruppo === 'Puntate nuove' && x.suonabile)), [au.ids, au.casa.slice(0, 4)]);
+  v('auto: Home solo Continua ad ascoltare', au.casa.length > 0 && au.casa.every(x => x.gruppo === 'Continua ad ascoltare' && x.suonabile), au.casa.slice(0, 4));
+  v('auto: le puntate notificate in cima ai Podcast, sotto Puntate nuove', au.ids.every(i => au.sch.slice(0, 4).some(x => x.id === i && x.gruppo === 'Puntate nuove' && x.suonabile)), [au.ids, au.sch.slice(0, 4)]);
+  // collegando l'auto si rileggono i feed di tutti i podcast, anche senza campanello, e l'auto riceve gli aggiornamenti
+  const isc = await js(async () => { window._camb = []; Plug.addListener('autoCambiata', d => _camb.push(d.id)); const o = {}; for (const k of ['podcast', 'recenti', 'novita']) o[k] = (await Plug.autoSegui({ id: k })).esito; await new Promise(r => setTimeout(r, 1500)); _camb = []; return o; });
+  v('auto: iscrizione agli elenchi accettata', Object.values(isc).every(x => x === 0), isc);
+  await js(() => { window._due = 'e' + hash(Object.values(S.podcast).find(p => p.titolo === 'Due').id + '|Due-41'); Plug.autoAggiorna(); });
+  v('auto: puntata nuova di un podcast senza campanello', await fino(() => Plug.autoSfoglia({ id: 'novita' }).then(x => x.voci.some(v => v.id === _due)), 30000), await js(() => Plug.autoSfoglia({ id: 'novita' }).then(x => [_due, x.voci.slice(0, 6)])));
+  v('auto: avvisata del cambiamento', await fino(() => _camb.includes('podcast') && _camb.includes('novita'), 8000), await js(() => _camb));
+  v('auto: nessuna notifica per i podcast senza campanello', !notif().some(x => /^Due/.test((x.titolo || '') + (x.testo || ''))), notif());
   v('auto: in cima anche in Novità e nel podcast', au.ids.every(i => au.nov.slice(0, 4).some(x => x.id === i)) && au.pod[0].id === au.ids[0], [au.nov.slice(0, 3), au.pod.slice(0, 2)]);
   await js(id => Plug.autoSuona({ id }), au.ids[0]);
   v('auto: la puntata notificata parte', await fino(id => Lettore.stato().then(s => s.id === id && s.playing), 15000, au.ids[0]), await js(() => Lettore.stato()));
@@ -333,6 +341,11 @@ await prova('Widget, Android Auto e voce', async () => {
   const r = await js(() => Plug.autoSfoglia({ id: 'radice' }).then(x => x.voci.map(v => v.id)));
   console.log('auto: radice', JSON.stringify(r));
   v('auto: al massimo 4 schede con Podcast e Audiolibri', r.length <= 4 && ['podcast', 'libri'].every(k => r.includes(k)), r);
+  const lb = await js(() => Plug.autoSfoglia({ id: 'libri' }).then(x => x.voci));
+  v('auto: Audiolibri comincia da Continua ad ascoltare', lb[0] && lb[0].id === 'libro:bA' && lb[0].gruppo === 'Continua ad ascoltare', lb);
+  const hm = await js(() => Plug.autoSfoglia({ id: 'recenti' }).then(x => x.voci.map(v => v.id)));
+  console.log('auto: Home', JSON.stringify(hm));
+  v('auto: in Home puntate e libri, il più recente davanti', hm[0] === 'libro:bA' && hm.some(x => x[0] === 'e'), hm);
   const pods = await js(() => Plug.autoSfoglia({ id: 'podcast' }).then(x => x.voci.filter(v => v.id.startsWith('p:'))));
   v('auto: elenco dei podcast sfogliabili', pods.length >= 3 && pods.every(x => x.sfogliabile), pods.slice(0, 3));
   const uno = pods.find(x => x.t === 'Uno');
