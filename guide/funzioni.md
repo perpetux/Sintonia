@@ -10,8 +10,9 @@ Elenco aggiornato alla versione 1.3.2.
   che porta il nome della sezione (secondo tocco o pressione lunga), o dal titolo in alto a sinistra
 - Un solo lettore per tutto, con mini lettore sempre visibile e comandi da notifica, schermata di blocco, cuffie e
   Bluetooth
-- **Android Auto**: Home con le puntate nuove dei podcast preferiti e con notifica, poi Coda, Novità, Scaricate, Podcast, radio preferite e audiolibri sfogliabili dall'auto; a fine
-  puntata parte la seguente anche con l'app chiusa sul telefono
+- **Android Auto**: Home con **Continua ad ascoltare** di podcast, audiolibri, musica e radio, dall'ultimo ascolto; nelle
+  altre schede le puntate nuove (i feed si rileggono collegando l'auto), gli audiolibri con seguiti e titoli simili, radio
+  e musica recente; a fine puntata parte la seguente anche con l'app chiusa sul telefono
 - **Widget** della schermata Home (4×1 e 4×2): copertina, titolo, indietro, play/pausa, avanti
 - **Scorciatoie** tenendo premuta l'icona dell'app: Riprendi, Coda, radio preferita
 - Icona a tema (Android 13+)
