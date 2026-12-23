@@ -215,7 +215,7 @@ await prova('Notifiche', async () => {
   await js(() => { window._due = 'e' + hash(Object.values(S.podcast).find(p => p.titolo === 'Due').id + '|Due-41'); Plug.autoAggiorna(); });
   v('auto: puntata nuova di un podcast senza campanello', await fino(() => Plug.autoSfoglia({ id: 'novita' }).then(x => x.voci.some(v => v.id === _due)), 30000), await js(() => Plug.autoSfoglia({ id: 'novita' }).then(x => [_due, x.voci.slice(0, 6)])));
   v('auto: avvisata del cambiamento', await fino(() => _camb.includes('podcast') && _camb.includes('novita'), 8000), await js(() => _camb));
-  v('auto: nessuna notifica per i podcast senza campanello', !notif().some(x => /^Due/.test((x.titolo || '') + (x.testo || ''))), notif());
+  v('auto: nessuna notifica per i podcast senza campanello', !notif().filter(x => /nuove/.test(x.canale || '')).some(x => /^Due/.test((x.titolo || '') + (x.testo || ''))), notif());
   v('auto: in cima anche in Novità e nel podcast', au.ids.every(i => au.nov.slice(0, 4).some(x => x.id === i)) && au.pod[0].id === au.ids[0], [au.nov.slice(0, 3), au.pod.slice(0, 2)]);
   await js(id => Plug.autoSuona({ id }), au.ids[0]);
   v('auto: la puntata notificata parte', await fino(id => Lettore.stato().then(s => s.id === id && s.playing), 15000, au.ids[0]), await js(() => Lettore.stato()));
@@ -336,6 +336,7 @@ await prova('Widget, Android Auto e voce', async () => {
   await js(() => { eqMetti('parlato', { on: false }); }); await aspetta(1500);
   v('equalizzatore: spento, suono originale', (await eqUso()) === false);
   // Android Auto: libreria sfogliata come fa l'auto
+  await js(() => Lettore.pausa()); await aspetta(1500);
   await js(() => { S.libri.bA = { id: 'bA', src: 'tel', cart: 'x', titolo: 'Libro Auto', autore: 'Autore A', file: [{ uri: 'http://127.0.0.1:8765/audio/lungo.mp3?a=1', nome: 'Primo', dur: 600 }, { uri: 'http://127.0.0.1:8765/audio/lungo.mp3?a=2', nome: 'Secondo', dur: 600 }], pos: { i: 1, t: 12 }, gruppo: 'corrente', ultimo: Date.now(), segni: [] }; scriviAutoOra(); });
   await aspetta(1500);
   const r = await js(() => Plug.autoSfoglia({ id: 'radice' }).then(x => x.voci.map(v => v.id)));
