@@ -235,7 +235,7 @@ The Music section reads the songs stored on your phone (it asks for permission t
 ## 12. Android Auto, widgets and shortcuts
 
 - **Android Auto**: the **Home** tab is **Continue listening** across all sections (episodes, audiobooks, music, radio),
-  latest first. **Podcasts** starts with the new episodes, then Queue, Favorites, New, Downloaded and all podcasts: when
+  latest first, shown as a grid of covers like the other tabs. **Podcasts** starts with the new episodes, then Queue, Favorites, New, Downloaded and all podcasts: when
   the car connects the app refreshes the feeds by itself, even if it is closed. **Audiobooks** has the ones in progress,
   the next books of your series, similar titles, favorites and the latest added. **Radio & music** has favorite and recent
   stations and the last lists you played. When an episode ends, the next one (queue or smart play) starts even if the app
