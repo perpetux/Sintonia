@@ -84,8 +84,9 @@ function elencoVicine(r) { // quelle raggiungibili con avanti e indietro
 }
 function segnaRecente(id) {
   S.recentiR = [id].concat(S.recentiR.filter(function (x) { return x !== id; }));
-  pulisciRadio(); salvaStato();
   var r = S.radio[id];
+  if (r) r.ultimo = Date.now();
+  pulisciRadio(); salvaStato();
   if (r && r.uuid) rb('url/' + r.uuid).catch(function () {}); // conteggio degli ascolti chiesto dal catalogo
 }
 function suonaRadio(r) {

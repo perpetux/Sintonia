@@ -44,6 +44,10 @@ Cerca la sinossi|Search the synopsis|Buscar la sinopsis|Chercher le résumé|Inh
 Sinossi non trovata|Synopsis not found|Sinopsis no encontrada|Résumé introuvable|Inhalt nicht gefunden
 finito|finished|terminado|terminé|beendet
 Home|Home|Inicio|Accueil|Start
+Elenchi|Lists|Listas|Listes|Listen
+Radio e musica|Radio & music|Radio y música|Radio et musique|Radio und Musik
+Tutte le radio|All stations|Todas las radios|Toutes les radios|Alle Sender
+Titoli simili|Similar titles|Títulos similares|Titres similaires|Ähnliche Titel
 Autori|Authors|Autores|Auteurs|Autoren
 Continua la serie|Continue the series|Continuar la serie|Continuer la série|Reihe fortsetzen
 Aggiunti di recente|Recently added|Añadidos recientemente|Ajoutés récemment|Kürzlich hinzugefügt
