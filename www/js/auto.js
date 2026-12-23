@@ -38,8 +38,8 @@ function datiAuto() {
     (S.ep[pid] || []).slice().sort(function (a, b) { return b.data - a.data; }).slice(0, 40).forEach(function (e) { noti[e.id] = 1; });
   });
   // "Continua ad ascoltare" di tutte le sezioni, dall'ultimo ascolto (prima scheda in auto); l'ora va insieme all'id:
-  // il servizio la confronta con quello che si è ascoltato ad app chiusa. Al minuto, per non riscrivere il file di continuo
-  var rec = [], minuto = function (t) { return Math.floor((t || 0) / 6e4) * 6e4; };
+  // il servizio la confronta con quello che si è ascoltato ad app chiusa
+  var rec = [];
   var corr = S.corrente && !altroOra() ? puntata(S.corrente) : null;
   var oraEp = function (e) { return Math.max(e.suonata || 0, e.pos > 0 ? e.posT || 0 : 0); };
   if (corr && !corr.ascoltata) rec.push({ id: metti(corr), q: oraEp(corr) });
@@ -51,7 +51,6 @@ function datiAuto() {
   musica.forEach(function (m) { rec.push({ id: m.id, q: m.q }); });
   if (S.radioOra && playing && S.radio[S.radioOra]) S.radio[S.radioOra].ultimo = Date.now();
   (S.recentiR || []).slice(0, 6).forEach(function (id) { if (S.radio[id]) rec.push({ id: id, q: S.radio[id].ultimo || 0 }); });
-  rec.forEach(function (r) { r.q = minuto(r.q); });
   var quando = {}, recenti = rec.sort(function (a, b) { return b.q - a.q; }).slice(0, 40).map(function (r) { quando[r.id] = r.q; return r.id; });
   // cosa parte a fine puntata quando l'app non c'è (Android Auto, schermo spento): il servizio lo legge da qui
   var modo = S.imp.fineCoda || 'intelligente', dopo = {}, poi = '', prima = '';
@@ -145,7 +144,7 @@ function musicaAuto() {
     if (!brani.length) return;
     var img = brani[Math.max(0, Math.min(i, brani.length - 1))].img || brani[0].img || '';
     out.push({ id: 'mus:' + hashBreve(r.k), t: r.k, a: contaBrani(brani.length), img: /^https?:/.test(img) ? img : '', brani: brani,
-      i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: Math.floor((r.q || 0) / 6e4) * 6e4 });
+      i: Math.max(0, Math.min(i, brani.length - 1)), pos: ora ? Math.round(mo.pos || 0) : 0, q: r.q || 0 });
   });
   try { localStorage.setItem('sintonia-auto-musica', JSON.stringify(out)); } catch (e) {}
   return out;
