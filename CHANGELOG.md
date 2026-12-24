@@ -4,6 +4,7 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- Audiobooks: ⋯ menu for a whole series: mark as played or unplayed (with undo), edit name, author, books and numbers, hide; hidden series are listed in More
 - Equalizer: 10 bands with live curve, 10 ready-made curves and your own, separate for Music, Talk (podcasts and audiobooks) and Radio; it also applies in Android Auto with the app closed and works on every phone, with automatic headroom so raised bands do not distort
 - Favorites for podcasts: pick them with the heart, their new episodes gather by themselves in New → Favorites; favorites can be used as a smart playlist rule
 - Android Auto: Home tab with the new episodes of favorite podcasts and of those with notifications on top; Favorites list; number of new episodes under each podcast; played and in-progress marks

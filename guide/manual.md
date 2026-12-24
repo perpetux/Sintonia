@@ -190,6 +190,8 @@ this phone**, **Audiobookshelf** or **Telegram**.
 - **Book ⋯ menu**: favourite, edit (title, author, series and number), cover (from the folder, the internet or your
   gallery), join or split, hide.
 - **Series**: in number order, with titles that may belong to it, added with one tap.
+- **Series ⋯ menu** (on the card or on its page): mark the whole series as played or unplayed, edit name, author, books and
+  numbers, hide. Hidden series are in More → **Hidden series**.
 
 ### Listening
 - Speed and silence settings per book.

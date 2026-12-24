@@ -1,0 +1,61 @@
+// Menu ⋯ della serie: ascoltata, da ascoltare, nome, autore, libri e numeri, nascondi (con Annulla) dall'elenco e dalla pagina.
+// Uso: NODE_PATH=/tmp/pw/node_modules node prove/serie-menu.js [cartella-schermate]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });
+  const pg = await (await b.newContext({ locale: 'it-IT', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+  await pg.addInitScript(() => localStorage.setItem('sintonia-avvio', '1'));
+  await pg.route(/api\.audible\.|googleapis\.com/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  const err = []; pg.on('pageerror', e => err.push(e.message));
+  let ok = true; const v = (n, c, x) => { console.log((c ? 'OK   ' : 'NO   ') + n + (!c && x !== undefined ? '  → ' + JSON.stringify(x) : '')); ok = ok && !!c; };
+  const foto = n => process.argv[2] ? pg.screenshot({ path: path.join(process.argv[2], 'serie-menu-' + n + '.png') }) : null;
+  const att = (ms = 450) => pg.waitForTimeout(ms);
+  const tocca = async sel => { await pg.locator(sel).first().tap(); await att(); };
+  const stato = () => pg.evaluate(() => ['b1', 'b2', 'b3'].map(i => S.libri[i].gruppo + ':' + S.libri[i].pos.t).join());
+  const scrivi = async t => { await pg.fill('#campo-t', t); await tocca('[data-a="testoOk"]'); };
+  await pg.goto('http://127.0.0.1:8765/www/index.html'); await att(800);
+  await pg.evaluate(() => {
+    const L = (id, t, a, serie, parte, g, p) => ({ id, src: 'tel', titolo: t, autore: a, serie, parte, file: [{ uri: 'x' + id, nome: t + '.mp3', dur: 3600 }], pos: { i: 0, t: p || 0 }, gruppo: g, aggiunto: 1, ultimo: 0, segni: [] });
+    S.cartLibri = [{ uri: 'content://A', nome: 'Audiolibri', modo: 'cartelle', ultima: Date.now() }];
+    S.libri = { b1: L('b1', 'Il faro di Nebbia', 'Autore A', 'Saga del Nord', '1', 'finito', 3600), b2: L('b2', 'Le mappe di vetro', 'Autore A', 'Saga del Nord', '2', 'corrente', 900),
+      b3: L('b3', 'La notte dei corvi', 'Autore A', 'Saga del Nord', '3', 'nuovo'), b4: L('b4', 'Un inverno a Lisbona', 'Autore C', 'Porti', '1', 'nuovo'), b5: L('b5', 'Estate a Porto', 'Autore C', 'Porti', '2', 'nuovo'), b6: L('b6', 'Le voci del pozzo', 'Autore B', 'Pozzi', '1', 'nuovo') };
+    S.imp.sezione = 'libri'; S.imp.libSez = 'serie'; vaiScheda('libreria');
+  });
+  await att(); await foto('1-elenco');
+  const NORD = '.gr-s [data-a="serieMenu"][data-k="saga del nord"]';
+  v('tasto ⋯ su ogni serie dell\'elenco, con nome accessibile', await pg.evaluate(() => { const m = [...document.querySelectorAll('.gr-s .lib-menu')]; return m.length === 3 && m.every(x => x.getAttribute('aria-label')); }));
+  v('⋯ sopra la copertina (1, 2 e 3 libri)', await pg.evaluate(() => [...document.querySelectorAll('.gr-s .pila-s')].every(p => { const m = p.querySelector('.lib-menu').getBoundingClientRect(); return [...p.querySelectorAll('.p')].some(c => { const r = c.getBoundingClientRect(); return m.left >= r.left && m.right <= r.right && m.top >= r.top; }); })));
+  await tocca(NORD); await foto('2-menu');
+  v('il menu si apre senza aprire la pagina', await pg.evaluate(() => foglioAperto && !V.pila.length && /Saga del Nord/.test($('#foglio h2').textContent)));
+  await tocca('#foglio [data-v="finito"]');
+  v('tutta la serie ascoltata', /^finito:\d+,finito:\d+,finito:\d+$/.test(await stato()), await stato());
+  await tocca('[data-a="azioneToast"]');
+  v('Annulla: stato e posizioni di prima', await stato() === 'finito:3600,corrente:900,nuovo:0', await stato());
+  await tocca(NORD); await tocca('#foglio [data-v="nuovo"]');
+  v('tutta la serie da ascoltare, dall\'inizio', await stato() === 'nuovo:0,nuovo:0,nuovo:0', await stato());
+  await tocca('[data-a="azioneToast"]');
+  v('Annulla anche qui', await stato() === 'finito:3600,corrente:900,nuovo:0', await stato());
+  await tocca(NORD); await tocca('#foglio [data-a="serieRinomina"]'); await scrivi('Saga del Sud');
+  v('nome cambiato dall\'elenco', await pg.evaluate(() => S.libri.b1.serie === 'Saga del Sud' && S.libri.b3.serie === 'Saga del Sud' && S.libri.b3.serieMan && /Saga del Sud/.test($('.gr-s').textContent)));
+  const SUD = NORD.replace('nord', 'sud');
+  await tocca(SUD); await tocca('#foglio [data-a="serieAutore"]'); await scrivi('Autore Z');
+  v('autore cambiato in tutti i libri', await pg.evaluate(() => ['b1', 'b2', 'b3'].every(i => S.libri[i].autore === 'Autore Z' && S.libri[i].autoreMan) && S.libri.b4.autore === 'Autore C'));
+  await tocca(SUD); await tocca('#foglio [data-a="serieLibri"]'); await foto('3-modifica');
+  v('Libri e numeri: pagina della serie in modifica', await pg.evaluate(() => V.pila.length === 1 && document.querySelectorAll('.pag-serie [data-a="serieNumero"]').length === 3));
+  await tocca('[data-a="serieModifica"]'); await foto('4-pagina');
+  await tocca('.testa [data-a="serieMenu"]'); await tocca('#foglio [data-a="serieRinomina"]'); await scrivi('Saga del Nord');
+  v('nome cambiato dalla pagina: la pagina resta aperta, non in modifica', await pg.evaluate(() => V.pila.length === 1 && /Saga del Nord/.test($('.ps-testa h2').textContent) && !document.querySelector('[data-a="serieNumero"]')));
+  await tocca('.testa [data-a="serieMenu"]'); await tocca('#foglio [data-a="serieNascondi"]'); await att();
+  v('nascosta: pagina chiusa, via da elenco e libreria', await pg.evaluate(() => !V.pila.length && !/Saga del Nord/.test($('#vista').textContent) && libriVisibili().length === 3));
+  await tocca('[data-a="azioneToast"]');
+  v('Annulla: torna nell\'elenco', await pg.evaluate(() => /Saga del Nord/.test($('.gr-s').textContent) && libriVisibili().length === 6));
+  await tocca(NORD); await tocca('#foglio [data-a="serieNascondi"]');
+  v('un libro nuovo della serie nascosta resta nascosto', await pg.evaluate(() => { S.libri.b9 = Object.assign({}, S.libri.b3, { id: 'b9', serie: 'SAGA del nord', parte: '4' }); const r = !libriVisibili().some(l => l.id === 'b9'); delete S.libri.b9; return r; }));
+  await pg.evaluate(() => vaiScheda('altro')); await att(); await tocca('[data-a="serieNascosteF"]'); await foto('5-nascoste');
+  await tocca('#foglio [data-a="serieMostra"]');
+  v('Altro → Serie nascoste → Mostra', await pg.evaluate(() => libriVisibili().length === 6 && !document.querySelector('[data-a="serieNascosteF"]')));
+  await pg.evaluate(() => { document.activeElement.blur(); S.imp.serieNasc = {}; vaiScheda('libreria'); }); await att();
+  v('nessun errore di pagina', !err.length, err);
+  console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();

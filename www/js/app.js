@@ -52,7 +52,7 @@ Sistema.onIndietro(function () {
 var vistaTenuta = null;
 function firmaLibreria() {
   if (!window.inLibri || !inLibri() || V.scheda !== 'libreria') return '';
-  var f = [S.imp.libSez, S.imp.libFonte, S.imp.libVista, S.imp.libRagg, JSON.stringify(S.imp.libOrd || ''), VL.f, VL.q, JSON.stringify(VL.fil || ''), LINGUA, document.documentElement.dataset.tema || ''];
+  var f = [S.imp.libSez, S.imp.libFonte, S.imp.libVista, S.imp.libRagg, JSON.stringify(S.imp.libOrd || ''), VL.f, VL.q, JSON.stringify(VL.fil || ''), serieNascoste().join(), LINGUA, document.documentElement.dataset.tema || ''];
   Object.keys(S.libri).forEach(function (id) { var l = S.libri[id]; f.push(id + (l.gruppo || '') + (l.pref ? 'p' : '') + (l.nascosto ? 'n' : '') + l.titolo + (l.autore || '') + (l.serie || '') + (l.parte || '')); }); // copertine fuori: arrivano spesso in sottofondo, si aggiornano sul posto (rimettiTenuta)
   return hash(f.join('|')) + ':' + Object.keys(S.libri).length;
 }
@@ -2312,7 +2312,7 @@ var NOMI_TASTI = {
   playEp: 'Riproduci', playlist: 'Playlist', plMenu: 'Altre azioni', plNuova: 'Nuova playlist', plTogli: 'Togli',
   poiInCoda: 'In coda', pp: 'Riproduci o metti in pausa', radioCerca: 'Cerca', radioFiltro: 'Filtri', radioPrec: 'Precedente',
   radioSucc: 'Successiva', regoleDl: 'Regole dei download', segnNome: 'Rinomina', segnVia: 'Elimina', selEpFine: 'Chiudi la selezione',
-  selFine: 'Chiudi la selezione', serieTogli: 'Togli', togliCoda: 'Togli dalla coda'
+  selFine: 'Chiudi la selezione', serieMenu: 'Altre azioni', serieTogli: 'Togli', togliCoda: 'Togli dalla coda'
 };
 function nominaTasti(radice) {
   var l = radice.matches && radice.matches('[data-a]') ? [radice] : [];

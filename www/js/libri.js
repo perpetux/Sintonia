@@ -179,7 +179,13 @@ function fineCapLibro() {
 }
 /* i libri di Telegram si vedono solo con l'accesso attivo (uscendo, TDLib cancella i file scaricati) e mai nella versione Play */
 function tgLibriAttivi() { return CANALE !== 'play' && !!(S.tg && S.tg.attivo); }
-function libriVisibili() { var tg = tgLibriAttivi(); return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto && (tg || l.src !== 'tg'); }); }
+function libriVisibili() { var tg = tgLibriAttivi(), sn = serieNascoste().length > 0; return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto && (tg || l.src !== 'tg') && !(sn && inSerieNascosta(l)); }); }
+/* serie nascoste per intero: S.imp.serieNasc {chiave: nome}. Vale anche per i libri che si aggiungono alla serie dopo */
+function serieNascoste() { return Object.keys(S.imp.serieNasc || {}); }
+function inSerieNascosta(l) {
+  var n = S.imp.serieNasc || {};
+  return !!(l.serie && n[chiaveSerie(l.serie)]) || (l.serieTutte || []).some(function (x) { return x.n && n[chiaveSerie(x.n)]; });
+}
 
 /* ---------- come sono organizzate le cartelle (i tre modi di Voice) ---------- */
 function modoProposto(voci) {
@@ -887,6 +893,7 @@ function altroLibri() {
     '<button class="voce" data-a="libAggiungiFile">' + I('libro', 22) + '<span class="t">' + T('Aggiungi un file') + '</span></button>' +
     (S.cartLibri.length ? '<button class="voce" data-a="libAggiorna">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna la libreria') + '</span><span class="v">' + (VL.scan || VL.dati ? '<div class="carica"></div>' : '') + '</span></button>' : '') +
     (nasc ? '<button class="voce" data-a="libNascosti">' + I('archivia', 22) + '<span class="t">' + T('Libri nascosti') + '</span><span class="v">' + nasc + '</span></button>' : '') +
+    (serieNascoste().length ? '<button class="voce" data-a="serieNascosteF">' + I('archivia', 22) + '<span class="t">' + T('Serie nascoste') + '</span><span class="v">' + serieNascoste().length + '</span></button>' : '') +
     (window.rigaStatistiche ? rigaStatistiche() : '') + '</div>' +
     '<h3 class="sez">' + T('Lettore') + '</h3><div class="lista">' +
     '<button class="voce" data-a="libRiavScelta">' + I('indietroBase', 22) + '<span class="t">' + T('Riavvolgi alla ripresa') + '</span><span class="v">' + T(RIAVV_L.find(function (x) { return x[0] === riav; })[1]) + '</span>' + I('giu', 16, 2.2) + '</button>' +
@@ -909,6 +916,14 @@ function foglioModo(c, voci, nuova) {
 }
 
 /* ---------- azioni ---------- */
+/* cambia lo stato di un libro (menu del libro e della serie); chi chiama salva e ridisegna */
+function gruppoLibro(l, g) {
+  l.gruppo = g;
+  if (g === 'nuovo') { l.pos = { i: 0, t: 0 }; l.posT = Date.now(); l.segni = l.segni || []; } // "Da iniziare" riparte dall'inizio, come in Voice
+  if (g === 'finito' && S.libroOra === l.id && playing) Lettore.pausa();
+  if (S.libroOra === l.id && g === 'nuovo') Lettore.libroVai(0, 0);
+  if (l.src === 'abs' && window.Abs && absSrv()) { if (g === 'nuovo') { l.posAbs = l.file.length ? null : 0; } Abs.sincronizza(l, g === 'finito'); }
+}
 var AZL = {
   libPref: function (el) {
     var l = S.libri[el.dataset.id]; if (!l) return;
@@ -1037,12 +1052,7 @@ var AZL = {
   },
   libGruppo: function (el) {
     var l = S.libri[el.dataset.id], g = el.dataset.v; if (!l) return;
-    l.gruppo = g;
-    if (g === 'nuovo') { l.pos = { i: 0, t: 0 }; l.segni = l.segni || []; } // "Da iniziare" riparte dall'inizio, come in Voice
-    if (g === 'finito' && S.libroOra === l.id && playing) Lettore.pausa();
-    if (S.libroOra === l.id && g === 'nuovo') Lettore.libroVai(0, 0);
-    if (l.src === 'abs' && window.Abs && absSrv()) { if (g === 'nuovo') { l.posAbs = l.file.length ? null : 0; } Abs.sincronizza(l, g === 'finito'); }
-    salvaStato(); chiudiFoglio().then(render);
+    gruppoLibro(l, g); salvaStato(); chiudiFoglio().then(render);
   },
   libRinomina: function (el) {
     var l = S.libri[el.dataset.id];

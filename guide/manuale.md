@@ -192,6 +192,8 @@ telefono**, **Audiobookshelf** o **Telegram**.
 - **Menu ⋯ del libro**: preferito, modifica (titolo, autore, serie e numero), copertina (dalla cartella, da internet o
   dalla galleria), unisci o dividi, nascondi.
 - **Serie**: in ordine di numero, con i titoli che forse ne fanno parte da aggiungere con un tocco.
+- **Menu ⋯ della serie** (sulla carta o nella sua pagina): segna tutta la serie come ascoltata o da ascoltare, cambia nome,
+  autore, libri e numeri, nascondi. Le serie nascoste si ritrovano in Altro → **Serie nascoste**.
 
 ### Ascolto
 - Velocità e silenzi propri per ogni libro.
