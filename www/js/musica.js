@@ -86,7 +86,18 @@ function tipoAlbum(a) {
   return 'album';
 }
 function nomeTipo(t, plurale) { var x = TIPI_M.find(function (q) { return q[0] === t; }) || TIPI_M[0]; return T(plurale ? x[2] : x[1]); }
-function chiaveB(b) { return (b.artista + '|' + b.titolo).toLowerCase(); } // le playlist valgono anche su un altro telefono
+/* Playlist: ogni brano è salvato con la chiave dei dati del file (k0 = artista|titolo|album), che non cambia quando si
+   correggono titolo o artista nell'app e vale anche su un altro telefono. Le voci salvate prima del 2026-12-25 avevano
+   artista|titolo corretti: si riconoscono ancora e si convertono appena la libreria è letta. */
+function branoPl(k) { return M.perK0[k] || M.perChiave[k] || M.perChiave[k.slice(0, Math.max(0, k.lastIndexOf('|')))] || null; }
+function convertiPl() {
+  var n = 0;
+  Object.keys(S.playlist).forEach(function (id) {
+    var p = S.playlist[id]; p.k = p.k.map(function (k) { var b = !M.perK0[k] && M.perChiave[k]; if (b) n++; return b ? b.k0 : k; });
+  });
+  if (n) salvaStato();
+}
+function chiaveB(b) { return (b.artista + '|' + b.titolo).toLowerCase(); }
 function chiaveBO(b) { return (b.o.artista + '|' + b.o.titolo).toLowerCase(); } // stessa chiave con i dati del file
 function perTraccia(a, b) { return a.disco - b.disco || a.n - b.n || confr(a.titolo, b.titolo); }
 function nomeArtista(b) { return b.artista || T('Artista sconosciuto'); }
@@ -127,6 +138,7 @@ function indicizza(l) {
   Object.keys(M.generi).forEach(function (k) { M.generi[k].brani.sort(function (a, b) { return confr(chiaveNome(a.artista), chiaveNome(b.artista)) || confr(a.album, b.album) || perTraccia(a, b); }); });
   // le copertine non trovate prima del permesso si richiedono
   Object.keys(M.cop).forEach(function (id) { if (!M.cop[id]) delete M.cop[id]; });
+  convertiPl();
 }
 /* ---------- cartelle da cui prendere la musica (modello Poweramp: albero con caselle, le sottocartelle seguono) ---------- */
 /* S.imp.musCart: percorso -> true/false; vale la voce più vicina risalendo l'albero; '' = tutto; nessuna voce = tutto */
@@ -350,21 +362,21 @@ function elencoPl() {
 }
 function braniPl(pl) { // e, in M.plIdx, la posizione di ogni brano nell'elenco salvato
   var l = []; M.plIdx = [];
-  pl.k.forEach(function (k, ki) { var b = M.perChiave[k]; if (b) { l.push(b); M.plIdx.push(ki); } });
+  pl.k.forEach(function (k, ki) { var b = branoPl(k); if (b) { l.push(b); M.plIdx.push(ki); } });
   return l;
 }
 function nuovaPlaylist(brani) {
   return chiediTesto(T('Nuova playlist'), '', T('Crea')).then(function (nome) {
     if (!nome) return null;
     var id = 'pl' + Date.now().toString(36);
-    S.playlist[id] = { nome: nome, k: (brani || []).map(chiaveB), creata: Date.now() };
+    S.playlist[id] = { nome: nome, k: (brani || []).map(function (b) { return b.k0; }), creata: Date.now() };
     salvaStato();
     return id;
   });
 }
 function aggiungiAPl(id, brani) {
   var pl = S.playlist[id]; if (!pl) return;
-  brani.forEach(function (b) { pl.k.push(chiaveB(b)); });
+  brani.forEach(function (b) { pl.k.push(b.k0); });
   salvaStato();
   toast(brani.length === 1 ? T('Aggiunto a') + ' ' + pl.nome : brani.length + ' ' + T('brani aggiunti a') + ' ' + pl.nome);
 }

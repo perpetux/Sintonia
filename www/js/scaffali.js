@@ -274,7 +274,7 @@ var AZS = {
   libCapPagina: function (el) {
     var id = el.dataset.id, i = +el.dataset.i, t = +el.dataset.t || 0, l = S.libri[id]; if (!l) return;
     if (S.libroOra === id) { salto(i, t); if (!playing) ppLibro(); render(); return; }
-    l.pos = { i: i, t: t }; l.posT = Date.now(); salvaStato();
+    l.pos = { i: i, t: t }; l.posT = Date.now(); if (l.gruppo === 'finito') l.gruppo = 'corrente'; salvaStato();
     ascoltaLibro(id, true).then(render);
   },
   serieModifica: function () { var top = V.pila[V.pila.length - 1]; VL.modSerie = VL.modSerie === top.id ? null : top.id; render(); },

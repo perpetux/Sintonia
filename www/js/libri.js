@@ -347,6 +347,7 @@ function ascoltaLibro(id, play) {
     return tgPrepara(l).then(function () { return ascoltaLibro(id, play); }, function () { return ascoltaLibro(id, play); });
   }
   if (!l.file.length) return Promise.resolve();
+  if (play !== false && l.gruppo === 'finito') { l.pos = { i: 0, t: 0 }; l.posT = Date.now(); } // già finito: si ricomincia
   var e = S.corrente && puntata(S.corrente);
   if (e && !altroOra()) salvaPuntata(e);
   S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = id;
@@ -375,9 +376,11 @@ function libroStato(d) {
   if (!l || parti[0] !== l.id) return true;
   var i = +parti[1], cambiato = i !== l.pos.i;
   var p = (d.vuole != null ? !!d.vuole : !!d.playing) && !d.finito && !d.inattivo, c = !!d.caricamento && p;
+  // l'ora della posizione cambia solo se il libro si muove davvero: caricato in pausa non deve sembrare più recente del server
+  var mosso = p || playing || i !== l.pos.i || Math.abs((d.pos || 0) - (l.pos.t || 0)) > 1;
   if (p !== playing || c !== inCarica) cambiato = true;
   playing = p; inCarica = c;
-  if (d.pos != null && (p || d.pos > 0 || cambiato)) { l.pos = { i: i, t: d.pos }; l.posT = Date.now(); }
+  if (d.pos != null && (p || d.pos > 0 || cambiato)) { l.pos = { i: i, t: d.pos }; if (mosso) l.posT = Date.now(); }
   if (d.dur && l.file[i] && Math.abs((l.file[i].dur || 0) - d.dur) > 1) l.file[i].dur = d.dur;
   if (p) { l.ultimo = Date.now(); if (VL.riprese && d.pos > 5) VL.riprese = 0; }
   if (Date.now() - (VL.salvato || 0) > 15000 || cambiato && !playing) { VL.salvato = Date.now(); salvaStato(); }
@@ -420,7 +423,7 @@ function libroFinito() {
 function ppLibro() {
   var l = libroOra(); if (!l) return;
   if (playing) { Lettore.pausa(); return; }
-  if (l.gruppo === 'finito') { l.gruppo = 'corrente'; l.pos = { i: 0, t: 0 }; ascoltaLibro(l.id); return; }
+  if (l.gruppo === 'finito') { l.gruppo = 'corrente'; l.pos = { i: 0, t: 0 }; l.posT = Date.now(); ascoltaLibro(l.id); return; }
   inPartenza(); l.ultimo = Date.now(); if (l.gruppo === 'nuovo') l.gruppo = 'corrente';
   // riavvolgi alla ripresa (Voice: "Auto rewind")
   var r = S.imp.libRiav != null ? S.imp.libRiav : 2;
@@ -1004,7 +1007,7 @@ var AZL = {
     chiudiFoglio().then(function () { return conferma(T('Togliere la cartella dalla libreria?'), T('Togli'), true); }).then(function (si) {
       if (!si) return;
       if (S.libroOra && S.libri[S.libroOra] && S.libri[S.libroOra].cart === u) { Lettore.ferma(); S.libroOra = null; playing = false; renderMini(); }
-      Object.keys(S.libri).forEach(function (id) { if (S.libri[id].cart === u) delete S.libri[id]; });
+      Object.keys(S.libri).forEach(function (id) { if (S.libri[id].cart === u) togliLibro(id); }); // i progressi restano da parte per 180 giorni
       S.cartLibri = S.cartLibri.filter(function (x) { return x.uri !== u; });
       LibriN.togli(u); salvaStato(); render();
     });

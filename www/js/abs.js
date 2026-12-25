@@ -172,13 +172,15 @@ function absUnisciProgresso(lista) {
     absPosDa(l, p.currentTime || 0); l.posT = srvT;
     l.gruppo = p.isFinished ? 'finito' : (p.currentTime || 0) > 0 ? 'corrente' : l.gruppo === 'finito' ? 'nuovo' : l.gruppo;
     if (srvT > (l.ultimo || 0) && (p.currentTime || 0) > 0) l.ultimo = srvT;
+    if (l.id === S.libroOra && l.file.length) Lettore.libroVai(l.pos.i, l.pos.t); // caricato in pausa: anche il lettore va al punto nuovo
   });
 }
-function absUnisciSegni(lista) {
-  libriVisibiliAbs().forEach(function (l) {
-    var suoi = lista.filter(function (b) { return b.libraryItemId === l.abs.item; });
+function absUnisciSegni(lista, solo) { // solo: la lista riguarda un libro, gli altri non si toccano
+  (solo ? [solo] : libriVisibiliAbs()).forEach(function (l) {
+    var via = l.segniVia || [];
+    var suoi = lista.filter(function (b) { return b.libraryItemId === l.abs.item && via.indexOf(b.time) < 0; });
     if (!l.file.length) { l.segniAbs = suoi; return; }
-    l.segni = (l.segni || []).filter(function (g) { return g.absT == null || suoi.some(function (b) { return Math.abs(b.time - g.absT) < 0.5; }); }); // tolti altrove
+    l.segni = (l.segni || []).filter(function (g) { return g.absT == null || g.absDa || suoi.some(function (b) { return Math.abs(b.time - g.absT) < 0.5; }); }); // tolti altrove
     suoi.forEach(function (b) {
       var g = l.segni.find(function (x) { return x.absT != null && Math.abs(x.absT - b.time) < 0.5; });
       if (g) { if (b.title && !g.nome) g.nome = b.title; return; }
@@ -188,7 +190,20 @@ function absUnisciSegni(lista) {
   });
 }
 function libriVisibiliAbs() { return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return l.src === 'abs'; }); }
+/* segnalibri: finché il server non conferma restano da inviare (absDa: POST nuovo, PATCH rinominato; segniVia: da togliere) */
+function absInviaSegno(l, g) {
+  var m = g.absDa; if (!m) return Promise.resolve();
+  return Abs.chiamata(m, '/api/me/item/' + l.abs.item + '/bookmark', { time: g.absT, title: g.nome || nomeSegno(l, g) }).then(function () { if (g.absDa === m) delete g.absDa; salvaStato(); }, function () {});
+}
+function absTogliSegno(l, t) {
+  function tolto() { l.segniVia = (l.segniVia || []).filter(function (x) { return x !== t; }); if (!l.segniVia.length) delete l.segniVia; salvaStato(); }
+  return Abs.chiamata('DELETE', '/api/me/item/' + l.abs.item + '/bookmark/' + t).then(tolto, function (e) { if (/404/.test(e && e.message)) tolto(); });
+}
 function absInviaInSospeso() {
+  libriVisibiliAbs().forEach(function (l) {
+    (l.segni || []).forEach(function (g) { if (g.absDa) absInviaSegno(l, g); });
+    (l.segniVia || []).slice().forEach(function (t) { absTogliSegno(l, t); });
+  });
   return Promise.all(libriVisibiliAbs().filter(function (l) { return l.absInviare; }).map(function (l) {
     var x = l.absInviare;
     return Abs.chiamata('PATCH', '/api/me/progress/' + l.abs.item, { currentTime: x.t, duration: x.d, progress: x.d ? x.t / x.d : 0, isFinished: x.fine, lastUpdate: x.q })
@@ -220,7 +235,7 @@ function absPrepara(l) {
     else if (l.absInviare && l.absInviare.q > srvQ) locale = true;      // posizione nostra non ancora inviata
     else if (!l.posT || srvQ > l.posT + 2000) absPosDa(l, srvT);        // il server è più recente (altro dispositivo)
     else locale = true;
-    if (l.segniAbs) { absUnisciSegni(l.segniAbs.map(function (b) { return Object.assign({}, b, { libraryItemId: l.abs.item }); })); delete l.segniAbs; }
+    if (l.segniAbs) { absUnisciSegni(l.segniAbs.map(function (b) { return Object.assign({}, b, { libraryItemId: l.abs.item }); }), l); delete l.segniAbs; }
     VA.sess = { id: ses.id, libro: l.id, ultimo: Date.now() }; l.absSess = ses.id;
     VA.pronti[l.id] = true;
     if (locale && Math.abs(posAssoluta(l) - srvT) > 2) Abs.sincronizza(l);   // il server riceve subito la posizione del telefono
@@ -329,18 +344,19 @@ Object.assign(AZ, AZA);
     segna.apply(this, arguments);
     var l = libroOra(); if (!l || l.src !== 'abs' || !absSrv()) return;
     var g = l.segni[l.segni.length - 1], t = Math.round(((l.file[g.i] || {}).inizio || 0) + g.t);
-    g.absT = t;
-    Abs.chiamata('POST', '/api/me/item/' + l.abs.item + '/bookmark', { time: t, title: nomeSegno(l, g) }).catch(function () {});
+    g.absT = t; g.absDa = 'POST'; salvaStato();
+    if (l.segniVia) l.segniVia = l.segniVia.filter(function (x) { return x !== t; });
+    absInviaSegno(l, g);
   };
   AZ.libSegnoVia = function (el) {
     var l = libroOra(), g = l && (l.segni || []).find(function (x) { return String(x.quando) === el.dataset.q; });
     via.apply(this, arguments);
-    if (l && g && l.src === 'abs' && g.absT != null && absSrv()) Abs.chiamata('DELETE', '/api/me/item/' + l.abs.item + '/bookmark/' + g.absT).catch(function () {});
+    if (l && g && l.src === 'abs' && g.absT != null && absSrv()) { (l.segniVia = l.segniVia || []).push(g.absT); salvaStato(); absTogliSegno(l, g.absT); }
   };
   AZ.libSegnoSalva = function () {
     var l = libroOra(), g = l && (l.segni || []).find(function (x) { return x.quando === VL.segno; });
     salva.apply(this, arguments);
-    if (l && g && l.src === 'abs' && g.absT != null && absSrv()) Abs.chiamata('PATCH', '/api/me/item/' + l.abs.item + '/bookmark', { time: g.absT, title: g.nome || nomeSegno(l, g) }).catch(function () {});
+    if (l && g && l.src === 'abs' && g.absT != null && absSrv()) { if (g.absDa !== 'POST') g.absDa = 'PATCH'; salvaStato(); absInviaSegno(l, g); }
   };
 })();
 

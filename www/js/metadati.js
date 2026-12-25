@@ -500,25 +500,44 @@ function pagControlla() {
 }
 
 /* ---------- scrittura nei file (solo su richiesta) ---------- */
+/* album tra i Preferiti: la chiave segue i dati nuovi del file, il posto in griglia resta */
+function spostaPrefAlbum(da, a) {
+  var v = idPref('album', da), n = idPref('album', a), p = S.prefM[v]; if (!p || S.prefM[n]) return;
+  delete S.prefM[v]; p.k = a; S.prefM[n] = p;
+  S.ordineM.forEach(function (o) { if (o.t === 'p' && o.id === v) o.id = n; });
+  Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = S.cartelle[c].pids.map(function (x) { return x === v ? n : x; }); });
+}
 function scriviAlbum(a) {
-  var c = S.musicaAlb[a.k0];
-  var voci = a.brani.map(function (b) { return { id: +b.id.slice(1), titolo: b.titolo, artista: b.artista, album: b.album, anno: b.anno || 0, n: b.n || 0 }; });
-  Musica.scriviTag(voci, c && c.cop || '', a.id).then(function (r) {
+  var c = S.musicaAlb[a.k0], cop = c && c.cop || '';
+  // si scrivono solo i campi corretti nell'app: quelli non toccati restano come sono nel file
+  var voci = [], nuovi = {};
+  a.brani.forEach(function (b) {
+    var f = S.musicaFix[b.k0] || {}, v = { id: +b.id.slice(1) };
+    ['titolo', 'artista', 'album', 'anno', 'n'].forEach(function (k) { if (f[k] && f[k] !== b.o[k]) v[k] = f[k]; });
+    if (Object.keys(v).length > 1 || cop) voci.push(v);
+    nuovi[b.id] = Object.assign({}, b.o, v);
+  });
+  if (!voci.length) { toast(T('Niente da controllare')); return; }
+  Musica.scriviTag(voci, cop, a.id).then(function (r) {
     if (!r || r.annullato) return;
     var fatti = {}; (r.ok || []).forEach(function (id) { fatti['m' + id] = 1; });
-    // i dati corretti ora sono quelli del file: le chiavi (playlist, correzioni, copertina) passano ai nuovi dati
-    var nuoviA = {}, kNuova;
+    // i dati corretti ora sono quelli del file: le chiavi (playlist, correzioni, copertina, preferiti) passano ai nuovi dati
+    var nuoviA = {}, album = '', cambi = {}, tutti = true;
     a.brani.forEach(function (b) {
-      if (!fatti[b.id]) return;
-      var vecchia = chiaveBO(b), nuova = chiaveB(b);
-      if (vecchia !== nuova) Object.keys(S.playlist).forEach(function (id) { S.playlist[id].k = S.playlist[id].k.map(function (k) { return k === vecchia ? nuova : k; }); });
+      if (!fatti[b.id]) { if (voci.some(function (v) { return 'm' + v.id === b.id; })) tutti = false; return; }
+      var o = nuovi[b.id], f = S.musicaFix[b.k0], k = chiaveOrig(o);
+      cambi[b.k0] = k; album = album || o.album;
       delete S.musicaFix[b.k0];
-      nuoviA[b.artista] = (nuoviA[b.artista] || 0) + 1;
+      if (f && f.cop) S.musicaFix[k] = { manuale: true, cop: f.cop }; // la copertina del singolo brano resta dell'app
+      nuoviA[o.artista] = (nuoviA[o.artista] || 0) + 1;
     });
-    kNuova = chiaveAlbum(a.brani[0].album, Object.keys(nuoviA).sort(function (x, y) { return nuoviA[y] - nuoviA[x]; })[0] || '');
-    if (kNuova !== a.k0) {
-      if (S.musicaAlb[a.k0]) { S.musicaAlb[kNuova] = S.musicaAlb[a.k0]; delete S.musicaAlb[a.k0]; }
-      S.musicaVer[kNuova] = { q: Date.now(), e: 'ok' }; delete S.musicaVer[a.k0]; delete S.musicaProp[a.k0];
+    if (!Object.keys(cambi).length) { toast(T('Scrittura non riuscita')); console.warn(r.errori); return; }
+    Object.keys(S.playlist).forEach(function (id) { S.playlist[id].k = S.playlist[id].k.map(function (k) { return cambi[k] || k; }); });
+    var kNuova = chiaveAlbum(album, Object.keys(nuoviA).sort(function (x, y) { return nuoviA[y] - nuoviA[x]; })[0] || '');
+    if (kNuova !== a.k0 && !a.sciolti) {
+      if (S.musicaAlb[a.k0]) { S.musicaAlb[kNuova] = S.musicaAlb[a.k0]; if (tutti) delete S.musicaAlb[a.k0]; }
+      S.musicaVer[kNuova] = { q: Date.now(), e: 'ok' };
+      if (tutti) { delete S.musicaVer[a.k0]; delete S.musicaProp[a.k0]; spostaPrefAlbum(a.k0, kNuova); }
     }
     delete M.cop[a.id];
     salvaStato();

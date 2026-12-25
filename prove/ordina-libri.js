@@ -33,7 +33,7 @@ const { chromium } = require('playwright'); const path = require('path');
   v('scheda Audiobookshelf: solo i libri del server', JSON.stringify((await titoli()).sort()) === JSON.stringify(['Remoto Due', 'Remoto Uno']), await titoli());
   v('scelta ricordata', await pg.evaluate(() => S.imp.libFonte === 'abs'));
   await clic('[data-a="vista"]'); await att(400); await foto('3-ordina');
-  v('foglio Ordina: 9 criteri, Automatico scelto', await pg.evaluate(() => document.querySelectorAll('#foglio [data-a="vistaOrdL"]').length === 9 && !!document.querySelector('#foglio [data-k="auto"] .dx')));
+  v('foglio Ordina: 9 criteri, Automatico scelto', await pg.evaluate(() => document.querySelectorAll('#foglio [data-a="vistaOrdL"]').length === 9 && !!document.querySelector('#foglio [data-k="auto"].on')));
   await clic('#foglio [data-a="vistaOrdL"][data-k="anno"]'); await att(500);
   v('anno di pubblicazione: prima il più recente', JSON.stringify(await titoli()) === JSON.stringify(['Remoto Due', 'Remoto Uno']), await titoli());
   await pg.evaluate(() => { AZ.libFonteMenu(); document.querySelector('#foglio [data-a="libFonteV"][data-v="tel"]').click(); }); await att(400); await att(300);

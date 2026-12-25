@@ -4,6 +4,17 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- Sync between two phones: a podcast is removed from the other phone only when you unsubscribe; a feed that does not answer no longer removes it, and no longer breaks folders, order or queue
+- Sync: played, archived and in-progress marks also reach episodes that arrive later; an episode loaded and paused moves to the newer position; a phone with a wrong clock no longer wins every time
+- Feeds: played, started, archived, queued or bookmarked episodes are kept even if the feed is empty, shortened or changes its identifiers; a moved feed is followed only if the new address works
+- Saving: if the phone is out of space you are told and the app keeps trying; a damaged entry no longer stops the app from opening
+- Restore: only a real Sintonia backup is accepted
+- Music: writing tags to files keeps a copy of the original until the new file has been checked, and writes only the fields you corrected; playlists no longer lose tracks after correcting or undoing corrections; folders of favorites no longer empty at restart
+- Audiobookshelf: a paused book no longer overwrites newer progress from the server; bookmarks made offline are sent later; a finished book starts again from the beginning
+- Audiobooks: removing a folder keeps your progress for 180 days
+- Android backup: the Telegram session is no longer included
+- Downloading several episodes at once and the end-of-episode timer (the queue no longer loses an item) fixed
+- Player easier to read, Large folder with whole covers and names, order choices all visible in "Order and view"
 - Dot on podcast covers: it now follows the latest episode only, and disappears when you open the podcast or start, finish or archive that episode
 - Audiobooks: ⋯ menu for a whole series: mark as played or unplayed (with undo), edit name, author, books and numbers, hide; hidden series are listed in More
 - Equalizer: 10 bands with live curve, 10 ready-made curves and your own, separate for Music, Talk (podcasts and audiobooks) and Radio; it also applies in Android Auto with the app closed and works on every phone, with automatic headroom so raised bands do not distort

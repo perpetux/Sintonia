@@ -104,7 +104,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await fino(() => M.brani && M.perId.m1 && M.perId.m1.o.titolo === 'Come Together');
   v('dopo la scrittura: niente più correzioni per quell\'album, dati dal file', await pg.evaluate(() => M.perId.m1.titolo === 'Come Together' && !M.perId.m1.fix && !S.musicaFix['the beatles|come togther|abbey road']), await pg.evaluate(() => [M.perId.m1, Object.keys(S.musicaFix)]));
   v('copertina e controllo passati alla nuova chiave', await pg.evaluate(() => !!S.musicaAlb['abbey road|the beatles'] && /ab2600/.test(S.musicaAlb['abbey road|the beatles'].cop)), await pg.evaluate(() => S.musicaAlb));
-  v('playlist migrata', await pg.evaluate(() => S.playlist.pl1.k[0] === 'the beatles|something' && braniPl(S.playlist.pl1).length === 1), await pg.evaluate(() => S.playlist.pl1));
+  v('playlist migrata', await pg.evaluate(() => /^the beatles\|something\|abbey road$/.test(S.playlist.pl1.k[0]) && braniPl(S.playlist.pl1).length === 1), await pg.evaluate(() => S.playlist.pl1));
 
   // togli tutte le correzioni
   await clic('.testa [data-a="musMenu"]'); await att(400); await clic('#foglio [data-a="metaAnnullaTutto"]'); await att(500); await clic('#foglio [data-a="confSi"]'); await att(1200);

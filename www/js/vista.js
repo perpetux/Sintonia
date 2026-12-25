@@ -73,7 +73,7 @@ function rigaVista() {
 }
 function sceltaOrd(az, l, att) {
   return '<div class="menu-v">' + l.map(function (x) {
-    return '<button data-a="' + az + '" data-k="' + x[0] + '"><span>' + T(x[1]) + '</span>' + (att === x[0] ? '<span class="dx">' + I('spunta', 22, 2.4) + '</span>' : '') + '</button>';
+    return '<button' + (att === x[0] ? ' class="on" aria-pressed="true"' : '') + ' data-a="' + az + '" data-k="' + x[0] + '"><span>' + T(x[1]) + '</span></button>';
   }).join('') + '</div>';
 }
 function rigaColonne(sez) {

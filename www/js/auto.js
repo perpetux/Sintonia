@@ -153,6 +153,7 @@ function musicaAuto() {
 }
 var autoUltimo = '', tAuto = null;
 function scriviAutoOra() {
+  if (!V_PRONTO) return;
   clearTimeout(tAuto); tAuto = null;
   try {
     var j = JSON.stringify(datiAuto());
