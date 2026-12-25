@@ -318,8 +318,7 @@ function contaBadge(pid) {
   var m = S.imp.badge || 'pallino';
   if (m === 'nessuno') return 0;
   if (m === 'daAscoltare') return (S.ep[pid] || []).filter(function (e) { return !e.ascoltata; }).length;
-  var n = nuoveDi(pid);
-  return m === 'pallino' ? (n ? -1 : 0) : n;
+  return m === 'pallino' ? (haPallino(pid) ? -1 : 0) : nuoveDi(pid);
 }
 function contaBadgeCartella(c) {
   var tot = 0, pall = false;
@@ -789,7 +788,7 @@ function render() {
   if (gestoInCorso()) { tRender = setTimeout(render, 150); return; }
   if (window.scriveLibri && scriveLibri()) { riempi($('#ris-libri'), corpoLibri()); return; }
   var top = V.pila[V.pila.length - 1], chiave, html;
-  if (top && top.tipo === 'podcast') { chiave = 'pod:' + top.id; html = pagPodcast(top.id); }
+  if (top && top.tipo === 'podcast') { chiave = 'pod:' + top.id; html = pagPodcast(top.id); podcastVisto(top.id); }
   else if (top && top.tipo === 'segnalibri') { chiave = 'segnalibri'; html = pagSegnalibri(); }
   else if (top && top.tipo === 'statistiche') { chiave = 'statistiche'; html = pagStatistiche(); }
   else if (top && top.tipo === 'playlist') { chiave = 'playlist'; html = pagPlaylist(); }

@@ -22,7 +22,32 @@ const path = require('path');
   });
   v('una puntata uscita dopo l\'iscrizione è nuova', r.agg === 1 && r.novita === 1);
   v('pallino sulla copertina (predefinito)', r.pallini === 1);
-  // ascoltata → il pallino sparisce
+  // aperto il podcast: il pallino sparisce e non torna, la puntata resta in Novità
+  await pg.click('#griglia [data-a="apriPod"][data-id="' + r.pid + '"]'); await pg.waitForTimeout(400);
+  await pg.goBack(); await pg.waitForTimeout(400);
+  v('aperto il podcast: il pallino sparisce, in Novità resta', await pg.evaluate(() => !!document.querySelector('#griglia') && !document.querySelector('#griglia .badge') && tutteNuove().length === 1));
+  await pg.waitForTimeout(700);
+  v('l\'apertura è salvata (vale anche dopo il riavvio)', await pg.evaluate(pid => DB.leggi('podcast').then(p => p[pid].visto > 0), r.pid));
+  v('col numero la puntata si conta ancora', await pg.evaluate(() => { S.imp.badge = 'nuove'; render(); var t = document.querySelector('#griglia .badge'); S.imp.badge = 'pallino'; render(); return !!t && t.textContent === '1'; }));
+  // come Pocket Casts: conta solo l'ultima uscita
+  const c = await pg.evaluate(pid => {
+    var pall = () => { render(); return document.querySelectorAll('#griglia .badge.s').length === 1; }, o = {};
+    var l = S.ep[pid].map(e => Object.assign({}, e)); l.unshift(Object.assign({}, l[0], { guid: 'ancora-piu-nuova', data: Date.now() }));
+    unisciPuntate(pid, l, false); var u = S.ep[pid].find(e => e.guid === 'ancora-piu-nuova');
+    o.torna = pall();
+    u.pos = 30; o.iniziata = !pall(); u.pos = 0;
+    archivia(u, true); o.archiviata = !pall() && tutteNuove().length === 1; archivia(u, false); u.nuova = true;
+    u.data = Date.now() - 20 * 864e5; S.ep[pid].forEach(e => { if (e !== u) e.data = Math.min(e.data, u.data - 1); });
+    o.vecchia = pall();
+    segnaAscoltata(u, true); o.ascoltata = !pall();
+    var n = S.ep[pid].find(e => e.guid === 'nuovissima'); n.data = Date.now(); S.podcast[pid].visto = 0; o.pronta = pall();
+    return o;
+  }, r.pid);
+  v('arriva un\'altra puntata: il pallino torna', c.torna);
+  v('ultima puntata iniziata: sparisce', c.iniziata);
+  v('ultima archiviata: sparisce anche se ce n\'è una nuova precedente', c.archiviata);
+  v('nessuna scadenza', c.vecchia);
+  v('ultima ascoltata: sparisce', c.ascoltata && c.pronta);
   v('ascoltata: il pallino sparisce', await pg.evaluate(pid => { segnaAscoltata(tutteNuove()[0], true); render(); return !document.querySelector('#griglia .badge') && tutteNuove().length === 0; }, r.pid));
   // più vecchia di 14 giorni: non è più nuova
   v('dopo 14 giorni non è più nuova', await pg.evaluate(() => { var e = Object.values(S.ep)[1][0]; e.nuova = true; e.ascoltata = false; e.data = Date.now() - 15 * 864e5; return !eNuova(e); }));
