@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.click('#foglio [data-a="vistaOrd"][data-k="nome"]'); await att(400);
   const nomi = await pg.evaluate(() => S.ordine.filter(o => o.t === 'p').map(o => S.podcast[o.id].titolo));
   v('ordine per nome applicato alla griglia', nomi.join('|') === nomi.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })).join('|'), nomi);
-  v('foglio ancora aperto con la scelta segnata', await pg.evaluate(() => !!document.querySelector('#foglio.aperto [data-a="vistaOrd"][data-k="nome"] .dx')));
+  v('foglio ancora aperto con la scelta segnata', await pg.evaluate(() => !!document.querySelector('#foglio.aperto [data-a="vistaOrd"][data-k="nome"].on')));
   await pg.click('#foglio [data-a="vistaCol"][data-v="5"]'); await att(300);
   v('colonne: 5 nei podcast', await pg.evaluate(() => misure().n === 5 && /repeat\(5/.test(document.querySelector('#griglia').style.gridTemplateColumns)));
   await pg.click('#foglio [data-a="vistaBadge"][data-v="nessuno"]'); await att(300);

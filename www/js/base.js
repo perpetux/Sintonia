@@ -60,17 +60,22 @@ var DB = (function () {
     aperto = new Promise(function (ok, ko) {
       var r = indexedDB.open('sintonia', 1);
       r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
-      r.onsuccess = function () { ok(r.result); };
+      r.onsuccess = function () { r.result.onclose = function () { aperto = null; }; ok(r.result); }; // chiusa dal sistema: si riapre alla prossima
       r.onerror = function () { ko(r.error); };
     });
+    aperto.catch(function () { aperto = null; });
     return aperto;
   }
-  function tx(modo, f) {
+  function tx(modo, f, giro) {
     return apri().then(function (db) {
       return new Promise(function (ok, ko) {
-        var t = db.transaction('kv', modo), st = t.objectStore('kv'), r = f(st);
+        var t;
+        try { t = db.transaction('kv', modo); } // connessione caduta: si riapre una volta
+        catch (e) { aperto = null; if (giro) ko(e); else tx(modo, f, true).then(ok, ko); return; }
+        var st = t.objectStore('kv'), r = f(st);
         t.oncomplete = function () { ok(r && r.result); };
         t.onerror = function () { ko(t.error); };
+        t.onabort = function () { ko(t.error || new Error('scrittura annullata')); }; // memoria piena
       });
     });
   }
@@ -183,7 +188,9 @@ function scaricaTesto(url) {
   }, function () { throw new Error(T('server non raggiungibile')); });
 }
 function leggiFeed(url) {
-  return scaricaTesto(url).then(function (t) { return parseFeed(t, url); });
+  var t0; // un server che non risponde mai non tiene fermo l'aggiornamento degli altri
+  return Promise.race([scaricaTesto(url), new Promise(function (ok, ko) { t0 = setTimeout(function () { ko(new Error(T('server non raggiungibile'))); }, 60000); })])
+    .finally(function () { clearTimeout(t0); }).then(function (t) { return parseFeed(t, url); });
 }
 
 /* Note della puntata: solo testo, paragrafi, elenchi e link; i tempi "12:30" diventano link al punto. */

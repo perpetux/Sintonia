@@ -33,9 +33,11 @@ var S = {
   libriPersi: [],      // progressi dei libri spariti dalla fonte, ripresi quando il libro ricompare (libri.js, conservaLibro)
   musRec: [],          // ultime liste di musica ascoltate, per Android Auto: [{k: nome, ids, q: quando}] (auto.js)
   tg: null,             // Telegram (telegram.js): {attivo, canali: {chatId: {t, dest: 'libri'|'musica'}}}
+  tolti: {},            // pid -> ora in cui l'iscrizione è stata tolta qui (sync.js: solo questi si tolgono dagli altri telefoni)
   dl: {}                // eid -> {letti, totale}  (solo in memoria)
 };
 var idx = {};           // eid -> puntata
+var V_PRONTO = false;   // libreria letta dall'archivio: prima non si salva e non si tocca niente
 
 // null = usa il valore generale. dopoAscolto: ore dopo l'ascolto (0 subito, -1 mai)
 var IMP_POD = { auto: null, tieni: null, dopoAscolto: null, vel: 0, inizio: 0, fine: 0, ordine: null };
@@ -102,45 +104,68 @@ function assicuraCopertina(pid) {
 function assicuraCopertine() { Object.keys(S.podcast).forEach(assicuraCopertina); }
 
 /* ---------- salvataggio ---------- */
+/* un salvataggio non riuscito (memoria piena, archivio chiuso) si ritenta e si dice una volta sola */
+var salvaKo = { t: 0, detto: false, stato: false };
+function salvataggioFallito(e) {
+  console.warn('salvataggio non riuscito', e);
+  if (!salvaKo.detto && window.toast) { salvaKo.detto = true; toast(T('Salvataggio non riuscito')); }
+  clearTimeout(salvaKo.t);
+  salvaKo.t = setTimeout(function () { if (salvaKo.stato) salvaStato(); salvaPodcastOra(); }, 20000);
+}
 var salvaStato = rimbalzo(function () {
+  if (!V_PRONTO) return; // libreria non ancora letta: si scriverebbe uno stato vuoto
   if (window.aggiornaScorciatoie) aggiornaScorciatoie();
   if (window.scriviAuto) scriviAuto();
   DB.scrivi('stato', { ordine: S.ordine, cartelle: S.cartelle, coda: S.coda, corrente: S.corrente, segnalibri: S.segnalibri, imp: S.imp,
-    radio: S.radio, ordineR: S.ordineR, recentiR: S.recentiR, brani: S.brani, radioOra: S.radioOra, playlist: S.playlist, ordineM: S.ordineM, prefM: S.prefM, musicaOra: S.musicaOra, musicaFix: S.musicaFix, musicaAlb: S.musicaAlb, musicaVer: S.musicaVer, musicaProp: S.musicaProp, stat: S.stat, plP: S.plP, plOrd: S.plOrd, libri: S.libri, cartLibri: S.cartLibri, libroOra: S.libroOra, absSrv: S.absSrv, abitudini: S.abitudini, tg: S.tg, musRec: S.musRec, libriPersi: S.libriPersi });
+    radio: S.radio, ordineR: S.ordineR, recentiR: S.recentiR, brani: S.brani, radioOra: S.radioOra, playlist: S.playlist, ordineM: S.ordineM, prefM: S.prefM, musicaOra: S.musicaOra, musicaFix: S.musicaFix, musicaAlb: S.musicaAlb, musicaVer: S.musicaVer, musicaProp: S.musicaProp, stat: S.stat, plP: S.plP, plOrd: S.plOrd, libri: S.libri, cartLibri: S.cartLibri, libroOra: S.libroOra, absSrv: S.absSrv, abitudini: S.abitudini, tg: S.tg, musRec: S.musRec, libriPersi: S.libriPersi, tolti: S.tolti })
+    .then(function () { salvaKo.stato = false; salvaKo.detto = false; }, function (e) { salvaKo.stato = true; salvataggioFallito(e); });
 }, 300);
 var daSalvare = {};
 var salvaPodcastOra = rimbalzo(function () {
-  DB.scrivi('podcast', S.podcast);
-  Object.keys(daSalvare).forEach(function (pid) { if (S.ep[pid]) DB.scrivi('ep:' + pid, S.ep[pid]); });
-  daSalvare = {};
+  if (!V_PRONTO) return;
+  DB.scrivi('podcast', S.podcast).catch(salvataggioFallito);
+  scriviPuntate();
 }, 400);
+function scriviPuntate() {
+  var pids = Object.keys(daSalvare); daSalvare = {};
+  pids.forEach(function (pid) {
+    if (S.ep[pid]) DB.scrivi('ep:' + pid, S.ep[pid]).catch(function (e) { daSalvare[pid] = 1; salvataggioFallito(e); });
+  });
+}
 function salvaPodcast(pid) { if (pid) daSalvare[pid] = 1; salvaPodcastOra(); }
 /* subito, senza attesa: quando l'app va in secondo piano i timer possono non partire più */
 function salvaPodcastSubito(pid) {
   if (pid) daSalvare[pid] = 1;
-  Object.keys(daSalvare).forEach(function (k) { if (S.ep[k]) DB.scrivi('ep:' + k, S.ep[k]); });
-  daSalvare = {};
+  if (V_PRONTO) scriviPuntate();
 }
 function salvaPuntata(e) { salvaPodcast(e.pid); }
 
 function caricaTutto() {
   return Promise.all([DB.leggi('stato'), DB.leggi('podcast')]).then(function (r) {
     var st = r[0] || {};
-    ['ordine', 'cartelle', 'coda', 'corrente', 'segnalibri', 'radio', 'ordineR', 'recentiR', 'brani', 'radioOra', 'playlist', 'ordineM', 'prefM', 'musicaOra', 'musicaFix', 'musicaAlb', 'musicaVer', 'musicaProp', 'stat', 'plP', 'plOrd', 'libri', 'cartLibri', 'libroOra', 'absSrv', 'abitudini', 'tg', 'musRec', 'libriPersi'].forEach(function (k) { if (st[k] != null) S[k] = st[k]; });
+    ['ordine', 'cartelle', 'coda', 'corrente', 'segnalibri', 'radio', 'ordineR', 'recentiR', 'brani', 'radioOra', 'playlist', 'ordineM', 'prefM', 'musicaOra', 'musicaFix', 'musicaAlb', 'musicaVer', 'musicaProp', 'stat', 'plP', 'plOrd', 'libri', 'cartLibri', 'libroOra', 'absSrv', 'abitudini', 'tg', 'musRec', 'libriPersi', 'tolti'].forEach(function (k) { if (st[k] != null) S[k] = st[k]; });
+    sanaStato(S);
     if (st.imp) for (var k in st.imp) S.imp[k] = st.imp[k];
     // 2026-12-11: a fine coda si continua (riproduzione intelligente); chi aveva "Fermati" passa una volta sola
     if (!S.imp.fineCoda2) { if (S.imp.fineCoda === 'ferma') S.imp.fineCoda = 'intelligente'; S.imp.fineCoda2 = 1; }
-    S.podcast = r[1] || {};
+    S.podcast = sanaPodcast(r[1]);
     return Promise.all(Object.keys(S.podcast).map(function (pid) {
-      return DB.leggi('ep:' + pid).then(function (l) { S.ep[pid] = l || []; });
+      return DB.leggi('ep:' + pid).then(function (l) { S.ep[pid] = sanaPuntate(l, pid); });
     }));
   }).then(function () {
     rifaiIndice();
+    return S.imp.sync ? DB.leggi('syncBase').then(syncRicorda, function () {}) : null;
+  }).then(function () {
+    V_PRONTO = true;
     // pulizia: niente riferimenti a podcast o puntate spariti
     S.ordine = S.ordine.filter(function (o) { return o.t === 'c' ? S.cartelle[o.id] : S.podcast[o.id]; });
-    Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = S.cartelle[c].pids.filter(function (p) { return S.podcast[p] || S.radio[p]; }); });
+    Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = S.cartelle[c].pids.filter(function (p) { return S.podcast[p] || S.radio[p] || S.prefM[p]; }); });
     S.ordineR = S.ordineR.filter(function (o) { return o.t === 'c' ? S.cartelle[o.id] : S.radio[o.id]; });
     S.ordineM = (S.ordineM || []).filter(function (o) { return o.t === 'c' ? S.cartelle[o.id] : S.prefM[o.id]; });
+    // preferiti della Musica rimasti fuori dalla griglia (fino alla build 174 le loro cartelle si svuotavano a ogni avvio)
+    var inGriglia = {}; S.ordineM.forEach(function (o) { if (o.t === 'p') inGriglia[o.id] = 1; });
+    Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids.forEach(function (p) { inGriglia[p] = 1; }); });
+    Object.keys(S.prefM).forEach(function (p) { if (!inGriglia[p]) S.ordineM.push({ t: 'p', id: p, dim: '1' }); });
     if (S.radioOra && !S.radio[S.radioOra]) S.radioOra = null;
     S.coda = S.coda.filter(function (e) { return idx[e]; });
     if (!S.imp.sistemaNuove1) {
@@ -155,50 +180,123 @@ function caricaTutto() {
   });
 }
 
+/* dati con la forma giusta anche se l'archivio o una copia sono rovinati: una voce rotta si salta, l'app parte lo stesso */
+function eOggetto(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function sanaStato(st) {
+  ['cartelle', 'radio', 'playlist', 'musicaFix', 'musicaAlb', 'musicaVer', 'musicaProp', 'prefM', 'libri', 'tolti', 'imp'].forEach(function (k) { if (!eOggetto(st[k])) st[k] = {}; });
+  ['ordine', 'coda', 'segnalibri', 'ordineR', 'recentiR', 'brani', 'ordineM', 'cartLibri', 'libriPersi', 'musRec'].forEach(function (k) { if (!Array.isArray(st[k])) st[k] = []; });
+  ['cartelle', 'radio', 'playlist', 'prefM', 'libri'].forEach(function (k) { Object.keys(st[k]).forEach(function (id) { if (!eOggetto(st[k][id])) delete st[k][id]; }); });
+  Object.keys(st.cartelle).forEach(function (c) {
+    var x = st.cartelle[c]; x.nome = String(x.nome == null ? '' : x.nome);
+    x.pids = (Array.isArray(x.pids) ? x.pids : []).filter(function (p) { return typeof p === 'string'; });
+  });
+  Object.keys(st.playlist).forEach(function (p) { if (!Array.isArray(st.playlist[p].k)) st.playlist[p].k = []; });
+  Object.keys(st.libri).forEach(function (b) { var l = st.libri[b]; if (!Array.isArray(l.file)) l.file = []; if (!eOggetto(l.pos)) l.pos = { i: 0, t: 0 }; });
+  ['ordine', 'ordineR', 'ordineM'].forEach(function (k) { st[k] = st[k].filter(function (o) { return eOggetto(o) && typeof o.id === 'string'; }); });
+  st.segnalibri = st.segnalibri.filter(eOggetto);
+  st.segnalibri.forEach(function (s) { s.pos = +s.pos || 0; s.eid = String(s.eid || ''); });
+  st.brani = st.brani.filter(eOggetto);
+  return st;
+}
+function sanaPodcast(l) {
+  var o = {};
+  if (eOggetto(l)) Object.keys(l).forEach(function (pid) {
+    var p = l[pid]; if (!/^p\w+$/.test(pid) || !eOggetto(p) || typeof p.url !== 'string') return;
+    p.id = pid; p.titolo = String(p.titolo || p.url); if (!eOggetto(p.imp)) p.imp = {};
+    o[pid] = p;
+  });
+  return o;
+}
+function sanaPuntate(l, pid) {
+  return (Array.isArray(l) ? l : []).filter(function (e) { return eOggetto(e) && /^e\w+$/.test(e.id) && e.guid != null; }).map(function (e) {
+    e.pid = pid; e.pos = +e.pos || 0; e.titolo = String(e.titolo || ''); return e;
+  });
+}
+
 /* ---------- iscrizioni ---------- */
+/* puntate citate altrove: non si tolgono anche se il feed non le elenca più */
+function puntateCitate() {
+  var c = {}; S.coda.forEach(function (id) { c[id] = 1; }); if (S.corrente) c[S.corrente] = 1;
+  S.segnalibri.forEach(function (s) { c[s.eid] = 1; });
+  Object.keys(S.plP || {}).forEach(function (k) { (S.plP[k].eps || []).forEach(function (id) { c[id] = 1; }); });
+  return c;
+}
 function unisciPuntate(pid, nuove, primaVolta) {
-  var vecchie = {}, p = S.podcast[pid];
-  (S.ep[pid] || []).forEach(function (e) { vecchie[e.guid] = e; });
+  var p = S.podcast[pid], prima = S.ep[pid] || [], vecchie = {}, visti = {}, usate = {};
+  if (!nuove.length && prima.length) return []; // feed arrivato vuoto: si tiene quello che c'è
+  prima.forEach(function (e) { vecchie[e.guid] = e; });
+  // guid ripetuto nello stesso feed: vale il primo, gli altri si distinguono dall'indirizzo
+  nuove = nuove.map(function (n) {
+    if (!visti[n.guid]) { visti[n.guid] = 1; return n; }
+    var c = Object.assign({}, n, { guid: n.guid + '|' + n.url }); if (visti[c.guid]) return null; visti[c.guid] = 1; return c;
+  }).filter(Boolean);
+  // identificativi cambiati dall'editore: la puntata si riconosce dall'indirizzo del file, o da titolo e data (solo se unici)
+  var perAlt = {}, contaN = {};
+  function alt(e) { return ['u' + String(e.url || '').replace(/[?#].*$/, '')].concat(e.data ? ['t' + e.titolo + '|' + e.data] : []); }
+  nuove.forEach(function (n) { alt(n).forEach(function (k) { contaN[k] = (contaN[k] || 0) + 1; }); });
+  prima.forEach(function (e) { if (!visti[e.guid]) alt(e).forEach(function (k) { perAlt[k] = perAlt[k] ? 'tante' : e; }); });
+  function trova(n) {
+    if (vecchie[n.guid]) return vecchie[n.guid];
+    var r = null; alt(n).forEach(function (k) { var e = perAlt[k]; if (!r && contaN[k] === 1 && e && e !== 'tante' && !usate[e.id]) r = e; });
+    return r;
+  }
+  // la più recente mai vista: una puntata più vecchia che ricompare non è un'uscita nuova (e non si scarica da sola)
+  var ultima = prima.reduce(function (m, e) { return Math.max(m, e.data || 0); }, p.ultimaVista || 0);
   var aggiunte = [];
-  var lista = nuove.map(function (n, i) {
-    var v = vecchie[n.guid];
+  var lista = nuove.map(function (n) {
+    var v = trova(n);
     var e = v || { id: 'e' + hash(pid + '|' + n.guid), pid: pid, guid: n.guid, pos: 0, ascoltata: false, nuova: false, archiviata: false, file: '', fileBytes: 0 };
+    usate[e.id] = 1; e.guid = n.guid;
     ['titolo', 'data', 'url', 'tipo', 'bytes', 'img', 'note', 'capitoli', 'stagione', 'stagioneNome', 'numero', 'persone', 'trascr'].forEach(function (k) { e[k] = n[k]; });
     if (n.dur || !e.dur) e.dur = n.dur;
     if (!v) {
+      var recente = !n.data || n.data >= (p.aggiunto || 0) && n.data > ultima - 7 * 864e5;
       // come Pocket Casts: all'iscrizione nessuna puntata è nuova; dopo, solo quelle uscite dopo l'iscrizione
-      if (!primaVolta && n.data >= (p.aggiunto || 0)) e.nuova = true;
-      if (!primaVolta) aggiunte.push(e);
+      if (!primaVolta && recente && n.data) { e.nuova = true; e.arr = Date.now(); } // arr = quando è arrivata qui
+      if (window.syncStatoAtteso) syncStatoAtteso(e); // già ascoltata su un altro telefono
+      if (!primaVolta && recente && !e.ascoltata && !e.archiviata) aggiunte.push(e);
     }
     return e;
   });
-  // le puntate sparite dal feed ma scaricate o iniziate restano
-  Object.keys(vecchie).forEach(function (g) {
-    var v = vecchie[g];
-    if (!lista.some(function (e) { return e.guid === g; }) && (v.file || v.pos)) lista.push(v);
+  // sparite dal feed: restano se scaricate, iniziate, ascoltate, archiviate o citate altrove (coda, segnalibri, playlist)
+  var citate = puntateCitate();
+  prima.forEach(function (v) {
+    if (usate[v.id]) return;
+    if (v.file || v.pos || v.ascoltata || v.archiviata || citate[v.id] || S.dl[v.id]) lista.push(v); else delete idx[v.id];
   });
+  p.ultimaVista = lista.reduce(function (m, e) { return Math.max(m, e.data || 0); }, ultima);
   S.ep[pid] = lista;
   lista.forEach(function (e) { idx[e.id] = e; });
   return aggiunte;
 }
 
-function iscrivi(url, info) {
-  var pid = 'p' + hash(url);
+function iscrivi(url, info, pidDato) { // pidDato: lo stesso podcast già seguito su un altro telefono
+  var pid = pidDato || 'p' + hash(url);
   if (S.podcast[pid]) return Promise.resolve(pid);
   return leggiFeed(url).then(function (f) {
+    if (S.podcast[pid]) return pid; // aggiunto due volte insieme
     S.podcast[pid] = {
       id: pid, url: url, titolo: f.pod.titolo, autore: f.pod.autore, descr: f.pod.descr,
       img: f.pod.img || (info && info.img) || '', sito: f.pod.sito, tipo: f.pod.tipo, aggiunto: Date.now(), aggiornato: Date.now(), imp: {},
       sostieni: f.pod.sostieni, persone: f.pod.persone
     };
+    delete S.tolti[pid];
     unisciPuntate(pid, f.ep, true);
-    S.ordine.push({ t: 'p', id: pid, dim: '1' });
+    if (!cartellaDi(pid) && !S.ordine.some(function (o) { return o.t === 'p' && o.id === pid; })) S.ordine.push({ t: 'p', id: pid, dim: '1' });
     salvaPodcast(pid); salvaStato();
     assicuraCopertina(pid);
     return pid;
   });
 }
 
+/* il feed dice di essersi spostato: si cambia indirizzo solo se quello nuovo si legge davvero e ha delle puntate */
+function provaNuovoFeed(p, u) {
+  if (!u || u === p.url || !/^https?:\/\//i.test(u) || p.nuovoKo && p.nuovoKo.u === u && Date.now() - p.nuovoKo.q < 7 * 864e5) return;
+  leggiFeed(u).then(function (f) {
+    if (!f.ep.length) throw new Error('vuoto');
+    p.urlPrima = p.url; p.url = u; delete p.nuovoKo;
+  }).catch(function () { p.nuovoKo = { u: u, q: Date.now() }; }).then(function () { if (S.podcast[p.id]) salvaPodcast(); });
+}
 function aggiorna(pid) {
   var p = S.podcast[pid];
   if (!p) return Promise.resolve([]);
@@ -207,7 +305,7 @@ function aggiorna(pid) {
     p.titolo = f.pod.titolo || p.titolo;
     p.autore = f.pod.autore || p.autore;
     p.descr = f.pod.descr || p.descr;
-    if (f.pod.nuovoUrl) p.url = f.pod.nuovoUrl;
+    provaNuovoFeed(p, f.pod.nuovoUrl);
     p.tipo = f.pod.tipo || p.tipo || '';
     p.sostieni = f.pod.sostieni; p.persone = f.pod.persone;
     var nuove = unisciPuntate(pid, f.ep, false);
@@ -248,6 +346,7 @@ function disiscrivi(pid) {
   if (S.corrente && !idx[S.corrente]) S.corrente = null;
   S.ordine = S.ordine.filter(function (o) { return !(o.t === 'p' && o.id === pid); });
   Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = S.cartelle[c].pids.filter(function (x) { return x !== pid; }); });
+  if (S.podcast[pid]) S.tolti[pid] = Date.now();
   delete S.podcast[pid]; delete S.ep[pid];
   DB.togli('ep:' + pid);
   salvaPodcast(); salvaStato();
@@ -307,6 +406,17 @@ function voce(t, id) { return ordineCon(t, id).find(function (o) { return o.t ==
 var GIORNI_NUOVA = 14; // come le "Nuove uscite" di Pocket Casts: dopo due settimane una puntata non è più nuova
 function eNuova(e) { return e.nuova && !e.ascoltata && !e.archiviata && Date.now() - (e.data || 0) < GIORNI_NUOVA * 864e5; }
 function nuoveDi(pid) { return (S.ep[pid] || []).filter(eNuova).length; }
+/* pallino sulla copertina, come Pocket Casts: conta solo l'ultima puntata uscita, finché non è iniziata, ascoltata o archiviata
+   (senza scadenza). In più, richiesta del 2026-12-25: sparisce aprendo il podcast e torna con la puntata successiva. */
+function haPallino(pid) {
+  var u = null;
+  (S.ep[pid] || []).forEach(function (e) { if (!u || (e.data || 0) > (u.data || 0)) u = e; });
+  return !!u && !!u.nuova && !u.ascoltata && !u.archiviata && !u.pos && (u.arr || u.data || 0) > ((S.podcast[pid] || {}).visto || 0);
+}
+function podcastVisto(pid) {
+  if (!S.podcast[pid] || !haPallino(pid)) return;
+  S.podcast[pid].visto = Date.now(); salvaPodcast();
+}
 function segnaAscoltata(e, si) {
   e.ascoltata = si; e.nuova = false; e.ascoltataIl = si ? Date.now() : 0;
   if (si) { e.pos = 0; S.coda = S.coda.filter(function (x) { return x !== e.id; }); salvaStato(); }

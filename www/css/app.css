@@ -800,6 +800,7 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .sc-s { flex: 0 0 150px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .sc-s b { font-size: 13.5px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-s span { font-size: 12px; color: var(--ink2); line-height: 1.3; }
+.pila-s .lib-menu { z-index: 4; } .pila-s.n1 .lib-menu { top: 13px; right: 31px; } .pila-s.n2 .lib-menu { top: 13px; right: 17px; }
 .gr-s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
 .gr-s .sc-s { flex: none; }
 .sc-a { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
@@ -883,3 +884,22 @@ h3.sez.mus-disco { display: flex; align-items: center; gap: 6px; margin-top: 14p
 .titolo-gen { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 30px 0 2px; padding-top: 18px; border-top: 1px solid var(--linea); }
 .foglio-vista .menu-v { margin-bottom: 6px; }
 .foglio-vista .seg { margin: 4px 0 8px; }
+
+/* 2026-12-25: lettore più leggibile (testi e barra seguono l'inchiostro, il titolo non si taglia sugli schermi bassi) */
+.lt-pod { color: var(--ink); }
+.lt-tit, .lt-ctrl .g { flex: none; }
+.lt-tempi, .lt-cap, .lt-schede button:not(.on), .lt-extra button:not(.on) { color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.lt-barra .bg { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+@media (max-height: 700px) { .lt-cop { width: min(64vw, 30dvh); } }
+/* cartella Larga su due righe: copertine intere col nome sotto */
+.cart.l .in.nomi { display: flex; gap: 10px; align-items: center; overflow: visible; }
+.cart.l .cl { flex: none; min-width: 0; }
+.cart.l .cl > div > .cel, .cart.l .cl > div > .grappolo { width: 100%; height: 100%; }
+.cart.l .cl > span { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Ordine e vista: le scelte dell'ordine affiancate, tutte in vista */
+.foglio-vista .menu-v { display: flex; flex-wrap: wrap; gap: 8px; }
+.foglio-vista .menu-v button { width: auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--carta); font-size: 14px; }
+.foglio-vista .menu-v button::before, .foglio-vista .menu-v button::after { display: none; }
+.foglio-vista .menu-v button.on { background: var(--arancio); color: #fff; }
+:root[data-tema="scuro"] .seg button.on { background: #574e44; }
+.foglio-vista .menu-v { margin-bottom: 14px; }

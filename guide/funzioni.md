@@ -80,7 +80,8 @@ Elenco aggiornato alla versione 1.3.2.
   **Libreria**, **Serie**, **Autori**, con pagina del libro, della serie e dell'autore
 - **Sinossi e durata** cercate online (catalogo pubblico di Audible, poi Google Books)
 - Filtri per autore, serie, narratore, genere, tag e lingua; nove ordinamenti; **preferiti**; libri nascosti
-- Serie con numero, raggruppamento per autore o serie, **unisci e dividi** libri, consigli per completare una serie
+- Serie con numero, raggruppamento per autore o serie, **unisci e dividi** libri, consigli per completare una serie;
+  serie intera segnata ascoltata o da ascoltare, modificata o nascosta
 - Copertina dalla cartella, dal file, da internet o dalla galleria
 - Velocità e silenzi per libro, **riavvolgi alla ripresa** (2–20 s), "Torna a…" dopo un salto
 - Segnalibri con nota e tipo (Preferito, Nota, Citazione, Da rivedere)

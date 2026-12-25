@@ -179,7 +179,13 @@ function fineCapLibro() {
 }
 /* i libri di Telegram si vedono solo con l'accesso attivo (uscendo, TDLib cancella i file scaricati) e mai nella versione Play */
 function tgLibriAttivi() { return CANALE !== 'play' && !!(S.tg && S.tg.attivo); }
-function libriVisibili() { var tg = tgLibriAttivi(); return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto && (tg || l.src !== 'tg'); }); }
+function libriVisibili() { var tg = tgLibriAttivi(), sn = serieNascoste().length > 0; return Object.keys(S.libri).map(function (id) { return S.libri[id]; }).filter(function (l) { return !l.nascosto && (tg || l.src !== 'tg') && !(sn && inSerieNascosta(l)); }); }
+/* serie nascoste per intero: S.imp.serieNasc {chiave: nome}. Vale anche per i libri che si aggiungono alla serie dopo */
+function serieNascoste() { return Object.keys(S.imp.serieNasc || {}); }
+function inSerieNascosta(l) {
+  var n = S.imp.serieNasc || {};
+  return !!(l.serie && n[chiaveSerie(l.serie)]) || (l.serieTutte || []).some(function (x) { return x.n && n[chiaveSerie(x.n)]; });
+}
 
 /* ---------- come sono organizzate le cartelle (i tre modi di Voice) ---------- */
 function modoProposto(voci) {
@@ -270,7 +276,7 @@ function scansionaCartella(c, gia) {
     riprendiLibri(Object.keys(visti));
     c.ultima = Date.now();
   }, function (e) { c.err = /permesso/.test(e && (e.message || e)) ? 'permesso' : 'errore'; })
-    .then(function () { VL.scan--; salvaStato(); render(); return completaDati(); });
+    .then(function () { VL.scan--; salvaStato(); rendiFermo(); return completaDati(); });
 }
 function scansionaTutto() { return S.cartLibri.reduce(function (p, c) { return p.then(function () { return scansionaCartella(c); }); }, Promise.resolve()); }
 
@@ -306,7 +312,7 @@ function completaDati() {
           if (d.i === 0 && x.autore && !d.l.autore) d.l.autore = x.autore;
           if (x.cop && !d.l.cop) { d.l.cop = x.cop; d.l.copV = Date.now(); }
         });
-        salvaStato(); if (inLibri() && !V.pila.length && V.scheda === 'libreria') render();
+        salvaStato(); if (inLibri() && !V.pila.length && V.scheda === 'libreria') rendiFermo();
       }, function () {});
     });
   }, Promise.resolve());
@@ -314,7 +320,7 @@ function completaDati() {
     return Promise.all(senzaCop.map(function (l) {
       return LibriN.copertina(l.imgCart, l.id + '.jpg').then(function (p) { if (p) { l.cop = p; l.copV = Date.now(); } });
     }));
-  }).then(function () { VL.dati = false; salvaStato(); render(); }, function () { VL.dati = false; });
+  }).then(function () { VL.dati = false; salvaStato(); rendiFermo(); }, function () { VL.dati = false; });
 }
 
 /* ---------- riproduzione ---------- */
@@ -341,6 +347,7 @@ function ascoltaLibro(id, play) {
     return tgPrepara(l).then(function () { return ascoltaLibro(id, play); }, function () { return ascoltaLibro(id, play); });
   }
   if (!l.file.length) return Promise.resolve();
+  if (play !== false && l.gruppo === 'finito') { l.pos = { i: 0, t: 0 }; l.posT = Date.now(); } // già finito: si ricomincia
   var e = S.corrente && puntata(S.corrente);
   if (e && !altroOra()) salvaPuntata(e);
   S.radioOra = null; brano = ''; S.musicaOra = null; S.libroOra = id;
@@ -369,9 +376,11 @@ function libroStato(d) {
   if (!l || parti[0] !== l.id) return true;
   var i = +parti[1], cambiato = i !== l.pos.i;
   var p = (d.vuole != null ? !!d.vuole : !!d.playing) && !d.finito && !d.inattivo, c = !!d.caricamento && p;
+  // l'ora della posizione cambia solo se il libro si muove davvero: caricato in pausa non deve sembrare più recente del server
+  var mosso = p || playing || i !== l.pos.i || Math.abs((d.pos || 0) - (l.pos.t || 0)) > 1;
   if (p !== playing || c !== inCarica) cambiato = true;
   playing = p; inCarica = c;
-  if (d.pos != null && (p || d.pos > 0 || cambiato)) { l.pos = { i: i, t: d.pos }; l.posT = Date.now(); }
+  if (d.pos != null && (p || d.pos > 0 || cambiato)) { l.pos = { i: i, t: d.pos }; if (mosso) l.posT = Date.now(); }
   if (d.dur && l.file[i] && Math.abs((l.file[i].dur || 0) - d.dur) > 1) l.file[i].dur = d.dur;
   if (p) { l.ultimo = Date.now(); if (VL.riprese && d.pos > 5) VL.riprese = 0; }
   if (Date.now() - (VL.salvato || 0) > 15000 || cambiato && !playing) { VL.salvato = Date.now(); salvaStato(); }
@@ -414,7 +423,7 @@ function libroFinito() {
 function ppLibro() {
   var l = libroOra(); if (!l) return;
   if (playing) { Lettore.pausa(); return; }
-  if (l.gruppo === 'finito') { l.gruppo = 'corrente'; l.pos = { i: 0, t: 0 }; ascoltaLibro(l.id); return; }
+  if (l.gruppo === 'finito') { l.gruppo = 'corrente'; l.pos = { i: 0, t: 0 }; l.posT = Date.now(); ascoltaLibro(l.id); return; }
   inPartenza(); l.ultimo = Date.now(); if (l.gruppo === 'nuovo') l.gruppo = 'corrente';
   // riavvolgi alla ripresa (Voice: "Auto rewind")
   var r = S.imp.libRiav != null ? S.imp.libRiav : 2;
@@ -701,8 +710,36 @@ function espandiResto(fino) {
     if (fino == null && giri >= 3) { requestAnimationFrame(function () { espandiResto(); }); return; } // al massimo 4 pezzi per fotogramma
   }
 }
+/* ridisegno a metà di un elenco di libri, serie o autori: si resta sull'elemento che si stava guardando, anche se sopra ne
+   sono comparsi altri (copertine, serie e libri arrivano in sottofondo) */
+var GRIGLIE_L = '#vista .lib-c[data-lib], #vista .gr-s > [data-k], #vista .gr-a > [data-k], #vista .riga[data-lib]';
+function segnoLibri(sc) {
+  if (sc < 50 || typeof inLibri !== 'function' || !inLibri()) return null;
+  var v = document.getElementById('vista'), su = v.getBoundingClientRect().top, l = document.querySelectorAll(GRIGLIE_L), a = 0, b = l.length;
+  while (a < b) { var m = (a + b) >> 1; if (l[m].getBoundingClientRect().bottom > su + 1) b = m; else a = m + 1; } // il primo visibile
+  if (a >= l.length) return null;
+  return { k: l[a].dataset.lib || l[a].dataset.k, y: l[a].getBoundingClientRect().top - su };
+}
+function tornaSegno(s, sc) {
+  var v = document.getElementById('vista'), su = v.getBoundingClientRect().top, meglio = null;
+  document.querySelectorAll(GRIGLIE_L).forEach(function (e) {
+    if ((e.dataset.lib || e.dataset.k) !== s.k) return;
+    var y = e.getBoundingClientRect().top - su + v.scrollTop - s.y;
+    if (meglio == null || Math.abs(y - sc) < Math.abs(meglio - sc)) meglio = y; // un libro può stare in più gruppi: il più vicino
+  });
+  return meglio == null ? sc : meglio;
+}
+/* ridisegno chiesto da un lavoro in sottofondo: mai durante lo scorrimento (lo fermerebbe), uno solo quando la lista è ferma */
+var scorsoIl = 0, tFermo = 0;
+function rendiFermo() {
+  if (tFermo) return;
+  var manca = scorsoIl + 1000 - Date.now();
+  if (manca <= 0) { render(); return; }
+  tFermo = setTimeout(function () { tFermo = 0; rendiFermo(); }, manca + 50);
+}
 (function () {
   var v = document.getElementById('vista'), t = 0;
+  if (v) v.addEventListener('scroll', function () { scorsoIl = Date.now(); }, { passive: true });
   if (v) v.addEventListener('scroll', function () { if (!t && v.querySelector('.lib-resto')) t = requestAnimationFrame(function () { t = 0; espandiResto(); }); }, { passive: true });
 })();
 function corpoLibriTutto() {
@@ -859,6 +896,7 @@ function altroLibri() {
     '<button class="voce" data-a="libAggiungiFile">' + I('libro', 22) + '<span class="t">' + T('Aggiungi un file') + '</span></button>' +
     (S.cartLibri.length ? '<button class="voce" data-a="libAggiorna">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna la libreria') + '</span><span class="v">' + (VL.scan || VL.dati ? '<div class="carica"></div>' : '') + '</span></button>' : '') +
     (nasc ? '<button class="voce" data-a="libNascosti">' + I('archivia', 22) + '<span class="t">' + T('Libri nascosti') + '</span><span class="v">' + nasc + '</span></button>' : '') +
+    (serieNascoste().length ? '<button class="voce" data-a="serieNascosteF">' + I('archivia', 22) + '<span class="t">' + T('Serie nascoste') + '</span><span class="v">' + serieNascoste().length + '</span></button>' : '') +
     (window.rigaStatistiche ? rigaStatistiche() : '') + '</div>' +
     '<h3 class="sez">' + T('Lettore') + '</h3><div class="lista">' +
     '<button class="voce" data-a="libRiavScelta">' + I('indietroBase', 22) + '<span class="t">' + T('Riavvolgi alla ripresa') + '</span><span class="v">' + T(RIAVV_L.find(function (x) { return x[0] === riav; })[1]) + '</span>' + I('giu', 16, 2.2) + '</button>' +
@@ -881,6 +919,14 @@ function foglioModo(c, voci, nuova) {
 }
 
 /* ---------- azioni ---------- */
+/* cambia lo stato di un libro (menu del libro e della serie); chi chiama salva e ridisegna */
+function gruppoLibro(l, g) {
+  l.gruppo = g;
+  if (g === 'nuovo') { l.pos = { i: 0, t: 0 }; l.posT = Date.now(); l.segni = l.segni || []; } // "Da iniziare" riparte dall'inizio, come in Voice
+  if (g === 'finito' && S.libroOra === l.id && playing) Lettore.pausa();
+  if (S.libroOra === l.id && g === 'nuovo') Lettore.libroVai(0, 0);
+  if (l.src === 'abs' && window.Abs && absSrv()) { if (g === 'nuovo') { l.posAbs = l.file.length ? null : 0; } Abs.sincronizza(l, g === 'finito'); }
+}
 var AZL = {
   libPref: function (el) {
     var l = S.libri[el.dataset.id]; if (!l) return;
@@ -961,7 +1007,7 @@ var AZL = {
     chiudiFoglio().then(function () { return conferma(T('Togliere la cartella dalla libreria?'), T('Togli'), true); }).then(function (si) {
       if (!si) return;
       if (S.libroOra && S.libri[S.libroOra] && S.libri[S.libroOra].cart === u) { Lettore.ferma(); S.libroOra = null; playing = false; renderMini(); }
-      Object.keys(S.libri).forEach(function (id) { if (S.libri[id].cart === u) delete S.libri[id]; });
+      Object.keys(S.libri).forEach(function (id) { if (S.libri[id].cart === u) togliLibro(id); }); // i progressi restano da parte per 180 giorni
       S.cartLibri = S.cartLibri.filter(function (x) { return x.uri !== u; });
       LibriN.togli(u); salvaStato(); render();
     });
@@ -1009,12 +1055,7 @@ var AZL = {
   },
   libGruppo: function (el) {
     var l = S.libri[el.dataset.id], g = el.dataset.v; if (!l) return;
-    l.gruppo = g;
-    if (g === 'nuovo') { l.pos = { i: 0, t: 0 }; l.segni = l.segni || []; } // "Da iniziare" riparte dall'inizio, come in Voice
-    if (g === 'finito' && S.libroOra === l.id && playing) Lettore.pausa();
-    if (S.libroOra === l.id && g === 'nuovo') Lettore.libroVai(0, 0);
-    if (l.src === 'abs' && window.Abs && absSrv()) { if (g === 'nuovo') { l.posAbs = l.file.length ? null : 0; } Abs.sincronizza(l, g === 'finito'); }
-    salvaStato(); chiudiFoglio().then(render);
+    gruppoLibro(l, g); salvaStato(); chiudiFoglio().then(render);
   },
   libRinomina: function (el) {
     var l = S.libri[el.dataset.id];

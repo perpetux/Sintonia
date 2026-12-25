@@ -497,7 +497,7 @@ function tgScaricaCopertine() {
       if (!S.libri[x.id]) return;
       return tgFotoLibro(x, 1).then(function (fatto) { if (fatto && inLibri()) ridisegnaLibri(); });
     });
-  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) render(); }, function () { VT.copGiro = null; });
+  }, Promise.resolve()).then(function () { VT.copGiro = null; salvaStato(); if (inLibri()) rendiFermo(); }, function () { VT.copGiro = null; });
   return VT.copGiro;
 }
 var VTL = { corso: null };
@@ -516,7 +516,7 @@ function tgAggiornaLibri() {
       }, function () {});
     });
   }, Promise.resolve()).then(function () {
-    S.tg.letto = Date.now(); VTL.corso = null; VL.scan--; salvaStato(); render();
+    S.tg.letto = Date.now(); VTL.corso = null; VL.scan--; salvaStato(); rendiFermo();
     return tgCopertine();
   }, function () { VTL.corso = null; VL.scan--; render(); });
   return VTL.corso;

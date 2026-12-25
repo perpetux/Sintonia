@@ -56,6 +56,11 @@ finiti|finished|terminados|terminés|beendet
 Nessuna serie|No series|Ninguna serie|Aucune série|Keine Reihen
 letto da|read by|leído por|lu par|gelesen von
 Nessun libro|No books|Ningún libro|Aucun livre|Keine Bücher
+Libri e numeri|Books and numbers|Libros y números|Livres et numéros|Bücher und Nummern
+Serie nascosta|Series hidden|Serie oculta|Série masquée|Reihe ausgeblendet
+Serie nascoste|Hidden series|Series ocultas|Séries masquées|Ausgeblendete Reihen
+Serie segnata come ascoltata|Series marked as played|Serie marcada como escuchada|Série marquée comme écoutée|Reihe als gehört markiert
+Serie segnata da ascoltare|Series marked as unplayed|Serie marcada por escuchar|Série marquée à écouter|Reihe als ungehört markiert
 Rinomina la serie|Rename series|Renombrar la serie|Renommer la série|Reihe umbenennen
 Aggiungi un libro|Add a book|Añadir un libro|Ajouter un livre|Buch hinzufügen
 Forse fanno parte della serie|Maybe part of the series|Quizá forman parte de la serie|Peut-être dans la série|Vielleicht Teil der Reihe

@@ -72,12 +72,14 @@ function cartaScaff(l, num) {
     (l.gruppo === 'corrente' || l.gruppo === 'finito' ? '<div class="prog"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>' : '') +
     (num ? '<span class="num-s">' + esc(num) + '</span>' : '') + '</div><b>' + esc(l.titolo) + '</b><span>' + esc(pulisciAutore(l.autore)) + '</span></div>';
 }
-function pilaSerie(s) {
+function pilaSerie(s, menu) {
   var l = s.libri.slice(0, 3);
-  return '<div class="pila-s n' + l.length + '">' + l.map(function (x, i) { return '<div class="p p' + i + '">' + copL(x) + '</div>'; }).join('') + '</div>';
+  return '<div class="pila-s n' + l.length + '">' + l.map(function (x, i) { return '<div class="p p' + i + '">' + copL(x) + '</div>'; }).join('') +
+    (menu ? '<button class="lib-menu" data-a="serieMenu" data-k="' + esc(s.k) + '">' + I('altro', 18) + '</button>' : '') + '</div>';
 }
-function cartaSerie(s) {
-  return '<div class="sc-s" data-a="serieApri" data-k="' + esc(s.k) + '">' + pilaSerie(s) + '<b>' + esc(s.nome) + '</b><span>' +
+function cartaSerieMenu(s) { return cartaSerie(s, true); } // nella sezione Serie, col tasto ⋯ come le carte della Libreria
+function cartaSerie(s, menu) {
+  return '<div class="sc-s" data-a="serieApri" data-k="' + esc(s.k) + '">' + pilaSerie(s, menu === true) + '<b>' + esc(s.nome) + '</b><span>' +
     esc([s.autore, s.libri.length + ' ' + (s.libri.length === 1 ? T('libro') : T('libri')), s.finiti ? s.finiti + ' ' + (s.finiti === 1 ? T('finito') : T('finiti')) : ''].filter(Boolean).join(' · ')) + '</span></div>';
 }
 function cartaAutore(a) {
@@ -132,7 +134,7 @@ function pagHomeLibri(tutti) {
 function pagElencoSerie(tutti) {
   var s = serieDi(tutti).sort(function (a, b) { return naturale(a.nome, b.nome); });
   if (!s.length) return '<div class="vuoto">' + I('capitoli', 44, 1.4) + '<span>' + T('Nessuna serie') + '</span></div>';
-  VL.gen++; return aPezzi(s, PEZZO_L, cartaSerie, 'gr-s'); // a pezzi come la griglia dei libri (libri.js)
+  VL.gen++; return aPezzi(s, PEZZO_L, cartaSerieMenu, 'gr-s'); // a pezzi come la griglia dei libri (libri.js)
 }
 function pagElencoAutori(tutti) {
   VL.gen++; return aPezzi(autoriDi(tutti), PEZZO_L, cartaAutore, 'gr-a');
@@ -196,7 +198,8 @@ function pagSerieL(k) {
   if (!s) return testa(T('Serie'), '', true) + '<div class="vuoto"><span>' + T('Nessun libro') + '</span></div>';
   var mod = VL.modSerie === k;
   var dur = s.libri.reduce(function (a, l) { return a + durStimata(l); }, 0);
-  var h = testa('', '<button class="tb testo" data-a="serieModifica">' + (mod ? T('Fatto') : T('Modifica')) + '</button>', true) +
+  var h = testa('', '<button class="tb testo" data-a="serieModifica">' + (mod ? T('Fatto') : T('Modifica')) + '</button>' +
+    (mod ? '' : '<button class="tb" data-a="serieMenu" data-k="' + esc(k) + '">' + I('altro', 22) + '</button>'), true) +
     '<div class="ps-testa">' + pilaSerie(s) + '<div><h2>' + esc(s.nome) + '</h2><p>' + esc([s.autore, s.libri.length + ' ' + (s.libri.length === 1 ? T('libro') : T('libri'))].filter(Boolean).join(' · ')) +
     '<br>' + esc([dur ? durataBreve(dur) : '', s.finiti ? s.finiti + ' ' + (s.finiti === 1 ? T('finito') : T('finiti')) : ''].filter(Boolean).join(' · ')) + '</p></div></div>';
   if (mod) {
@@ -253,6 +256,7 @@ function pagAutoreL(nome) {
 
 var PAG_L = { libroL: pagLibro, serieL: pagSerieL, autoreL: pagAutoreL };
 
+function daAzzerare(l) { return l.gruppo !== 'nuovo' || l.pos.i > 0 || l.pos.t > 0; }
 var AZS = {
   libSez: function (el) { S.imp.libSez = el.dataset.v; VL.fil = null; salvaStato(); render(); vista.scrollTop = 0; },
   libRecenti: function () { S.imp.libSez = 'libreria'; S.imp.libOrd = { k: 'aggiunti', giu: true }; VL.fil = null; salvaStato(); render(); vista.scrollTop = 0; },
@@ -270,7 +274,7 @@ var AZS = {
   libCapPagina: function (el) {
     var id = el.dataset.id, i = +el.dataset.i, t = +el.dataset.t || 0, l = S.libri[id]; if (!l) return;
     if (S.libroOra === id) { salto(i, t); if (!playing) ppLibro(); render(); return; }
-    l.pos = { i: i, t: t }; l.posT = Date.now(); salvaStato();
+    l.pos = { i: i, t: t }; l.posT = Date.now(); if (l.gruppo === 'finito') l.gruppo = 'corrente'; salvaStato();
     ascoltaLibro(id, true).then(render);
   },
   serieModifica: function () { var top = V.pila[V.pila.length - 1]; VL.modSerie = VL.modSerie === top.id ? null : top.id; render(); },
@@ -294,17 +298,78 @@ var AZS = {
   },
   serieRinomina: function (el) {
     var s = serieDaChiave(el.dataset.k); if (!s) return;
-    chiediTesto(T('Rinomina la serie'), s.nome, T('Salva')).then(function (n) {
+    chiudiFoglio().then(function () { return chiediTesto(T('Rinomina la serie'), s.nome, T('Salva')); }).then(function (n) {
       n = n && String(n).trim().slice(0, 120); if (!n) return;
       s.libri.forEach(function (l) {
         (l.serieTutte || []).forEach(function (x) { if (chiaveSerie(x.n) === s.k) x.n = n; });
         if (chiaveSerie(l.serie) === s.k) l.serie = n;
         l.serieMan = true;
       });
-      var top = V.pila[V.pila.length - 1]; top.id = chiaveSerie(n); VL.modSerie = top.id;
+      var top = V.pila[V.pila.length - 1]; // dall'elenco delle serie non c'è una pagina aperta
+      if (top && top.tipo === 'serieL') { if (VL.modSerie === top.id) VL.modSerie = chiaveSerie(n); top.id = chiaveSerie(n); }
       salvaStato(); render();
     });
   },
+  /* menu ⋯ della serie: dalla carta nell'elenco e dalla pagina */
+  serieMenu: function (el) {
+    var s = serieDaChiave(el.dataset.k); if (!s) return;
+    var b = function (a, ico, t, v) { return '<button data-a="' + a + '" data-k="' + esc(s.k) + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + I(ico, 24) + T(t) + '</button>'; };
+    apriFoglio('<h2>' + esc(s.nome) + '</h2><div class="sotto">' + esc([s.autore, s.libri.length + ' ' + (s.libri.length === 1 ? T('libro') : T('libri'))].filter(Boolean).join(' · ')) + '</div><div class="azioni">' +
+      (s.finiti < s.libri.length ? b('serieStato', 'spunta', 'Ascoltata', 'finito') : '') +
+      (s.libri.some(daAzzerare) ? b('serieStato', 'aggiorna', 'Da ascoltare', 'nuovo') : '') +
+      b('serieRinomina', 'matita', 'Nome') + b('serieAutore', 'mic', 'Autore') + b('serieLibri', 'capitoli', 'Libri e numeri') +
+      b('serieAggiungiAltro', 'piu', 'Aggiungi un libro') + b('serieNascondi', 'archivia', 'Nascondi') + '</div>');
+  },
+  serieStato: function (el) {
+    var s = serieDaChiave(el.dataset.k), g = el.dataset.v; if (!s) return;
+    var libri = s.libri.filter(function (l) { return g === 'finito' ? l.gruppo !== 'finito' : daAzzerare(l); });
+    var prima = libri.map(function (l) { return { id: l.id, gruppo: l.gruppo, pos: { i: l.pos.i, t: l.pos.t }, posAbs: l.posAbs }; });
+    if (playing && libri.some(function (l) { return l.id === S.libroOra; })) Lettore.pausa();
+    libri.forEach(function (l) { gruppoLibro(l, g); });
+    salvaStato();
+    chiudiFoglio().then(function () {
+      render(); renderMini();
+      toastAzione(g === 'finito' ? T('Serie segnata come ascoltata') : T('Serie segnata da ascoltare'), T('Annulla'), function () {
+        prima.forEach(function (p) {
+          var l = S.libri[p.id]; if (!l) return;
+          l.gruppo = p.gruppo; l.pos = p.pos; l.posAbs = p.posAbs; l.posT = Date.now();
+          if (g === 'nuovo' && S.libroOra === l.id) Lettore.libroVai(l.pos.i, l.pos.t);
+          if (l.src === 'abs' && window.Abs && absSrv()) Abs.sincronizza(l, l.gruppo === 'finito');
+        });
+        salvaStato(); render(); renderMini();
+      });
+    });
+  },
+  serieAutore: function (el) {
+    var s = serieDaChiave(el.dataset.k); if (!s) return;
+    chiudiFoglio().then(function () { return chiediTesto(T('Autore'), s.autore, T('Salva')); }).then(function (t) {
+      t = t && String(t).trim().slice(0, 120); if (!t) return;
+      s.libri.forEach(function (l) { l.autore = t; l.autoreMan = true; });
+      salvaStato(); render(); renderMini();
+    });
+  },
+  serieLibri: function (el) {
+    var k = el.dataset.k;
+    chiudiFoglio().then(function () {
+      var top = V.pila[V.pila.length - 1]; VL.modSerie = k;
+      if (top && top.tipo === 'serieL' && top.id === k) render(); else apri({ tipo: 'serieL', id: k });
+    });
+  },
+  serieNascondi: function (el) {
+    var s = serieDaChiave(el.dataset.k); if (!s) return;
+    chiudiFoglio().then(function () {
+      (S.imp.serieNasc = S.imp.serieNasc || {})[s.k] = s.nome; salvaStato();
+      var top = V.pila[V.pila.length - 1];
+      if (top && top.tipo === 'serieL' && top.id === s.k) history.back(); else render(); // la sua pagina si chiude
+      toastAzione(T('Serie nascosta'), T('Annulla'), function () { delete S.imp.serieNasc[s.k]; salvaStato(); render(); });
+    });
+  },
+  serieNascosteF: function () {
+    apriFoglio('<h2>' + T('Serie nascoste') + '</h2><div class="menu-v">' + serieNascoste().sort(function (a, b) { return naturale(S.imp.serieNasc[a], S.imp.serieNasc[b]); }).map(function (k) {
+      return '<button data-a="serieMostra" data-k="' + esc(k) + '">' + I('archivia', 22) + esc(S.imp.serieNasc[k]) + '<small style="margin-left:6px">' + T('Mostra') + '</small></button>';
+    }).join('') + '</div>');
+  },
+  serieMostra: function (el) { if (S.imp.serieNasc) delete S.imp.serieNasc[el.dataset.k]; salvaStato(); chiudiFoglio().then(render); },
   serieAggiungi: function (el) {
     var l = S.libri[el.dataset.id], s = serieDaChiave(el.dataset.k); if (!l || !s) return;
     metteInSerie(l, s.nome, el.dataset.n || String(s.libri.length + 1));
@@ -427,4 +492,4 @@ Object.assign(AZ, {
 });
 
 /* più copertine o serie arrivate di fila: un solo ridisegno ogni 10 s (render aspetta da solo la fine dei gesti) */
-var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) render(); }, 10000); }; })();
+var ridisegnaLibri = (function () { var t = 0; return function () { if (t) return; t = setTimeout(function () { t = 0; if (inLibri() && !V.pila.length && !scriveLibri()) rendiFermo(); }, 10000); }; })();

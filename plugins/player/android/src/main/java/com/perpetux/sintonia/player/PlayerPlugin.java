@@ -260,6 +260,7 @@ public class PlayerPlugin extends Plugin {
         sceltaFileLibro = getActivity().registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::fileLibroScelto);
         sceltaImmagine = getActivity().registerForActivityResult(new ActivityResultContracts.GetContent(), this::immagineScelta);
         avvisoInAttesa = avvisoDa(getActivity().getIntent());
+        if (Build.VERSION.SDK_INT >= 30) poolCopertine.submit(() -> TagSicuri.riprendi(getContext())); // scritture nei file interrotte
         ScaricaWorker.ascolto = o -> notifyListeners("download", o);
         Tg.di(getContext()).ascolto = (tipo, o) -> notifyListeners(tipo, o);
         getActivity().runOnUiThread(() -> getActivity().getOnBackPressedDispatcher().addCallback(getActivity(),
@@ -1183,6 +1184,8 @@ public class PlayerPlugin extends Plugin {
             if (o != null) uris.add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, o.optLong("id")));
         }
         if (uris.isEmpty()) { call.reject("vuoto"); return; }
+        // file rimasti a metà da una volta precedente: con lo stesso consenso si rimettono gli originali
+        for (long id : TagSicuri.sospesi(getContext())) { Uri u = TagSicuri.uri(id); if (!uris.contains(u)) uris.add(u); }
         try {
             android.app.PendingIntent pi = MediaStore.createWriteRequest(getContext().getContentResolver(), uris);
             chiamataScrittura = call;
@@ -1207,6 +1210,8 @@ public class PlayerPlugin extends Plugin {
         org.jaudiotagger.tag.TagOptionSingleton.getInstance().setAndroid(true);
         java.util.logging.Logger.getLogger("org.jaudiotagger").setLevel(java.util.logging.Level.OFF);
         android.content.ContentResolver cr = getContext().getContentResolver();
+        TagSicuri.riprendi(getContext());
+        List<Long> aMeta = TagSicuri.sospesi(getContext());
         JSArray voci = call.getArray("voci", new JSArray());
         String cop = call.getString("cop", "");
         byte[] img = null;
@@ -1224,12 +1229,11 @@ public class PlayerPlugin extends Plugin {
             } catch (Exception e) { }
             int p = nome == null ? -1 : nome.lastIndexOf('.');
             String est = p > 0 ? nome.substring(p).toLowerCase() : ".mp3";
-            File tmp = new File(getContext().getCacheDir(), "tag" + id + est);
+            File tmp = new File(getContext().getCacheDir(), "tag" + id + est), orig = new File(getContext().getCacheDir(), "orig" + id + est);
             try {
-                try (InputStream in = cr.openInputStream(u); OutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[64 * 1024]; int n;
-                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                }
+                if (aMeta.contains(id)) throw new java.io.IOException("originale da ripristinare"); // non si copia sopra un originale non ancora rimesso
+                try (InputStream in = cr.openInputStream(u); OutputStream out = new FileOutputStream(orig)) { TagSicuri.versa(in, out); }
+                try (InputStream in = new java.io.FileInputStream(orig); OutputStream out = new FileOutputStream(tmp)) { TagSicuri.versa(in, out); }
                 org.jaudiotagger.audio.AudioFile af = org.jaudiotagger.audio.AudioFileIO.read(tmp);
                 org.jaudiotagger.tag.Tag t = af.getTagOrCreateAndSetDefault();
                 campo(t, org.jaudiotagger.tag.FieldKey.TITLE, v.optString("titolo"));
@@ -1247,16 +1251,14 @@ public class PlayerPlugin extends Plugin {
                     t.setField(a);
                 }
                 af.commit();
-                try (InputStream in = new java.io.FileInputStream(tmp); OutputStream out = cr.openOutputStream(u, "wt")) {
-                    byte[] buf = new byte[64 * 1024]; int n;
-                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                }
+                TagSicuri.sostituisci(getContext(), id, dato, orig, tmp);
                 ok.put(id);
                 if (dato != null) percorsi.add(dato);
             } catch (Throwable e) {
                 err.put(id + ": " + e);
             } finally {
                 tmp.delete();
+                orig.delete();
             }
         }
         String alb = call.getString("albumId", "");

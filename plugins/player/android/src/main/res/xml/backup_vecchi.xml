@@ -4,4 +4,8 @@
     <exclude domain="external" path="." />
     <exclude domain="file" path="copertine" />
     <exclude domain="file" path="scaricati.json" />
+    <exclude domain="file" path="tg" />
+    <exclude domain="file" path="tg-file" />
+    <exclude domain="file" path="tag-originali" />
+    <exclude domain="sharedpref" path="sintonia-tg.xml" />
 </full-backup-content>

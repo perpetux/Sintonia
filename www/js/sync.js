@@ -87,27 +87,33 @@ function syncRadio() { // solo le preferite: recenti e in ascolto restano del te
   Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids.forEach(function (id) { if (S.radio[id]) o[id] = S.radio[id]; }); });
   return o;
 }
-var syncChiavePod = function (v) { return JSON.stringify([v.url, v.imp, v.via]); };
+var syncChiavePod = function (v) { return JSON.stringify([v.imp, v.via]); };
 var syncChiaveEp = function (v) { return JSON.stringify([v.pos, v.a, v.r]); };
 
 /* Voci con l'ora: quelle cambiate rispetto all'ultima sincronizzazione prendono l'ora di adesso. */
 function syncLocale(base, ora) {
-  var f = syncFoto(), out = { pod: {}, ep: {}, blocchi: {} };
+  var f = syncFoto(), out = { pod: {}, ep: {}, blocchi: {} }, primo = !base;
   // prima sincronizzazione di questo telefono: quello che c'è già vale meno di quello che è già su Drive
   if (!base) ora = 1;
   base = base || { pod: {}, ep: {}, blocchi: {} };
   Object.keys(f.pod).forEach(function (k) {
     var b = base.pod[k], v = f.pod[k];
-    v.t = b && syncChiavePod(b) === syncChiavePod(v) ? b.t : ora; out.pod[k] = v;
+    // spostato qui a un altro indirizzo (provato): lo sapranno anche gli altri telefoni
+    var spostato = b && b.url !== v.url && S.podcast[k].urlPrima === b.url;
+    if (b && !spostato && syncChiavePod(b) === syncChiavePod(v)) { out.pod[k] = b; return; }
+    v.t = ora; out.pod[k] = v;
   });
-  Object.keys(base.pod).forEach(function (k) { // tolto da questo telefono
+  Object.keys(base.pod).forEach(function (k) {
     if (out.pod[k]) return;
     var b = base.pod[k];
-    out.pod[k] = b.via ? b : { url: b.url, imp: {}, via: true, t: ora };
+    // si toglie dagli altri telefoni solo se l'iscrizione è stata tolta qui dall'utente: un podcast che manca e basta
+    // (feed che non risponde, aggiunta non riuscita) resta com'era e si riprova al giro dopo
+    out.pod[k] = b.via || !S.tolti[k] ? b : { url: b.url, imp: {}, via: true, t: ora };
   });
   Object.keys(f.ep).forEach(function (k) {
     var b = base.ep[k], v = f.ep[k];
     v.t = b && syncChiaveEp(b) === syncChiaveEp(v) ? b.t : ora; out.ep[k] = v;
+    if (primo) v.t = Math.max(1, idx[k].posT || 0, idx[k].ascoltataIl || 0); // l'ora vera dell'ascolto, se si sa
   });
   Object.keys(base.ep).forEach(function (k) {
     if (out.ep[k]) return;
@@ -118,9 +124,44 @@ function syncLocale(base, ora) {
   });
   SYNC_BLOCCHI.forEach(function (n) {
     var b = base.blocchi[n], v = f.blocchi[n];
-    out.blocchi[n] = { v: v, t: b && JSON.stringify(b.v) === JSON.stringify(v) ? b.t : ora };
+    if (b && JSON.stringify(syncSoloPresenti(n, b.v)) === JSON.stringify(v)) { out.blocchi[n] = b; return; } // mancano solo cose non arrivate qui
+    out.blocchi[n] = { v: b ? syncConAssenti(n, v, b.v, base) : v, t: ora };
   });
   return out;
+}
+
+/* podcast, puntate e preferiti della Musica che questo telefono non ha (non ancora arrivati): in griglia, cartelle e coda
+   non contano come tolti, altrimenti un'aggiunta non riuscita sposterebbe le cose anche sugli altri telefoni */
+function syncManca(id) { return id.charAt(0) === 'p' ? !S.podcast[id] : id.charAt(0) === 'M' ? !S.prefM[id] : false; }
+function syncSoloPresenti(n, v) {
+  if (!v) return v;
+  if (n === 'ordine') return v.filter(function (o) { return o.t === 'c' || !syncManca(o.id); });
+  if (n === 'coda') return v.filter(function (e) { return idx[e]; });
+  if (n === 'cartelle') { var o = {}; Object.keys(v).forEach(function (c) { o[c] = Object.assign({}, v[c], { pids: (v[c].pids || []).filter(function (p) { return !syncManca(p); }) }); }); return o; }
+  return v;
+}
+function syncConAssenti(n, v, b, base) {
+  if (!b) return v;
+  var attesa = function (id) { return syncManca(id) && !S.tolti[id] && (id.charAt(0) !== 'p' || base.pod[id] && !base.pod[id].via); };
+  if (n === 'ordine') return v.concat(b.filter(function (o) { return o.t === 'p' && attesa(o.id); }));
+  if (n === 'coda') return v.concat(b.filter(function (e) { return !idx[e]; }));
+  if (n === 'cartelle') {
+    var o = {}; Object.keys(v).forEach(function (c) { o[c] = b[c] ? Object.assign({}, v[c], { pids: v[c].pids.concat((b[c].pids || []).filter(attesa)) }) : v[c]; });
+    return o;
+  }
+  return v;
+}
+/* stato delle puntate che qui non ci sono ancora: si applica quando il feed le porta (unisciPuntate) */
+var syncAttesa = {};
+function syncRicorda(b) {
+  syncAttesa = {};
+  if (b && b.ep) Object.keys(b.ep).forEach(function (k) { var x = b.ep[k]; if (!idx[k] && x && (x.pos || x.a || x.r)) syncAttesa[k] = x; });
+}
+function syncStatoAtteso(e) {
+  var x = syncAttesa[e.id]; if (!x) return;
+  delete syncAttesa[e.id];
+  e.pos = x.pos || 0; e.ascoltata = !!x.a; e.archiviata = !!x.r; e.posT = x.t > 1 ? x.t : 0;
+  if (e.pos || e.ascoltata || e.archiviata) e.nuova = false;
 }
 
 function syncUnisci(a, b) { // vince l'ora più recente; a parità b (il remoto)
@@ -141,11 +182,12 @@ function syncApplica(unito, locale) {
   Object.keys(unito.pod).forEach(function (pid) {
     var u = unito.pod[pid], p = S.podcast[pid];
     if (u.via) { if (p) disiscrivi(pid); return; }
-    if (!p) { nuovi.push(u); return; }
+    if (!p) { delete S.tolti[pid]; nuovi.push(Object.assign({ pid: pid }, u)); return; } // seguito di nuovo altrove: la rimozione fatta qui è superata
+    if (u.url && u.url !== p.url && u !== locale.pod[pid] && u.url !== p.urlPrima) { p.urlPrima = p.url; p.url = u.url; cambiati[pid] = 1; }
     if (JSON.stringify(p.imp || {}) !== JSON.stringify(u.imp || {})) { p.imp = u.imp || {}; cambiati[pid] = 1; }
   });
   return Promise.all(nuovi.map(function (u) {
-    return iscrivi(u.url).then(function (pid) { if (S.podcast[pid]) { S.podcast[pid].imp = u.imp || {}; if (u.aggiunto) S.podcast[pid].aggiunto = u.aggiunto; cambiati[pid] = 1; } }, function () {});
+    return iscrivi(u.url, null, u.pid).then(function (pid) { if (S.podcast[pid]) { S.podcast[pid].imp = u.imp || {}; if (u.aggiunto) S.podcast[pid].aggiunto = u.aggiunto; cambiati[pid] = 1; } }, function () {});
   })).then(function () {
     Object.keys(unito.ep).forEach(function (eid) {
       var u = unito.ep[eid], e = idx[eid];
@@ -156,6 +198,10 @@ function syncApplica(unito, locale) {
       e.pos = pos; e.ascoltata = !!u.a; e.archiviata = !!u.r;
       if (e.ascoltata || e.archiviata) e.nuova = false;
       cambiati[e.pid] = 1;
+      if (S.corrente === eid && !altroOra()) { // caricata in pausa: anche il lettore va al punto nuovo
+        if (e.ascoltata) { Lettore.ferma(); S.corrente = null; inCarica = false; }
+        else { e.posT = Date.now(); Lettore.vai(pos); }
+      }
     });
     var bl = unito.blocchi, lo = locale.blocchi, struttura = false;
     SYNC_BLOCCHI.forEach(function (n) {
@@ -174,7 +220,7 @@ function syncApplica(unito, locale) {
 }
 function syncSistema() { // ordine e cartelle coerenti con i podcast presenti su questo telefono
   S.cartelle = S.cartelle || {};
-  Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = (S.cartelle[c].pids || []).filter(function (p) { return S.podcast[p] || S.radio[p]; }); });
+  Object.keys(S.cartelle).forEach(function (c) { S.cartelle[c].pids = (S.cartelle[c].pids || []).filter(function (p) { return S.podcast[p] || S.radio[p] || S.prefM[p]; }); });
   S.ordine = (S.ordine || []).filter(function (o) { return o.t === 'c' ? S.cartelle[o.id] : S.podcast[o.id]; });
   S.ordineR = (S.ordineR || []).filter(function (o) { return o.t === 'c' ? S.cartelle[o.id] : S.radio[o.id]; });
   var presenti = {};
@@ -186,7 +232,7 @@ function syncSistema() { // ordine e cartelle coerenti con i podcast presenti su
 
 /* ---------- giro completo ---------- */
 function sincronizza(motivo) {
-  if (!S.imp.sync) return Promise.resolve(false);
+  if (!S.imp.sync || !V_PRONTO) return Promise.resolve(false);
   if (syncInCorso) return syncInCorso;
   var ora = Date.now(), base;
   syncInCorso = DB.leggi('syncBase').then(function (b) {
@@ -194,6 +240,7 @@ function sincronizza(motivo) {
     return Remoto.leggi();
   }).then(function (remoto) {
     if (remoto && remoto.app !== 'sintonia') remoto = null;
+    ora = Math.max(ora, syncOraMax(base) + 1, syncOraMax(remoto) + 1); // un telefono con l'orologio avanti non blocca gli altri
     var locale = syncLocale(base, ora);
     var unito = syncUnisci(locale, remoto);
     return syncApplica(unito, locale).then(function (cambiato) {
@@ -202,6 +249,7 @@ function sincronizza(motivo) {
       finale.app = 'sintonia'; finale.formato = 1; finale.agg = ora;
       var uguale = remoto && JSON.stringify(syncSenzaAgg(remoto)) === JSON.stringify(syncSenzaAgg(finale));
       return (uguale ? Promise.resolve() : Remoto.scrivi(finale)).then(function () {
+        syncRicorda(finale);
         return DB.scrivi('syncBase', finale);
       }).then(function () { return cambiato; });
     });
@@ -217,6 +265,11 @@ function sincronizza(motivo) {
   }).finally(function () { syncInCorso = null; syncSegno(); });
   syncSegno();
   return syncInCorso;
+}
+function syncOraMax(d) {
+  var m = 0;
+  if (d) ['pod', 'ep', 'blocchi'].forEach(function (g) { for (var k in d[g] || {}) { var t = d[g][k] && +d[g][k].t || 0; if (t > m) m = t; } });
+  return m;
 }
 function syncSenzaAgg(d) { var c = {}; for (var k in d) if (k !== 'agg') c[k] = d[k]; return c; }
 

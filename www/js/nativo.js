@@ -304,7 +304,7 @@ var Musica = (function () {
     scriviTag: function (voci, cop) { // modifica i brani finti come farebbe la scansione dopo la scrittura
       if (window._scritturaNegata) return Promise.resolve({ annullato: true });
       var l = window._musicaFinta; window._tagScritti = { voci: voci, cop: cop };
-      if (l) voci.forEach(function (v) { var b = l.find(function (x) { return x.id === v.id; }); if (b) { b.titolo = v.titolo; b.artista = v.artista; b.album = v.album; if (v.anno) b.anno = v.anno; if (v.n) b.traccia = v.n; } });
+      if (l) voci.forEach(function (v) { var b = l.find(function (x) { return x.id === v.id; }); if (b) { if (v.titolo) b.titolo = v.titolo; if (v.artista) b.artista = v.artista; if (v.album) b.album = v.album; if (v.anno) b.anno = v.anno; if (v.n) b.traccia = v.n; } });
       return Promise.resolve({ scritti: voci.length, ok: voci.map(function (v) { return v.id; }), errori: [] });
     }
   };

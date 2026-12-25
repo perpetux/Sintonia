@@ -79,7 +79,8 @@ Up to date with version 1.3.2.
   **Series**, **Authors**, with book, series and author pages
 - **Synopsis and length** fetched online (public Audible catalogue, then Google Books)
 - Filters by author, series, narrator, genre, tag and language; nine sort orders; **favourites**; hidden books
-- Series with numbers, group by author or series, **join and split** books, suggestions to complete a series
+- Series with numbers, group by author or series, **join and split** books, suggestions to complete a series;
+  mark a whole series as played or unplayed, edit it or hide it
 - Cover from the folder, the file, the internet or your gallery
 - Speed and silences per book, **rewind on resume** (2–20 s), "Back to…" after a jump
 - Bookmarks with a note and a type (Favourite, Note, Quote, Revisit)

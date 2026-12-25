@@ -8,6 +8,7 @@ function somma(o, k, a, v) { var x = o[k] || (o[k] = { a: 0, v: 0 }); x.a += a; 
 function sezioneDi(id) { return id.charAt(0) === 'r' ? 'radio' : id.charAt(0) === 'm' ? 'musica' : id.charAt(0) === 'b' ? 'audiolibri' : 'podcast'; }
 
 function raccogliStatistiche() {
+  if (!V_PRONTO) return Promise.resolve(false); // la raccolta svuota i conteggi nativi: prima serve la libreria letta
   return Lettore.statistiche().then(function (l) {
     if (!l.length) return false;
     if (!S.stat) S.stat = statVuote();
