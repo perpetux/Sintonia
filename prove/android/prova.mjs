@@ -179,6 +179,22 @@ await prova('Dati della musica', async () => {
   await js(() => caricaLib(true)); 
   v('dopo la scrittura: dati dal file, niente correzioni per quell\'album', await fino(() => M.brani && M.brani.some(b => b.o.titolo === 'Bràno 21') && !M.brani.some(b => b.o.album === 'Album 2' && b.fix), 15000), await js(() => [M.brani.map(b => [b.o.titolo, b.fix]), Object.keys(S.musicaFix)]));
   foto('musica-scritta');
+  // scrittura sicura: niente copie rimaste, e un file svuotato a metà torna com'era
+  const TO = 'files/tag-originali', FM = '/sdcard/Music/Prova/m21.mp3';
+  v('scrittura riuscita: nessuna copia dell\'originale rimasta', !sh(`run-as ${PK} ls ${TO}`).trim(), sh(`run-as ${PK} ls -l ${TO}`));
+  const idM = await js(() => M.brani.find(b => b.o.titolo === 'Bràno 21').id.slice(1)), somma = () => (sh(`md5sum ${FM}`).trim().split(/\s+/)[0] || ''), buona = somma();
+  const perc = (/_data=(\S+)/.exec(sh(`content query --uri content://media/external/audio/media/${idM} --projection _data`)) || [])[1];
+  sh(`cp ${FM} /data/local/tmp/orig.audio`); sh('chmod 644 /data/local/tmp/orig.audio');
+  sh(`run-as ${PK} cp /data/local/tmp/orig.audio ${TO}/${idM}.audio`); sh(`run-as ${PK} sh -c 'printf %s ${perc} > ${TO}/${idM}.txt'`);
+  sh(`truncate -s 1000 ${FM}`); const rotta = somma(); console.log('sospeso', perc, sh(`run-as ${PK} ls -l ${TO}`));
+  sh('am force-stop ' + PK); avvia(); await aspetta(6000); await collega(); await misura();
+  const resta = sh(`run-as ${PK} ls ${TO}`).trim(), tornato = somma() === buona; console.log('dopo il riavvio: tornato', tornato, 'copie', resta);
+  v('file interrotto a metà: rimesso all\'avvio, oppure copia tenuta', rotta !== buona && (tornato ? !resta : /\.audio/.test(resta)), [buona, rotta, somma(), resta]);
+  if (!tornato) { // senza più permesso: si rimette col consenso della scrittura seguente
+    await js(id => { window._scr = null; Musica.scriviTag([{ id: +id, anno: 2020 }], '', '').then(r => { window._scr = r; }, e => { window._scr = { ko: String(e && e.message || e) }; }); }, idM);
+    await aspetta(2500); toccaTesto(/^(Allow|Consenti|ALLOW)$/); await fino(() => !!window._scr, 20000); console.log('scrittura seguente', JSON.stringify(await js(() => window._scr)));
+    v('file interrotto a metà: rimesso alla scrittura seguente', !sh(`run-as ${PK} ls ${TO}`).trim() && +sh('stat -c %s ' + FM).trim() > 5000, [sh(`run-as ${PK} ls ${TO}`), sh('stat -c %s ' + FM)]);
+  }
   await js(() => { S.imp.sezione = 'podcast'; vaiScheda('libreria'); });
 });
 await prova('Download', async () => {
