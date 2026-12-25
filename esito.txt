@@ -1,0 +1,263 @@
+
+## Primo avvio
+{"d":2.625,"w":412,"h":842,"t":"0px"}
+pagina a 128 px dalla cima
+OK   schermata di primo avvio
+OK   la pagina sta sotto la barra di stato
+OK   italiano
+OK   primo avvio chiuso
+
+## Importazione
+OK   20 podcast importati
+
+## Riproduzione
+OK   parte
+OK   sessione multimediale attiva
+OK   schermo spento: continua
+OK   posizione avanzata
+OK   tasto pausa cuffie
+OK   tasto play cuffie
+OK   avanti cuffie = salto 30 s
+OK   notifica del lettore
+OK   voce più forte: effetto attivo
+OK   indietro chiude il lettore
+
+## Capitoli
+OK   capitoli letti dal file mp3
+OK   schermo spento: capitolo saltato
+
+## Gesti
+memoria         TOTAL   114724    56364    17604      211   257180    50728    35384    11134
+            Graphics:        0                              0
+           TOTAL PSS:   114724            TOTAL RSS:   257180       TOTAL SWAP PSS:      211
+
+memoria dopo         TOTAL   118300    57032    17388      110   264604    50728    35439    11078
+            Graphics:        0                              0
+           TOTAL PSS:   118300            TOTAL RSS:   264604       TOTAL SWAP PSS:      110
+
+pagina 0 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b
+OK   trascinamento da fermo
+OK   ordine cambiato
+OK   niente resti
+pagina 354 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b 0/5008b
+OK   trascinamento subito dopo lo scorrimento
+OK   tocco nel vuoto chiude la cartella
+OK   indietro chiude la cartella
+cartella disegnato dopo 0 s
+OK   tastiera sulla cartella: il tasto si vede
+libreria disegnato dopo 0 s
+OK   tastiera sulla libreria: il tasto si vede
+
+## Radio
+OK   parte
+OK   brano in onda (ICY)
+OK   brano nella sessione e nella notifica
+OK   pausa
+OK   ripresa in diretta (nuova connessione)
+OK   avanti: radio successiva
+OK   brano della nuova radio
+OK   caduta e riconnessione da sola
+OK   radio HLS
+OK   torna alla puntata dove era
+
+## Musica
+OK   senza permesso: tasto per consentire
+OK   6 brani letti da MediaStore
+OK   2 album, 2 artisti
+OK   copertina dell'album letta dal file
+OK   parte il primo brano
+OK   sessione multimediale: titolo del brano
+OK   notifica con il brano
+OK   avanti cuffie = brano successivo
+OK   indietro cuffie = brano precedente
+OK   a fine brano parte il successivo
+OK   schermo spento: continua
+OK   ripeti tutto nella parte nativa
+OK   ripeti il brano: resta sullo stesso
+OK   casuale: elenco rimescolato dall'app, stesso ordine nella parte nativa
+OK   tocco nell'elenco: terzo brano
+OK   coda riordinata anche nella parte nativa
+OK   fine dell'elenco: si ferma
+OK   play dopo la fine: riparte dallo stesso brano
+OK   podcast dopo la musica
+OK   podcast: niente ripetizione né casuale rimasti
+
+## Dati della musica
+OK   controllo dei 2 album finito
+OK   corretti da soli
+OK   titoli e artista corretti nell'app
+OK   copertina per l'album che non l'aveva
+OK   album con copertina propria: non cambiata
+OK   file non toccati dal controllo
+conferma di sistema: Allow
+OK   conferma di Android per modificare i file
+OK   tag scritti nel file (MediaStore li rilegge)
+OK   copertina scritta nel file
+OK   dopo la scrittura: dati dal file, niente correzioni per quell'album
+OK   scrittura riuscita: nessuna copia dell'originale rimasta
+sospeso /storage/emulated/0/Music/Prova/m21.mp3 total 172
+-rw-r--r-- 1 u0_a209 u0_a209 163095 2026-12-25 12:05 1000000022.audio
+-rw-rw-rw- 1 u0_a209 u0_a209     39 2026-12-25 12:05 1000000022.txt
+
+dopo il riavvio: tornato false copie 1000000022.audio
+1000000022.txt
+OK   file interrotto a metà: rimesso all'avvio, oppure copia tenuta
+scrittura seguente {"scritti":1,"ok":[1000000022],"errori":[]}
+OK   file interrotto a metà: rimesso alla scrittura seguente
+
+## Download
+OK   avanza
+OK   notifica del download
+attività 10 
+processo dopo la chiusura dai recenti: 5719
+OK   finiti ad app chiusa (registro)
+OK   finiti mentre l'app era dietro
+stat: '/storage/emulated/0/Android/data/com.perpetux.sintonia/files/Podcasts/e1gjwjzd.mp3': Permission denied
+OK   file vero sul telefono
+OK   arresto forzato: riprende alla riapertura
+OK   cestino: riga sparita
+ls: /storage/emulated/0/Android/data/com.perpetux.sintonia/files/Podcasts/e1gjwjzd.mp3: No such file or directory
+ls: /storage/emulated/0/Android/data/com.perpetux.sintonia/files/Podcasts/e1gjwjzd.mp3: No such file or directory
+OK   cestino: file cancellato davvero
+OK   ascolto del file scaricato
+
+## Notifiche
+OK   puntata nuova: notifica
+OK   anche con il feed dalla più vecchia
+OK   nessuna notifica di puntate vecchie
+auto: avvisate {"ids":["ewu08kc","e1luyecf"],"note":[false,false],"radice":[{"id":"recenti","t":"Home","gruppo":"","img":"null","stile":2,"sfogliabile":true,"suonabile":false},{"id":"podcast","t":"Podcast","gruppo":"","img":"null","stile":2,"sfogliabile":true,"suonabile":false},{"id":"musica","t":"Radio e musica","gruppo":"","img":"null","stile":2,"sfogliabile":true,"suonabile":false}],"casa":[{"id":"e1iibqxt","t":"Due: puntata 39","gruppo":"Continua ad ascoltare","img":"content://com.perpetux.sintonia.copertineauto/e098af006efdc571bed3c85d6fad6cf707cb370e8b66c2e3e4656235f235baf8","stile":0,"sfogliabile":false,"suonabile":true},{"id":"ex3zu9b","t":"Uno: puntata 40","gruppo":"Continua ad ascoltare","img":"content://com.perpetux.sintonia.copertineauto/aa2161b90dc36645b176893af347c728732dc5299fc9bcbfc1602a882aed8ab6","stile":0,"sfogliabile":false,"suonabile":true},{"id":"mus:cb3oo0","t":"Album 1","gruppo":"Continua ad ascoltare","img":"content://com.perpetux.sintonia.copertineauto/e74fc967df4f79fb5f09f6a1b17986d74e5a91fc06e2847818fc728fcc1c8e5a","stile":0,"sfogliabile":false,"suonabile":true},{"id":"rhls","t":"Radio HLS","gruppo":"Continua ad ascoltare","img":"null","stile":0,"sfogliabile":false,"suonabile":true},{"id":"r67jzzb","t":"Radio Beta","gruppo":"Continua ad ascoltare","img":"null","stile":0,"sfogliabile":false,"suonabile":true},{"id":"rrz4hux","t":"Radio Alfa","gruppo":"Continua ad ascoltare","img":"null","stile":0,"sfogliabile":false,"suonabile":true},{"id":"egc5icz","t":"Capitoli: 
+OK   auto: prima scheda Home
+OK   auto: Home solo Continua ad ascoltare
+OK   auto: le puntate notificate in cima ai Podcast, sotto Puntate nuove
+OK   auto: iscrizione agli elenchi accettata
+OK   auto: puntata nuova di un podcast senza campanello
+OK   auto: avvisata del cambiamento
+OK   auto: nessuna notifica per i podcast senza campanello
+OK   auto: in cima anche in Novità e nel podcast
+OK   auto: la puntata notificata parte
+OK   auto: tornando nell'app la puntata è conosciuta e in ascolto
+
+## Tema
+OK   automatico: scuro col telefono scuro
+OK   di nuovo chiaro al ritorno
+OK   lingua en
+OK   lingua de
+
+## Rifiniture
+OK   copertina salvata sul telefono
+OK   mini lettore in su: si apre
+OK   colore della copertina
+OK   lettore trascinato giù: si chiude
+tocchi lettore {"tl":["star260c","move290c","move315c","move378c","move548c","endc"],"tr":"","cls":"ferma","h":842,"el":""}
+
+## Audiolibri e novità native
+OK   libro: parte il primo file
+OK   libro: sessione multimediale col titolo del capitolo
+OK   libro: capitolo 2 dal nativo
+OK   libro: posizione salvata dal servizio con l'indice del file
+OK   statistiche: ascolto contato dal servizio
+OK   timer a fine capitolo: pausa lì
+OK   scuoti: timer prolungato
+OK   scorciatoie dell'icona registrate
+/tmp/capf/cap-nero.m4b: 1 file pushed, 0 skipped. 1.9 MB/s (115 bytes in 0.000s)
+/tmp/capf/cap-qt.m4b: 1 file pushed, 0 skipped. 7.5 MB/s (471 bytes in 0.000s)
+/tmp/capf/cap.mp3: 1 file pushed, 0 skipped. 9.7 MB/s (565 bytes in 0.000s)
+dati/libro.m4b: 1 file pushed, 0 skipped. 505.5 MB/s (3725208 bytes in 0.007s)
+capitoli nei file ["cap-nero.m4b=0:Apertura,90.5:Seconda parte,300:Finale","cap-qt.m4b=0:Inizio,60:Àncora,180:Coda","cap.mp3=0:Primo,45:Secondo,99:Terzo è qui","libro.m4b=0:Sigla,10:Sponsor,20:Intervista"]
+OK   capitoli Nero (chpl) nell'm4b
+OK   capitoli QuickTime nell'm4b
+OK   m4b scritto da ffmpeg: Sigla, Sponsor, Intervista
+OK   capitoli ID3 CHAP nell'mp3, in ordine
+
+## Audiobookshelf vero
+OK   server Audiobookshelf raggiungibile
+abs: dopo l'accesso {"acc":true,"ref":true,"libri":[{"t":"Libro ABS","a":"Autore R","d":300}]}
+OK   accesso: token d'accesso e di rinnovo
+OK   libro della libreria con autore e durata
+OK   streaming con il token nell'intestazione: suona
+OK   capitoli dal server: Apertura, Centro, Chiusura
+abs: tracce [{"uri":"http://127.0.0.1:13378/api/items/f85f17f8-95e9-475f-b208-69b18ef63d44/file/9038349","dur":300,"inizio":0}]
+OK   traccia senza token nell'indirizzo
+abs: avanzamento sul server {"id":"4be27d7f-6ffe-49eb-9d91-010d63756927","userId":"f25252e6-1424-420b-b81d-0aea5b57466f","libraryItemId":"f85f17f8-95e9-475f-b208-69b18ef63d44","episodeId":null,"mediaItemId":"f4a5f99f-e695-4015-bea7-5d9827f05f7f","mediaItemType":"book","duration":300,"progress":0.25117666666666666,"currentTime":75.353,"isFinished":false,"hideFromContinueListening":false,"ebookLocation":null,"ebookProgress":0,"lastUpdate":1798200497308,"startedAt":1798200488719,"finishedAt":null}
+OK   avanzamento salvato sul server (dopo 70 s)
+OK   segnalibro salvato sul server
+OK   download della traccia
+OK   scollegato
+
+## Widget, Android Auto e voce
+OK   parte una puntata
+OK   widget: titolo e stato scritti dal servizio
+OK   widget 4×1 e 4×2 registrati
+OK   voce più chiara: effetto Dynamics Processing attivo
+OK   equalizzatore: spento non tocca il suono
+OK   equalizzatore: acceso, filtri in uso
+OK   equalizzatore: la riproduzione prosegue al ritmo giusto
+OK   equalizzatore: curva salvata per Android Auto
+OK   equalizzatore: spento, suono originale
+auto: radice ["recenti","podcast","libri","musica"]
+OK   auto: al massimo 4 schede con Podcast e Audiolibri
+OK   auto: Audiolibri comincia da Continua ad ascoltare
+auto: Home ["libro:bA","ewtbygr","e1lkysng","ex3zu9b","mus:cb3oo0","rhls","r67jzzb","rrz4hux","egc5icz"]
+OK   auto: in Home puntate e libri, il più recente davanti
+OK   auto: elenco dei podcast sfogliabili
+OK   auto: schede a griglia, senza icone sui titoli
+OK   auto: le puntate di un podcast restano un elenco
+OK   auto: copertine servite dal telefono
+OK   auto: copertina leggibile da fuori
+OK   auto: indirizzo inventato rifiutato
+OK   auto: puntate suonabili
+OK   auto: parte la puntata scelta
+OK   auto: un libro parte dal suo capitolo (2) e dal punto (12 s)
+OK   ritorno nell'app: adotta il libro partito in auto
+
+## Rete che cade
+rete: partenza 0 {"pronto":true,"id":"e137da09","pos":3.219,"dur":600.032,"playing":true,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":false} [true,true,false,null,null,false]
+rete: partenza 1 {"pronto":true,"id":"e137da09","pos":7.277,"dur":600.032,"playing":true,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":false} [true,true,false,null,null,false]
+rete: partenza 2 {"pronto":true,"id":"e137da09","pos":11.283,"dur":600.032,"playing":true,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":false} [true,true,false,null,null,false]
+rete: partenza 3 {"pronto":true,"id":"e137da09","pos":15.257,"dur":600.032,"playing":true,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":false} [true,true,false,null,null,false]
+rete: registro ["ascolta e137da09 auto=undefined     at <anonymous>:1:106 |     at <anonymous>:1:121","fine {\"id\":\"e137da09\"}"]
+OK   parte in streaming
+rete: dopo il salto {"pronto":true,"id":"e137da09","pos":400,"dur":600.032,"playing":false,"vuole":true,"brano":"","caricamento":true,"vel":1,"finito":false,"inattivo":false} 400
+rete: giù {"pronto":true,"id":"e137da09","pos":400,"dur":600.032,"playing":false,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":true}
+rete: dopo play {"pronto":true,"id":"e137da09","pos":402.676,"dur":600.032,"playing":true,"vuole":true,"brano":"","caricamento":false,"vel":1,"finito":false,"inattivo":false} ["play"]
+OK   torna la rete: il tasto play riparte dallo stesso punto
+OK   anche col tasto delle cuffie
+
+## Testo grande
+OK   testo grande, libreria: niente tagliato
+OK   testo grande, novita: niente tagliato
+OK   testo grande, download: niente tagliato
+OK   testo grande, altro: niente tagliato
+OK   testo grande: lettore tutto visibile
+
+## Copia completa
+OK   copia: l'app resta aperta
+OK   copia: file di oltre 12 MB in Download/Sintonia
+OK   copia: messaggio "Copia salvata"
+OK   ripristino: file scelto
+OK   ripristino: libreria e impostazioni tornano
+
+## Uscita e ritorno
+OK   indietro dalla libreria: app dietro, audio continua
+OK   al ritorno il mini lettore è allineato
+OK   dopo l'arresto: libreria e posizione conservate
+
+## Posizione ad app uccisa
+posizione prima dell'arresto 114.291 dopo 109.935 secondi passati 13.336
+OK   dopo l'arresto la puntata riprende dal punto del servizio (non da 1:40)
+OK   lettore preparato su quel punto
+
+## Backup di Android
+scaricate prima {"n":20,"scaricate":0,"pos":109.935,"lingua":"it"} spazio esterno 3684	/sdcard/Android/data/com.perpetux.sintonia/files
+Package com.perpetux.sintonia with progress: 2960384/2958336 | Package com.perpetux.sintonia with result: Success | Backup finished with result: Success
+OK   backup: riuscito sotto i 25 MB
+set 1 : Local disk image
+ripristino onUpdate: 1 = com.perpetux.sintonia | restoreFinished: 0 | done
+dopo {"n":20,"scaricate":0,"pos":109.935,"lingua":"it","cop":20}
+OK   backup: libreria ripristinata
+OK   backup: avanzamento ripristinato
+OK   backup: nessuna puntata scaricata fantasma
+
+ERRORI JS: nessuno
+
+TOTALE 164/164
