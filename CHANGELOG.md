@@ -4,6 +4,14 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+
+## 1.4.0 (2026-12-26)
+- Android Auto: covers in a grid, Home with "Continue listening" from every section, new episodes at the top of Podcasts, audiobook shelves, radio and music together; feeds are read again when the car connects
+- After the car, the app reopens on what you were listening to even if the player was closed
+- "Order and view" in every section; the section button shows the section name
+- Audiobooks: much faster library with thousands of books, covers kept on the phone, length and series from the Audible catalogue, progress kept when the library is refreshed
+- Speaker or headphones disconnected: choose Pause or Continue; an episode cut off by the network resumes instead of being marked as played; player log in More
+- Going back finds the same point of the list
 - Sync between two phones: a podcast is removed from the other phone only when you unsubscribe; a feed that does not answer no longer removes it, and no longer breaks folders, order or queue
 - Sync: played, archived and in-progress marks also reach episodes that arrive later; an episode loaded and paused moves to the newer position; a phone with a wrong clock no longer wins every time
 - Feeds: played, started, archived, queued or bookmarked episodes are kept even if the feed is empty, shortened or changes its identifiers; a moved feed is followed only if the new address works
@@ -19,7 +27,7 @@ Every change on `main` also produces a test build ("latest build").
 - Audiobooks: ⋯ menu for a whole series: mark as played or unplayed (with undo), edit name, author, books and numbers, hide; hidden series are listed in More
 - Equalizer: 10 bands with live curve, 10 ready-made curves and your own, separate for Music, Talk (podcasts and audiobooks) and Radio; it also applies in Android Auto with the app closed and works on every phone, with automatic headroom so raised bands do not distort
 - Favorites for podcasts: pick them with the heart, their new episodes gather by themselves in New → Favorites; favorites can be used as a smart playlist rule
-- Android Auto: Home tab with the new episodes of favorite podcasts and of those with notifications on top; Favorites list; number of new episodes under each podcast; played and in-progress marks
+- Android Auto: Favorites list; number of new episodes under each podcast; played and in-progress marks
 - Android Auto: episodes notified while the app was closed are now listed in the car (before, they appeared only after opening the app)
 - Notifications: feed items without audio are ignored
 - License: GPL-3.0-or-later (open source), with an additional permission for Google Play services and Play Billing

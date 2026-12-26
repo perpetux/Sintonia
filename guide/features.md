@@ -3,7 +3,7 @@
 [Italiano](funzioni.md) · [User manual](manual.md) · [Back to README](../README.md)
 
 Everything free, for everyone. No ads, no account, no subscription. Your data stays on your phone.
-Up to date with version 1.3.2.
+Up to date with version 1.4.0.
 
 ## General
 - Four sections in one app: **Podcasts**, **Audiobooks**, **Radio**, **Music**; switch from the first bottom tab,

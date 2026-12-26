@@ -2,7 +2,7 @@
 
 [Italiano](manuale.md) · [Feature list](features.md) · [Back to README](../README.md)
 
-Version 1.3.2. Button names are those of the app in English.
+Version 1.4.0. Button names are those of the app in English.
 
 ## Contents
 1. [Installing](#1-installing)

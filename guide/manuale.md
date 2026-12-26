@@ -2,7 +2,7 @@
 
 [English](manual.md) · [Elenco delle funzioni](funzioni.md) · [Torna al README](../README.it.md)
 
-Versione 1.3.2. I nomi dei tasti sono quelli dell'app in italiano.
+Versione 1.4.0. I nomi dei tasti sono quelli dell'app in italiano.
 
 ## Indice
 1. [Installazione](#1-installazione)
