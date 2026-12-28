@@ -172,8 +172,7 @@ function pagLibro(id) {
     '<p>' + (l.autore ? '<button class="lnk" data-a="autoreApri" data-k="' + esc(pulisciAutore(l.autore).split(/\s*,\s*/)[0]) + '">' + esc(pulisciAutore(l.autore)) + '</button>' : '') + (l.narr ? ' · ' + T('letto da') + ' ' + esc(l.narr) : '') + '</p>' +
     (serie ? '<button class="pl-serie" data-a="serieApri" data-k="' + esc(chiaveSerie(l.serie)) + '">' + I('capitoli', 15, 2.4) + esc(serie) + '</button>' : '') +
     '<div class="pl-dati">' + [dm ? '<span><b>' + esc(durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
-    '<div class="pl-tasti"><button class="btn" data-a="libPlay" data-id="' + l.id + '">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 20) +
-    (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
+    '<div class="pl-tasti">' + tastoAscolta(l, avviato ? T('Continua') + (caps.length > 1 ? ' · ' + String(caps[k].n).slice(0, 28) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
   if (!l.durCat && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata di Audible, sempre preferita

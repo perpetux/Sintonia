@@ -848,6 +848,7 @@ function applicaTema() {
   document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = scuro ? '#171512' : '#f4efe6';
   if (window.Sistema && Sistema.barre) Sistema.barre(scuro); // icone della barra di stato
+  if (window.segnaTema) segnaTema(); // interruttore giorno e notte
 }
 applicaTema();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) { temaSistemaScuro = e.matches; applicaTema(); });

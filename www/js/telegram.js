@@ -140,11 +140,11 @@ function tgErrore(e) {
   return T('Telegram non raggiungibile');
 }
 function tgInvia(q, testo) {
-  var b = $('#tg-ok'); if (b) b.innerHTML = Iattesa('piccola');
+  var b = $('#tg-ok'); tastoAttesa(b);
   VT.err = '';
   return TgN.chiedi(q).then(function () { VT.cambia = false; }, function (e) {
     VT.err = tgErrore(e);
-    if (b) b.textContent = testo;
+    tastoErrore(b, testo);
     var p = $('#foglio .tg-err');
     if (p) p.textContent = VT.err; else if (b) b.insertAdjacentHTML('beforebegin', '<p class="tg-err">' + esc(VT.err) + '</p>');
   });

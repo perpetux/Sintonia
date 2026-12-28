@@ -300,7 +300,7 @@ var AZA = {
   absAccedi: function () {
     var u = $('#abs-url').value, ut = $('#abs-utente').value.trim(), pw = $('#abs-pass').value;
     if (!u.trim() || !ut) return;
-    var b = $('#abs-ok'); if (b) b.innerHTML = Iattesa('piccola');
+    var b = $('#abs-ok'); tastoAttesa(b);
     Abs.accedi(u, ut, pw).then(function () {
       chiudiFoglio().then(function () {
         toast(T('Collegato'));
@@ -309,7 +309,7 @@ var AZA = {
         return Abs.aggiorna();
       });
     }, function (e) {
-      if (b) b.textContent = T('Collega');
+      tastoErrore(b, T('Collega'));
       toast(/credenziali/.test(e && e.message) ? T('Utente o password sbagliati') : T('Server non raggiungibile'));
     });
   },

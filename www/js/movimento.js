@@ -39,7 +39,7 @@ function sagomeFile(n) {
   function smetti() { if (oss) oss.disconnect(); r = null; }
   window.addEventListener('click', function (ev) { // su window: prima del gestore dei tocchi di app.js, che ridisegna subito
     var b = ev.target.closest && ev.target.closest('button[data-a]'), dove = b && b.closest('#lettore, #mini, #vista, #cartella');
-    if (!dove || fermo()) return;
+    if (!dove || fermo() || b.dataset.a === 'campanello') return; // la campanella oscilla da sé (tasti.js)
     var st = stato(b); if (!st.n) return;
     smetti(); clearTimeout(fine);
     r = { dati: Object.assign({}, b.dataset), dove: dove, st: st, t0: 0 };

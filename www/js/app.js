@@ -777,7 +777,7 @@ function altroComune() {
   return '<h2 class="titolo-gen">' + T('Impostazioni generali') + '</h2><h3 class="sez">' + T('Uscita audio') + '</h3><div class="lista">' + rigaEq() +
     '<div class="voce">' + I('volume', 22) + '<span class="t">' + T('Cassa o cuffie scollegate') + '</span>' + seg('stacco', [['pausa', T('Pausa')], ['continua', T('Continua')]], S.imp.stacco || 'pausa') + '</div></div>' +
     '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
-    '<div class="voce">' + I('luna', 22) + '<span class="t">' + T('Tema') + '</span>' + seg('tema', [['auto', T('Auto')], ['chiaro', T('Chiaro')], ['scuro', T('Scuro')]], temaScelto()) + '</div>' +
+    rigaTema() +
     '<button class="voce" data-a="sceltaLingua">' + I('lingua', 22) + '<span class="t">' + T('Lingua') + '</span><span class="v">' + LINGUE.find(function (l) { return l[0] === LINGUA; })[1] + '</span>' + I('giu', 16, 2.2) + '</button></div>' +
     '<h3 class="sez">' + T('Copia di sicurezza') + '</h3><div class="lista">' +
     '<button class="voce" data-a="esportaCopia">' + I('archivia', 22) + '<span class="t">' + T('Esporta copia completa') + '</span></button>' +
@@ -1258,7 +1258,7 @@ function foglioEp(eid) {
     '<button data-a="playEp" data-id="' + eid + '" data-chiudi="1">' + I(ora ? 'pausa' : 'play', 24) + (ora ? T('Pausa') : T('Ascolta')) + '</button>' +
     '<button data-a="codaDopo" data-id="' + eid + '">' + I('coda', 24) + T('Dopo questa') + '</button>' +
     '<button data-a="codaFondo" data-id="' + eid + '">' + I('coda', 24) + T('In fondo') + '</button>' +
-    '<button data-a="dl" data-id="' + eid + '" data-chiudi="1">' + I(e.file ? 'cestino' : 'scarica', 24) + (e.file ? T('Elimina file') : S.dl[eid] ? T('Annulla') : T('Scarica')) + '</button>' +
+    tastoScarica(e) +
     '<button data-a="ascoltata" data-id="' + eid + '">' + I(e.ascoltata ? 'aggiorna' : 'spunta', 24) + (e.ascoltata ? T('Da ascoltare') : T('Ascoltata')) + '</button>' +
     '<button data-a="archivia" data-id="' + eid + '">' + I('archivia', 24) + (e.archiviata ? T('Togli dall\'archivio') : T('Archivia')) + '</button>' +
     '<button class="largo" data-a="plDaEp" data-id="' + eid + '">' + I('playlist', 24) + T('Aggiungi a playlist') + '</button>' +
@@ -1517,7 +1517,6 @@ var AZ = {
     chiudiFoglio().then(function () { render(); vista.scrollTop = 0; });
   },
   fineCoda: function (el) { S.imp.fineCoda = el.dataset.v; salvaStato(); render(); },
-  tema: function (el) { cambiaTema(el.dataset.v); render(); },
   sceltaLingua: function () {
     apriFoglio('<h2>' + T('Lingua') + '</h2><div class="menu-v">' + LINGUE.map(function (l) {
       return '<button data-a="sceltaLinguaV" data-v="' + l[0] + '">' + l[1] + (l[0] === LINGUA ? '<span class="dx">' + I('spunta', 20, 2.4) + '</span>' : '') + '</button>';
@@ -1530,7 +1529,7 @@ var AZ = {
     if (p.imp.avvisi) { p.imp.avvisi = false; salvaPodcast(p.id); sincronizzaAvvisi(); render(); toast(T('Notifiche disattivate per') + ' ' + p.titolo); return; }
     Sistema.permessoNotifiche().then(function (ok) {
       if (!ok) { toast(T('Notifiche non permesse: attivale nelle impostazioni di Android')); return; }
-      p.imp.avvisi = true; salvaPodcast(p.id); sincronizzaAvvisi(); render();
+      p.imp.avvisi = true; salvaPodcast(p.id); sincronizzaAvvisi(); render(); suonaCampanella($('[data-a="campanello"] svg'));
       toast(T('Ti avviso quando esce una puntata di') + ' ' + p.titolo);
     });
   },

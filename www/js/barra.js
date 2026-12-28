@@ -49,7 +49,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     var top = V.pila[V.pila.length - 1], ora = V.scheda + '|' + S.imp.sezione + '|' + V.pila.length + '|' + (top ? top.tipo + top.id : '');
     if (ora !== pagina) { pagina = ora; requestAnimationFrame(alto); }
     var n = tutteNuove().length, c = nav.querySelector('[data-v="novita"] svg');
-    if (novita !== null && n > novita && c && !fermo()) c.animate([{ transform: 'none' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(-13deg)' }, { transform: 'rotate(7deg)' }, { transform: 'none' }], { duration: 550, easing: 'ease-out' });
+    if (novita !== null && n > novita) { suonaCampanella(c); saltaNumero(nav.querySelector('[data-v="novita"] em'), novita); }
     novita = n;
   };
   window.addEventListener('resize', pillola);
