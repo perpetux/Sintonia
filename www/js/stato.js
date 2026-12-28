@@ -406,6 +406,8 @@ function voce(t, id) { return ordineCon(t, id).find(function (o) { return o.t ==
 var GIORNI_NUOVA = 14; // come le "Nuove uscite" di Pocket Casts: dopo due settimane una puntata non è più nuova
 function eNuova(e) { return e.nuova && !e.ascoltata && !e.archiviata && Date.now() - (e.data || 0) < GIORNI_NUOVA * 864e5; }
 function nuoveDi(pid) { return (S.ep[pid] || []).filter(eNuova).length; }
+/* numero sulla copertina: solo le nuove arrivate dopo l'ultima apertura del podcast (in Novità restano tutte) */
+function nuoveNonViste(pid) { var v = (S.podcast[pid] || {}).visto || 0; return (S.ep[pid] || []).filter(function (e) { return eNuova(e) && (e.arr || e.data || 0) > v; }).length; }
 /* pallino sulla copertina, come Pocket Casts: conta solo l'ultima puntata uscita, finché non è iniziata, ascoltata o archiviata
    (senza scadenza). In più, richiesta del 2026-12-25: sparisce aprendo il podcast e torna con la puntata successiva. */
 function haPallino(pid) {
@@ -414,7 +416,7 @@ function haPallino(pid) {
   return !!u && !!u.nuova && !u.ascoltata && !u.archiviata && !u.pos && (u.arr || u.data || 0) > ((S.podcast[pid] || {}).visto || 0);
 }
 function podcastVisto(pid) {
-  if (!S.podcast[pid] || !haPallino(pid)) return;
+  if (!S.podcast[pid] || !(haPallino(pid) || nuoveNonViste(pid))) return;
   S.podcast[pid].visto = Date.now(); salvaPodcast();
 }
 function segnaAscoltata(e, si) {

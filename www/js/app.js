@@ -318,7 +318,7 @@ function contaBadge(pid) {
   var m = S.imp.badge || 'pallino';
   if (m === 'nessuno') return 0;
   if (m === 'daAscoltare') return (S.ep[pid] || []).filter(function (e) { return !e.ascoltata; }).length;
-  return m === 'pallino' ? (haPallino(pid) ? -1 : 0) : nuoveDi(pid);
+  return m === 'pallino' ? (haPallino(pid) ? -1 : 0) : nuoveNonViste(pid);
 }
 function contaBadgeCartella(c) {
   var tot = 0, pall = false;
@@ -393,7 +393,7 @@ function celVoce(o, m) {
 function renderCartella() {
   var cid = V.cartella, c = S.cartelle[cid], el = $('#cartella');
   if (!c) { if (el.classList.contains('aperto')) setTimeout(function () { chiudiStrato('cartella'); }, 0); return; } // cartella sparita: si chiude
-  var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveDi(pid); }, 0);
+  var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveNonViste(pid); }, 0);
   var vecchio = $('#cartella .pann'), scorri = vecchio && el.dataset.cid === cid ? vecchio.scrollTop : 0;
   el.dataset.cid = cid;
   el.innerHTML = '<div style="display:flex;justify-content:flex-end"><button class="tb" data-a="chiudiCart">' + I('x', 22) + '</button></div>' +
