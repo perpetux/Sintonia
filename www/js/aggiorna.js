@@ -76,7 +76,7 @@ function rigaAggiorna() {
   if (n) return '<button class="voce" data-a="aggInstalla">' + I('scarica', 22) + '<span class="t">' + T('Nuova versione') + ' ' + esc(n.v) + '</span><span class="v" id="agg-v">' +
     (AGG.pct >= 0 ? AGG.pct + '%' : T('Aggiorna ora') + ' · ' + n.mb + ' MB') + '</span></button>';
   return '<button class="voce" data-a="aggCerca"' + (AGG.cerca ? ' disabled' : '') + '>' + I('aggiorna', 22) + '<span class="t">' + T('Cerca aggiornamenti') + '</span><span class="v">' +
-    (AGG.cerca ? '<span class="carica piccola"></span>' : esc(AGG.esito)) + '</span></button>';
+    (AGG.cerca ? Iattesa('piccola') : esc(AGG.esito)) + '</span></button>';
 }
 
 Object.assign(AZ, {

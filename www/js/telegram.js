@@ -86,13 +86,13 @@ function righeTelegram() {
   if (!tgPronto()) {
     var attesa = S.tg && S.tg.attivo && (!VT.stato || tgTipo() === 'authorizationStateWaitTdlibParameters');
     return h + '<button class="voce" data-a="tgAccedi">' + I('chat', 22) + '<span class="t">' + T('Accedi a Telegram') + '</span>' +
-      (attesa ? '<span class="v"><div class="carica"></div></span>' : I('freccia', 16, 2.2)) + '</button></div>';
+      (attesa ? '<span class="v">' + Iattesa('') + '</span>' : I('freccia', 16, 2.2)) + '</button></div>';
   }
   var c = tgCanali(), n = Object.keys(c).length;
   return h + '<div class="voce">' + I('chat', 22) + '<span class="t">' + esc(VT.me ? VT.me.nome || VT.me.tel : 'Telegram') + (VT.me && VT.me.tel ? '<small>' + esc(VT.me.tel) + '</small>' : '') + '</span>' +
-    (VT.rete && VT.rete !== 'connectionStateReady' ? '<span class="v"><div class="carica"></div></span>' : '') + '</div>' +
+    (VT.rete && VT.rete !== 'connectionStateReady' ? '<span class="v">' + Iattesa('') + '</span>' : '') + '</div>' +
     '<button class="voce" data-a="tgCanali">' + I('griglia', 22) + '<span class="t">' + T('Canali') + '</span><span class="v">' + n + '</span>' + I('freccia', 16, 2.2) + '</button>' +
-    (tgCanaliLibri().length ? '<button class="voce" data-a="tgAggiornaLibri">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna gli audiolibri') + '</span><span class="v">' + (VTL.corso ? '<div class="carica"></div>' : S.tg.letto ? dataBreve(S.tg.letto) + ' ' + new Date(S.tg.letto).toTimeString().slice(0, 5) : '') + '</span></button>' : '') +
+    (tgCanaliLibri().length ? '<button class="voce" data-a="tgAggiornaLibri">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna gli audiolibri') + '</span><span class="v">' + (VTL.corso ? Iattesa('') : S.tg.letto ? dataBreve(S.tg.letto) + ' ' + new Date(S.tg.letto).toTimeString().slice(0, 5) : '') + '</span></button>' : '') +
     '<button class="voce" data-a="tgEsci">' + I('esporta', 22) + '<span class="t">' + T('Esci') + '</span></button></div>';
 }
 
@@ -119,7 +119,7 @@ function foglioTg() {
     h += '<p class="tg-info">' + T('Accesso non possibile da qui: completalo nell\'app di Telegram e riprova') + '</p>' +
       '<button class="btn l" style="width:100%;margin-top:6px" data-a="tgCambia">' + T('Cambia numero') + '</button>';
   } else {
-    h += '<div class="vuoto"><div class="carica"></div></div>';
+    h += '<div class="vuoto">' + Iattesa('') + '</div>';
   }
   var foc = document.activeElement && document.activeElement.id;
   apriFoglio(h + '</div>', function (f) {
@@ -140,7 +140,7 @@ function tgErrore(e) {
   return T('Telegram non raggiungibile');
 }
 function tgInvia(q, testo) {
-  var b = $('#tg-ok'); if (b) b.innerHTML = '<div class="carica piccola"></div>';
+  var b = $('#tg-ok'); if (b) b.innerHTML = Iattesa('piccola');
   VT.err = '';
   return TgN.chiedi(q).then(function () { VT.cambia = false; }, function (e) {
     VT.err = tgErrore(e);
@@ -194,11 +194,11 @@ function rigaCanale(c) {
     '<span class="tg-sp">' + (x ? I('spunta', 18, 2.6) : '') + '</span></button>' +
     (x ? '<div class="tg-dest"><div class="seg">' + [['libri', T('Audiolibri')], ['musica', T('Musica')]].map(function (v) {
       return '<button class="' + (v[0] === dest ? 'on' : '') + '" data-a="tgDest" data-id="' + c.id + '" data-v="' + v[0] + '">' + v[1] + '</button>';
-    }).join('') + '</div>' + (x.prop ? '' : '<div class="carica piccola"></div>') + '</div>' : '') + '</div>';
+    }).join('') + '</div>' + (x.prop ? '' : Iattesa('piccola')) + '</div>' : '') + '</div>';
 }
 function foglioCanali() {
   var h = '<div class="tg-canali"><h2>' + T('Canali') + '</h2>';
-  if (!VT.chat) { tgCaricaChat(); apriFoglio(h + '<div class="vuoto"><div class="carica"></div></div></div>'); return; }
+  if (!VT.chat) { tgCaricaChat(); apriFoglio(h + '<div class="vuoto">' + Iattesa('') + '</div></div>'); return; }
   var sc = tgCanali(), q = piega(VT.q || '');
   var l = VT.chat.filter(function (c) { return !q || piega(c.t).indexOf(q) >= 0; });
   l = l.filter(function (c) { return sc[c.id]; }).concat(l.filter(function (c) { return !sc[c.id]; }));

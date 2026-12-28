@@ -30,7 +30,7 @@ function corpoSezioneLibri() {
   var s = sezL();
   if (s === 'libreria') return corpoLibri();
   var tutti = libriFonte();
-  if (!tutti.length) return VL.scan ? '<div class="vuoto"><div class="carica"></div></div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
+  if (!tutti.length) return VL.scan ? '<div class="vuoto">' + Iattesa('') + '</div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
   if (s === 'serie' || s === 'autori') setTimeout(espandiResto, 0);
   if (s === 'serie') return pagElencoSerie(tutti);
   if (s === 'autori') return pagElencoAutori(tutti);
@@ -179,7 +179,7 @@ function pagLibro(id) {
   if (!l.durCat && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata di Audible, sempre preferita
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
-  else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
+  else if (VL.cercaDescr === l.id) h += '<div class="pl-descr">' + Iattesa('piccola') + '</div>';
   else if (!l.descrCercata) setTimeout(function () { cercaDatiLibro(l); }, 0);
   else h += '<button class="btn l" style="width:100%;margin-top:14px" data-a="libDescrRiprova" data-id="' + l.id + '">' + I('cerca', 18) + T('Cerca la sinossi') + '</button>';
   if (caps.length > 1) {

@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const path = require('path');
         const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
         while (n = w.nextNode()) { if (n.parentElement.closest('script,style,#avvio,.note')) continue; n.textContent.split(/ · |\n/).forEach(x => { x = x.replace(/^[\s\d/]+/, '').replace(/[\s:(]+$/, ''); if (it.has(x) && !altre.has(x)) male.push(x); }); }
         document.querySelectorAll('input[placeholder]').forEach(i => { if (it.has(i.placeholder)) male.push(i.placeholder); });
-        const tag = [...document.querySelectorAll('#schede span, .azsel button, .lt-extra button, .lt-schede button, .dims button, .seg button, .due .btn, .azioni button, .griglia-scelte button')].filter(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || e.getBoundingClientRect().right > innerWidth + 1)).map(e => e.textContent.trim());
+        const tag = [...document.querySelectorAll('#schede .on span, .azsel button, .lt-extra button, .lt-schede button, .dims button, .seg button, .due .btn, .azioni button, .griglia-scelte button')].filter(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 || e.getBoundingClientRect().right > innerWidth + 1)).map(e => e.textContent.trim());
         const largo = document.querySelector('#vista').scrollWidth > document.querySelector('#vista').clientWidth + 1;
         return { male, tag, largo };
       });

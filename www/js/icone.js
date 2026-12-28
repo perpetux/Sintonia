@@ -29,7 +29,7 @@ var ICONE = {
   su: '<path d="M6 15l6-6 6 6"/>',
   pausa_dl: '<path d="M9 7v10M15 7v10"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cestino: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  cestino: '<path class="coperchio" d="M4 7h16M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
   wifi: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>',
   condividi: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
   segnalibro: '<path d="M6 3h12v18l-6-4-6 4z"/>',
@@ -54,7 +54,18 @@ ICONE.spunta='<path d="M5 12.5l4.5 4.5L19 7"/>';
 ICONE.griglia=ICONE.podcast;
 ICONE.matita='<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>';
 function I(n, s, w) {
-  return '<svg class="ic" width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONE[n] + '</svg>';
+  return '<svg class="ic" width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-n="' + n + '">' + ICONE[n] + '</svg>';
+}
+// icona che gira finché dura il lavoro; il ritardo negativo la fa riprendere da dov'era quando la pagina si ridisegna
+function Igira(n, s, si) {
+  return si ? '<span class="ico-gira" style="animation-delay:-' + Date.now() % 900 + 'ms">' + I(n, s) + '</span>' : I(n, s);
+}
+// attesa: cinque barre percorse da un'onda, parenti di quelle che ballano quando il suono è partito (ONDE in radio.js).
+// Il ritardo segue l'orologio, così l'onda non riparte da capo a ogni ridisegno.
+function Iattesa(cl) {
+  var h = '', t = Date.now() % 1100;
+  for (var i = 0; i < 5; i++) h += '<i style="animation-delay:' + (i * 120 - 1100 - t) + 'ms"></i>';
+  return '<span class="carica' + (cl ? ' ' + cl : '') + '" role="progressbar">' + h + '</span>';
 }
 function Isalto(dir, sec, s) {
   return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +

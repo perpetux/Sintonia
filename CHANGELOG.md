@@ -4,6 +4,12 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- New bottom bar: the open tab stands out with icon and name, the bar lowers while scrolling, swipe sideways on it to change section, long press for shortcuts
+- The player takes the colors of the cover and blends from one track to the next; album, artist and playlist pages open with a large cover
+- Small movements: icons that change after a tap, the cover flying from the mini player to the player, wave bars while waiting
+- Podcast playlists show the covers of the podcasts they contain
+- Selecting episodes: "More" always offers "Add to playlist" and "After this one"
+- Messages no longer cover the pause button in the player; the bottom tab stays lit in inner pages
 
 ## 1.4.0 (2026-12-26)
 - Android Auto: covers in a grid, Home with "Continue listening" from every section, new episodes at the top of Podcasts, audiobook shelves, radio and music together; feeds are read again when the car connects

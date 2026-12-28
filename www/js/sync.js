@@ -302,8 +302,8 @@ function syncRighe() {
   if (conTg && window.VT && VT.disp === null && window.tgControlla) tgControlla().then(function () { if (VT.disp && V.scheda === 'altro' && !V.pila.length) render(); });
   var rigaTg = conTg && window.VT && VT.disp ? syncTgRiga(on && tg) : '';
   if (!conDrive && !rigaTg) return '';
-  var segno = function (si) { return si ? '<span class="sync-segno' + (syncInCorso && !syncAccensione ? ' on' : '') + '"><span class="carica"></span></span>' : ''; };
-  var interr = function (si, attesa) { return attesa ? '<span class="int-attesa"><span class="carica"></span></span>' : '<span class="int' + (si ? ' on' : '') + '"></span>'; };
+  var segno = function (si) { return si ? '<span class="sync-segno' + (syncInCorso && !syncAccensione ? ' on' : '') + '">' + Iattesa('') + '</span>' : ''; };
+  var interr = function (si, attesa) { return attesa ? '<span class="int-attesa">' + Iattesa('') + '</span>' : '<span class="int' + (si ? ' on' : '') + '"></span>'; };
   return '<h3 class="sez">' + T('Sincronizzazione') + '</h3><div class="lista">' +
     (conDrive ? '<button class="voce" data-a="syncInt">' + I('nuvola', 22) + '<span class="t">Google Drive' + (on && !tg && S.imp.syncEmail ? '<small>' + esc(S.imp.syncEmail) + '</small>' : '') + '</span>' +
       segno(on && !tg) + interr(on && !tg, syncAccensione === true) + '</button>' : '') +

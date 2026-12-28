@@ -623,10 +623,10 @@ var AZD = {
     chiudiFoglio().then(function () {
       apriFoglio('<h2>' + T('Cambia copertina') + '</h2><div class="sotto">' + esc(a.nome) + '</div>' +
         '<form class="mus-copq" id="mus-copq"><input class="campo" id="mus-copt" type="search" enterkeyhint="search" value="' + esc(q0) + '"><button class="btn" type="submit">' + I('cerca', 20, 2.2) + '</button></form>' +
-        '<div class="mus-copie" id="mus-copie"><div class="vuoto"><div class="carica"></div></div></div>', function (f) {
+        '<div class="mus-copie" id="mus-copie"><div class="vuoto">' + Iattesa('') + '</div></div>', function (f) {
         $('#mus-copq', f).addEventListener('submit', function (ev) {
           ev.preventDefault(); var q = $('#mus-copt').value.trim(); if (!q) return;
-          $('#mus-copt').blur(); $('#mus-copie').innerHTML = '<div class="vuoto"><div class="carica"></div></div>';
+          $('#mus-copt').blur(); $('#mus-copie').innerHTML = '<div class="vuoto">' + Iattesa('') + '</div>';
           cercaCopertineTesto(q, a.oAlbum || a.nome, a.oArtista || a.artista).then(function (l) { mostraCopie(a, l.map(function (x) { return x.url; })); });
         });
       });
@@ -644,10 +644,10 @@ var AZD = {
     chiudiFoglio().then(function () {
       apriFoglio('<h2>' + T('Cerca dati e copertina') + '</h2><div class="sotto">' + esc(b.o.titolo) + (b.dur ? ' · ' + durata(b.dur) : '') + '</div>' +
         '<form class="mus-copq" id="mus-copq"><input class="campo" id="mus-copt" type="search" enterkeyhint="search" value="' + esc(q0) + '"><button class="btn" type="submit">' + I('cerca', 20, 2.2) + '</button></form>' +
-        '<div class="menu-v mus-trovati" id="mus-copie"><div class="vuoto"><div class="carica"></div></div></div>', function (f) {
+        '<div class="menu-v mus-trovati" id="mus-copie"><div class="vuoto">' + Iattesa('') + '</div></div>', function (f) {
         $('#mus-copq', f).addEventListener('submit', function (ev) {
           ev.preventDefault(); var q = $('#mus-copt').value.trim(); if (!q) return;
-          $('#mus-copt').blur(); $('#mus-copie').innerHTML = '<div class="vuoto"><div class="carica"></div></div>';
+          $('#mus-copt').blur(); $('#mus-copie').innerHTML = '<div class="vuoto">' + Iattesa('') + '</div>';
           Promise.all([brDeezer(an, q), brItunes(an, q)]).then(function (r) { mostraTrovati(b, r[0].concat(r[1])); });
         });
       });

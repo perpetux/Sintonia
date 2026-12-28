@@ -541,7 +541,7 @@ function lettoreMusica(el) {
     '<button data-a="musPlOra"><b>' + I('piu', 22) + '</b>' + T('Playlist') + '</button>' +
     '<button class="' + (eqDi('musica').on ? 'on' : '') + '" data-a="eqApri"><b>' + I('equalizzatore', 22) + '</b>' + T('Suono') + '</button></div>';
   el.classList.toggle('ferma', !playing);
-  colora(el, $('#lettore .lt-cop img'), null);
+  colora(el, $('#lettore .lt-cop img'), $('#lettore .lt-cop .cop'));
   var barra = $('#lt-barra');
   barra.addEventListener('pointerdown', function (ev) {
     barra.setPointerCapture(ev.pointerId);
@@ -563,7 +563,7 @@ function testaMusica() {
   if (sottoM() && M.brani && M.permesso !== false) return ''; // le pagine interne hanno la loro testa, con la freccia
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('nota', 28, 1.8) + '<h1>' + T('Musica') + '</h1></button><span class="spazio"></span>' +
     (M.brani && M.brani.length && M.f !== 'cerca' ? '<button class="tb" data-a="vista">' + I('ordina', 22) + '</button>' : '') +
-    '<button class="tb" data-a="musMenu">' + (M.car && M.brani ? '<div class="carica"></div>' : I('altro', 22)) + '</button></div>';
+    '<button class="tb" data-a="musMenu">' + (M.car && M.brani ? Iattesa('') : I('altro', 22)) + '</button></div>';
 }
 
 /* ---------- schede (nascondibili e riordinabili), ordinamento, lettere (modello Auxio) ---------- */
@@ -644,7 +644,7 @@ function pagMusica(m) {
       (M.rifiuti ? '<button class="btn l" data-a="musImpostazioni">' + T('Apri le impostazioni') + '</button>' : ''));
   }
   if (M.ko && !M.brani) return h + vuotoM(T('Musica non leggibile'), '<button class="btn l" data-a="musAggiorna">' + T('Riprova') + '</button>');
-  if (!M.brani) { if (!M.car) caricaLib(); return h + '<div class="vuoto"><div class="carica"></div></div>'; }
+  if (!M.brani) { if (!M.car) caricaLib(); return h + '<div class="vuoto">' + Iattesa('') + '</div>'; }
   var s = sottoM();
   if (s && s.t === 'scegliCart') return pagCartScelta();
   if (!M.brani.length && M.f !== 'playlist') return h + (M.grezzi && M.grezzi.length ? vuotoM(T('Nessuna cartella scelta'), '<button class="btn" data-a="cartPagina">' + T('Scegli le cartelle') + '</button>') :
@@ -722,13 +722,15 @@ function testaSottoM(nome, extra) {
   return '<div class="testa testa-sotto"><button class="indietro" data-a="musSu">' + I('indietroFreccia', 24, 2.2) + '</button><h1>' + esc(nome) + '</h1><span class="spazio"></span>' + (extra || '') + '</div>';
 }
 function menuTesta(t, v) { return '<button class="tb" data-a="musMenuEl" data-t="' + t + '" data-v="' + esc(v) + '">' + I('altro', 22) + '</button>'; }
+/* da una a quattro copertine in un quadrato: con meno di quattro si vede solo la prima */
+function mosaico(l) { return l.length < 4 ? l[0] || '' : '<div class="mosaico">' + l.slice(0, 4).join('') + '</div>'; }
 function totale(l) { return durataBreve(l.reduce(function (q, b) { return q + (b.dur || 0); }, 0)); }
 function pagSottoM(s, m) {
   if (s.t === 'controlla') return pagControlla();
   if (s.t === 'album') {
     var a = M.album[s.v]; if (!a) return testaSottoM(T('Album')) + vuotoM(T('Nessun brano'));
     var ka = kArtista(a.artista);
-    return testaSottoM('', menuTesta('album', a.id)) + '<div class="mus-testa"><div class="c">' + copAlb(a.id, a.nome) + '</div><div class="t">' + (a.sciolti ? '' : '<small class="mus-tipo">' + nomeTipo(tipoAlbum(a)) + '</small>') + '<b>' + esc(a.nome) + '</b>' +
+    return testaSottoM(a.nome, menuTesta('album', a.id)) + '<div class="hero mus-testa"><div class="hero-c">' + copAlb(a.id, a.nome) + '</div><div class="t">' + (a.sciolti ? '' : '<small class="mus-tipo">' + nomeTipo(tipoAlbum(a)) + '</small>') + '<b>' + esc(a.nome) + '</b>' +
       (M.artisti[ka] ? '<span class="mus-art" data-a="musApri" data-t="artista" data-v="' + esc(ka) + '">' + esc(a.artista) + '</span>' : '<span>' + esc(a.artista) + '</span>') + '<span>' +
       esc([a.anno || '', contaBrani(a.brani.length), totale(a.brani)].filter(Boolean).join(' · ')) + '</span>' +
       (a.fix ? '<small class="mus-corr">' + I('spunta', 13, 2.6) + T('Dati corretti') + '</small>' : '') + '</div></div>' +
@@ -742,7 +744,7 @@ function pagSottoM(s, m) {
     alb.forEach(function (a) { if (kArtista(a.artista) === ar.k) (suoi[tipoAlbum(a)] || (suoi[tipoAlbum(a)] = [])).push(a); else ospite.push(a); });
     var gruppi = TIPI_M.filter(function (x) { return suoi[x[0]]; }).map(function (x) { return '<h3 class="sez">' + nomeTipo(x[0], suoi[x[0]].length > 1) + '</h3>' + grigliaAlbum(suoi[x[0]], m, false, true); }).join('') +
       (ospite.length ? '<h3 class="sez">' + T('Compare in') + '</h3>' + grigliaAlbum(ospite, m, false, true) : '');
-    return testaSottoM(ar.nome, menuTesta('artista', ar.k)) + '<div class="sotto mus-info">' + esc(contaBrani(ar.brani.length) + ' · ' + durataBreve(ar.dur)) + '</div>' + tastiLista(ar.brani.length) +
+    return testaSottoM(ar.nome, menuTesta('artista', ar.k)) + '<div class="hero art mus-testa"><div class="hero-c">' + (alb[0] ? copAlb(alb[0].id, alb[0].nome) : copPer(ar.brani[0])) + '</div><b>' + esc(ar.nome) + '</b><span>' + esc(contaBrani(ar.brani.length) + ' · ' + durataBreve(ar.dur)) + '</span></div>' + tastiLista(ar.brani.length) +
       (gruppi ? gruppi + '<h3 class="sez">' + T('Brani') + '</h3>' : '') + righeBrani(ar.brani, 'artista');
   }
   if (s.t === 'genere') {
@@ -755,8 +757,9 @@ function pagSottoM(s, m) {
   }
   var p = S.playlist[s.v]; if (!p) return testaSottoM(T('Playlist')) + vuotoM(T('Playlist eliminata'));
   var l = braniPl(p);
+  var visti = {}, cop4 = l.filter(function (b) { var k = b.sciolto ? b.id : b.alb; return visti[k] ? false : visti[k] = true; }).slice(0, 4).map(function (b) { return copPer(b); });
   return testaSottoM(p.nome, menuTesta('playlist', s.v)) +
-    (l.length ? tastiLista(l.length) + righeBrani(l, 'pl') : vuotoM(T('Playlist vuota')));
+    (l.length ? '<div class="hero mus-testa"><div class="hero-c">' + mosaico(cop4) + '</div><b>' + esc(p.nome) + '</b><span>' + esc(contaBrani(l.length) + ' · ' + totale(l)) + '</span></div>' + tastiLista(l.length) + righeBrani(l, 'pl') : vuotoM(T('Playlist vuota')));
 }
 /* brani dell'album, divisi per disco quando ce n'è più di uno */
 function righeAlbum(a) {
@@ -1033,7 +1036,7 @@ var AZM = {
   musProprieta: function () {
     var x = window._musB; if (!x) return; var b = x.b;
     chiudiFoglio().then(function () {
-      apriFoglio('<h2>' + T('Proprietà') + '</h2><div class="sotto">' + esc(b.titolo) + '</div><div class="lista prop-m" id="prop-m"><div class="vuoto"><div class="carica"></div></div></div>');
+      apriFoglio('<h2>' + T('Proprietà') + '</h2><div class="sotto">' + esc(b.titolo) + '</div><div class="lista prop-m" id="prop-m"><div class="vuoto">' + Iattesa('') + '</div></div>');
       Musica.proprieta(+b.id.slice(1)).then(function (p) {
         var el = $('#prop-m'); if (!el) return;
         var r = function (t, v) { return v ? '<div class="voce"><span class="t">' + T(t) + '<small>' + esc(v) + '</small></span></div>' : ''; };

@@ -300,7 +300,7 @@ var AZA = {
   absAccedi: function () {
     var u = $('#abs-url').value, ut = $('#abs-utente').value.trim(), pw = $('#abs-pass').value;
     if (!u.trim() || !ut) return;
-    var b = $('#abs-ok'); if (b) b.innerHTML = '<div class="carica piccola"></div>';
+    var b = $('#abs-ok'); if (b) b.innerHTML = Iattesa('piccola');
     Abs.accedi(u, ut, pw).then(function () {
       chiudiFoglio().then(function () {
         toast(T('Collegato'));

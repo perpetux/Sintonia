@@ -39,7 +39,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => document.querySelector('[data-a="capScegli"][data-i="3"]').click());
   v('almeno un capitolo resta', await pg.evaluate(id => puntata(id).capVia.length === 3, ids[0]));
   await pg.evaluate(id => { Lettore.pausa(); puntata(id).capVia = []; salvaPuntata(puntata(id)); }, ids[0]); await pg.waitForTimeout(200);
-  await pg.tap('.lt-schede [data-v="ascolto"]'); await pg.tap('[data-a="segnalibro"]'); await pg.waitForTimeout(200);
+  await pg.tap('.lt-schede [data-v="ascolto"]'); await pg.tap('[data-a="segnalibro"]'); await pg.waitForTimeout(60); v('segnalibro: si riempie', await pg.evaluate(() => !!document.querySelector('[data-a="segnalibro"] svg.segnato'))); await pg.waitForTimeout(200);
   await pg.tap('#toast [data-a="azioneToast"]'); await pg.waitForTimeout(450); await pg.fill('#campo-t', 'Punto A'); await pg.tap('[data-a="testoOk"]'); await pg.waitForTimeout(500);
   await pg.tap('.lt-schede [data-v="segnalibri"]'); await pg.waitForTimeout(150); await foto('4-segnalibri');
   v('segnalibro con nome nella scheda', await pg.evaluate(() => /Punto A/.test(document.querySelector('#lt-corpo').textContent)));

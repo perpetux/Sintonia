@@ -490,7 +490,7 @@ function lettoreLibro(el) {
     '<button data-a="libSegna"><b>' + I('segnalibro', 22) + '</b>' + T('Segna') + '</button>' +
     '<button data-a="libCapitoli"><b>' + I('capitoli', 22) + '</b>' + T('Capitoli') + '</button></div>';
   el.classList.toggle('ferma', !playing);
-  colora(el, $('#lettore .lt-cop img'), { titolo: l.titolo, id: l.id });
+  colora(el, $('#lettore .lt-cop img'), $('#lettore .lt-cop .cop'));
   var barra = $('#lt-barra');
   barra.addEventListener('pointerdown', function (ev) {
     barra.setPointerCapture(ev.pointerId);
@@ -561,7 +561,7 @@ function impostaVelLibro(v) {
 function testaLibri() {
   var el = S.imp.libVista === 'elenco';
   return '<div class="testa"><button class="sw" data-a="sezioni">' + I('libro', 28, 1.8) + '<h1>' + T('Audiolibri') + '</h1></button><span class="spazio"></span>' +
-    (VL.scan || VL.dati ? '<div class="carica piccola-s"></div>' : '') +
+    (VL.scan || VL.dati ? Iattesa('piccola-s') : '') +
     (dueLibrerie() ? '<button class="fonte-l" data-a="libFonteMenu">' + esc(nomeFonte(fonteL())) + I('giu', 14, 2.6) + '</button>' : '') +
     (haFontiLibri() ? '<button class="tb" data-a="vista">' + I('ordina', 22) + '</button>' : '') +
     '<button class="tb" data-a="libAggiungiMenu">' + I('piu', 22, 2.2) + '</button></div>';
@@ -769,7 +769,7 @@ function corpoLibriTutto() {
     tutti = tutti.filter(function (l) { return l.pref; }).concat(tutti.filter(function (l) { return !l.pref; }));
     return h + '<h3 class="sez">' + esc(VL.fil.v) + ' · ' + tutti.length + '</h3>' + vistaLibri(tutti);
   }
-  if (!tutti.length) return h + (VL.scan ? '<div class="vuoto"><div class="carica"></div></div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + (q ? T('Nessun risultato') : T('Nessun audiolibro')) + '</span></div>');
+  if (!tutti.length) return h + (VL.scan ? '<div class="vuoto">' + Iattesa('') + '</div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + (q ? T('Nessun risultato') : T('Nessun audiolibro')) + '</span></div>');
   // "Continua ad ascoltare": l'ultimo libro in ascolto
   var correnti = tutti.filter(function (l) { return l.gruppo === 'corrente'; }).sort(function (a, b) { return (b.ultimo || 0) - (a.ultimo || 0); });
   var eroe = !q && correnti[0];
@@ -822,7 +822,7 @@ function foglioCopertina(id) {
   var l = S.libri[id]; if (!l) return;
   VL.copPer = id; VL.copRis = null;
   apriFoglio('<h2>' + T('Copertina') + '</h2><div class="cerca-cop"><input class="campo" id="campo-cop-l" type="search" enterkeyhint="search" value="' + esc((l.titolo + ' ' + (l.autore || '')).trim()) + '"><button class="ib bordo" data-a="libCopQ">' + I('cerca', 20) + '</button></div>' +
-    '<div id="cop-ris" class="cop-ris"><div class="vuoto"><div class="carica"></div></div></div>' +
+    '<div id="cop-ris" class="cop-ris"><div class="vuoto">' + Iattesa('') + '</div></div>' +
     '<div class="due" style="margin-top:12px"><button class="btn l" data-a="libCopTel">' + I('griglia', 18) + ' ' + T('Dal telefono') + '</button>' +
     (l.copMan ? '<button class="btn l" data-a="libCopOriginale">' + I('aggiorna', 18) + ' ' + T('Originale') + '</button>' : '') + '</div>', function (f) {
     var c = $('#campo-cop-l', f); if (c) c.addEventListener('keydown', function (e) { if (e.key === 'Enter') { c.blur(); cercaCopertinaLibro(id, c.value); } });
@@ -831,7 +831,7 @@ function foglioCopertina(id) {
 }
 function cercaCopertinaLibro(id, q) {
   var box = $('#cop-ris'); if (!box) return;
-  box.innerHTML = '<div class="vuoto"><div class="carica"></div></div>';
+  box.innerHTML = '<div class="vuoto">' + Iattesa('') + '</div>';
   cercaCopLibro(q).then(function (l) {
     if (VL.copPer !== id || !$('#cop-ris')) return;
     VL.copRis = l;
@@ -894,7 +894,7 @@ function altroLibri() {
     }).join('') +
     '<button class="voce" data-a="libAggiungi">' + I('piu', 22, 2.2) + '<span class="t">' + T('Aggiungi una cartella') + '</span></button>' +
     '<button class="voce" data-a="libAggiungiFile">' + I('libro', 22) + '<span class="t">' + T('Aggiungi un file') + '</span></button>' +
-    (S.cartLibri.length ? '<button class="voce" data-a="libAggiorna">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna la libreria') + '</span><span class="v">' + (VL.scan || VL.dati ? '<div class="carica"></div>' : '') + '</span></button>' : '') +
+    (S.cartLibri.length ? '<button class="voce" data-a="libAggiorna">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna la libreria') + '</span><span class="v">' + (VL.scan || VL.dati ? Iattesa('') : '') + '</span></button>' : '') +
     (nasc ? '<button class="voce" data-a="libNascosti">' + I('archivia', 22) + '<span class="t">' + T('Libri nascosti') + '</span><span class="v">' + nasc + '</span></button>' : '') +
     (serieNascoste().length ? '<button class="voce" data-a="serieNascosteF">' + I('archivia', 22) + '<span class="t">' + T('Serie nascoste') + '</span><span class="v">' + serieNascoste().length + '</span></button>' : '') +
     (window.rigaStatistiche ? rigaStatistiche() : '') + '</div>' +

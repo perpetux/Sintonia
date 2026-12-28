@@ -153,7 +153,7 @@ function aggiornaRadio() {
   document.querySelectorAll('[data-brano]').forEach(function (el) { el.textContent = el.dataset.brano === S.radioOra ? brano : ''; });
 }
 function sottoRadio() { return inCarica && playing ? T('Connessione…') : radioKo ? T('Non raggiungibile') : brano || T('In diretta'); }
-function tastoPP(misura) { return inCarica && playing ? '<div class="carica" style="border-color:#ffffff55;border-top-color:#fff"></div>' : I(playing ? 'pausa' : 'play', misura); }
+function tastoPP(misura) { return inCarica && playing ? Iattesa('chiara') : I(playing ? 'pausa' : 'play', misura); }
 function miniRadio(el) {
   var r = radioOra(), nuovo = !el.firstChild, b = brano && !inCarica && !radioKo;
   el.innerHTML = '<div class="mini' + (nuovo ? ' entra' : '') + '" data-a="apriLettore"><div class="c">' + copR(r) + '</div><div class="t"><b>' + esc(b ? brano : r.titolo) + '</b><span>' + esc(b ? r.titolo + ' · ' + T('in diretta') : sottoRadio()) + '</span></div>' +
@@ -172,7 +172,7 @@ function lettoreRadio(el) {
     '<button data-a="radioBrani"><b>' + I('nota', 22) + '</b>' + T('Brani') + '</button>' +
     '<button class="' + (eqDi('radio').on ? 'on' : '') + '" data-a="eqApri"><b>' + I('equalizzatore', 22) + '</b>' + T('Suono') + '</button></div>';
   el.classList.toggle('ferma', !playing);
-  colora(el, $('#lettore .lt-cop img'), null);
+  colora(el, $('#lettore .lt-cop img'), $('#lettore .lt-cop .cop'));
 }
 
 /* ---------- viste ---------- */
@@ -228,7 +228,7 @@ function pagRadio(m) {
           .sort(function (a, b) { return a.nome.localeCompare(b.nome, LINGUA); });
       }, function () { VR.paesiKo = true; }).then(function () { VR.paesiCar = false; if (inRadio() && VR.f === 'paesi') render(); });
     }
-    return h + '<div class="vuoto"><div class="carica"></div></div>';
+    return h + sagomeRighe();
   }
   return h + (VR.sotto ? '<h3 class="sez" style="margin-top:4px"><button data-a="radioSu" style="display:flex;align-items:center;gap:6px;min-height:36px">' + I('indietroFreccia', 18, 2.2) + esc(VR.sotto.nome) + '</button></h3>' : '') + '<div id="ris-r">' + listaRadio() + '</div>';
 }
@@ -247,8 +247,8 @@ function listaRadio() {
   if (!VR.liste[k]) caricaLista(k);
   var l = VR.liste[k];
   if (l.ko && !l.r.length) return nonRiuscita();
-  if (l.car && !l.r.length) return '<div class="vuoto"><div class="carica"></div></div>';
-  return righeRadio(l.r) + (l.altre ? '<button class="btn l" style="width:100%;margin-top:12px" data-a="radioAltre">' + (l.car ? '<div class="carica"></div>' : T('Altre')) + '</button>' : '');
+  if (l.car && !l.r.length) return sagomeRighe();
+  return righeRadio(l.r) + (l.altre ? '<button class="btn l" style="width:100%;margin-top:12px" data-a="radioAltre">' + (l.car ? Iattesa('') : T('Altre')) + '</button>' : '');
 }
 function caricaLista(k) {
   var l = VR.liste[k] || (VR.liste[k] = { r: [], da: 0, altre: false });

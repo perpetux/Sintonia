@@ -51,12 +51,18 @@ function plPuntate(id) {
 }
 
 /* ---------- pagine ---------- */
+/* copertina della playlist: i podcast che ci sono dentro, l'icona solo se è vuota */
+function copPlaylist(pl, l) {
+  var visti = {}, c = [];
+  for (var i = 0; i < l.length && c.length < 4; i++) if (!visti[l[i].pid] && S.podcast[l[i].pid]) { visti[l[i].pid] = 1; c.push(cop(S.podcast[l[i].pid])); }
+  return c.length ? '<div class="c">' + mosaico(c) + '</div>' : '<span class="pl-ic">' + I(pl.tipo === 'manuale' ? 'coda' : 'filtro', 22) + '</span>';
+}
 function pagPlaylist() {
   plAssicura();
   return testa(T('Playlist'), '<button class="tb" data-a="plNuova">' + I('piu', 22, 2.2) + '</button>', true) +
     (S.plOrd.length ? S.plOrd.map(function (id) {
       var pl = S.plP[id], l = plPuntate(id), dur = l.reduce(function (s, e) { return s + Math.max(0, (e.dur || 0) - (e.pos || 0)); }, 0);
-      return '<div class="riga" data-a="plApri" data-id="' + id + '"><span class="pl-ic">' + I(pl.tipo === 'manuale' ? 'coda' : 'filtro', 22) + '</span><div class="t"><b>' + esc(pl.nome) + '</b><span>' +
+      return '<div class="riga" data-a="plApri" data-id="' + id + '">' + copPlaylist(pl, l) + '<div class="t"><b>' + esc(pl.nome) + '</b><span>' +
         l.length + ' ' + (l.length === 1 ? T('puntata') : T('puntate')) + (dur ? ' · ' + durataBreve(dur) : '') + '</span></div>' + I('freccia', 18, 2.2) + '</div>';
     }).join('') : '<div class="vuoto">' + I('coda', 44, 1.4) + '<span>' + T('Nessuna playlist') + '</span></div>');
 }
@@ -129,7 +135,7 @@ var AZP = {
       if (!nome || !nome.trim()) return;
       plAssicura();
       var id = plCrea(nome.trim().slice(0, 60), tipo);
-      if (ep && tipo === 'manuale') { S.plP[id].eps.push(ep); V.plPerEp = null; salvaStato(); toast(T('Aggiunta a') + ' ' + nome.trim()); render(); return; }
+      if (ep && tipo === 'manuale') { S.plP[id].eps = S.plP[id].eps.concat(ep); V.plPerEp = null; if (V.selEp) fineSelEp(); salvaStato(); toast(T('Aggiunta a') + ' ' + nome.trim()); render(); return; }
       apri({ tipo: tipo === 'regole' ? 'plRegole' : 'pl', id: id });
     });
   },
@@ -205,6 +211,20 @@ var AZP = {
     if (i >= 0) pl.eps.splice(i, 1); else pl.eps.push(e);
     salvaStato(); chiudiFoglio().then(function () { render(); toast((i >= 0 ? T('Tolta da') : T('Aggiunta a')) + ' ' + pl.nome); });
   },
+  /* più puntate insieme, dalla selezione */
+  selEpPlaylist: function () {
+    plAssicura();
+    chiudiFoglio().then(function () {
+      apriFoglio('<h2>' + T('Aggiungi a playlist') + '</h2><div class="menu-v">' + S.plOrd.filter(function (id) { return S.plP[id].tipo === 'manuale'; }).map(function (id) {
+        return '<button data-a="selEpPlaylistV" data-id="' + id + '">' + I('coda', 22) + esc(S.plP[id].nome) + '</button>';
+      }).join('') + '<button data-a="selEpPlaylistN">' + I('piu', 22, 2.2) + T('Nuova playlist') + '</button></div>');
+    });
+  },
+  selEpPlaylistV: function (el) {
+    var pl = S.plP[el.dataset.id]; puntateSel().forEach(function (e) { if (pl.eps.indexOf(e.id) < 0) pl.eps.push(e.id); }); salvaStato();
+    chiudiFoglio().then(function () { toast(T('Aggiunta a') + ' ' + pl.nome); fineSelEp(); });
+  },
+  selEpPlaylistN: function () { V.plPerEp = puntateSel().map(function (e) { return e.id; }); AZP.plNuovaV({ dataset: { v: 'manuale' } }); },
   plNuovaManEp: function (el) { V.plPerEp = el.dataset.e; AZP.plNuovaV({ dataset: { v: 'manuale' } }); }
 };
 Object.assign(AZ, AZP);
