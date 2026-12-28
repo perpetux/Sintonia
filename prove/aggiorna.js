@@ -1,5 +1,5 @@
 // Aggiornamento della versione GitHub: Release ufficiale più nuova → avviso e riga in Altro, permesso d'installazione,
-// scaricamento con percentuale; niente nella versione del Play Store; controllo una volta al giorno; nessun ribasso.
+// scaricamento con percentuale; niente nella versione del Play Store; controllo a ogni apertura; nessun ribasso.
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/aggiorna.js [cartella-schermate]
 const { chromium } = require('playwright');
 const path = require('path');
@@ -60,10 +60,10 @@ const path = require('path');
   await att(1200);
   v('a fine scaricamento la riga torna a "Aggiorna ora"', /Aggiorna ora/.test(await testo()));
 
-  // riavvio lo stesso giorno: nessuna nuova richiesta, la riga resta
+  // riavvio lo stesso giorno: si controlla e si avvisa di nuovo
   richieste = 0;
   await pg.reload(); await pg.evaluate(() => { VERSIONE = '1.3.1'; BUILD = '139'; }); await att(6800);
-  v('stesso giorno: nessuna richiesta, nessun avviso', richieste === 0 && !/Nuova versione/.test(await toast()), { richieste, t: await toast() });
+  v('seconda apertura: nuova richiesta e avviso', richieste === 1 && /Nuova versione/.test(await toast()), { richieste, t: await toast() });
   await pg.evaluate(() => vaiScheda('altro')); await att();
   v('stesso giorno: la riga resta in Altro', /Nuova versione 9\.4\.0/.test(await testo()));
 
@@ -71,12 +71,16 @@ const path = require('path');
   await pg.evaluate(() => { VERSIONE = '9.4.0'; BUILD = '150'; render(); }); await att();
   v('già aggiornata: "Cerca aggiornamenti" al posto della riga', /Cerca aggiornamenti/.test(await testo()) && !/Nuova versione/.test(await testo()));
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
-  v('Cerca aggiornamenti: "Nessun aggiornamento"', /Nessun aggiornamento/.test(await testo()) && richieste === 1, richieste);
+  v('Cerca aggiornamenti: "Nessun aggiornamento"', /Nessun aggiornamento/.test(await testo()) && richieste === 2, richieste);
 
   // build di tutti i giorni più nuova della Release (stessa versione, build 160): nessun ribasso
   await pg.evaluate(() => { VERSIONE = '9.4.0'; BUILD = '160'; }); risposta = rel('9.4.0', 150);
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
   v('build più nuova della Release: nessun aggiornamento', /Nessun aggiornamento/.test(await testo()));
+  // chi ha una build di prova della stessa versione passa alla Release
+  await pg.evaluate(() => { BUILD = '140'; document.querySelector('[data-a="aggCerca"]').click(); }); await att(600);
+  v('stessa versione, build più nuova: aggiornamento', /Nuova versione/.test(await testo()));
+  await pg.evaluate(() => { BUILD = '160'; AGG.nuova = null; render(); });
   // pre-release: ignorata
   risposta = rel('1.5.0', 170, { prerelease: true });
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);

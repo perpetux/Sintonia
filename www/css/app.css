@@ -1095,3 +1095,11 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 #lettore.aperto ~ #toast { bottom: auto; top: calc(var(--top) + 96px); transform: translate(-50%, -20px); }
 #lettore.aperto ~ #toast.on { transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #lettore, .pagina.con-hero { transition: none; } }
+/* aggiornamento: la freccia scende nel vassoio finché si scarica, poi ✓ */
+.voce > .ico-gira { color: var(--arancio); }
+.agg-scende .ic path:nth-child(-n+2) { animation: agg-scende 1.1s cubic-bezier(.4,0,.3,1) infinite; }
+@keyframes agg-scende { 0% { transform: translateY(-7px); opacity: 0; } 35%, 65% { transform: none; opacity: 1; } 100% { transform: translateY(5px); opacity: 0; } }
+.agg-scende { background: linear-gradient(color-mix(in srgb, var(--arancio) 16%, transparent) 0 0) 0 0 / var(--pct, 0%) 100% no-repeat; }
+.agg-fatto .ic path { stroke-dasharray: 1; animation: agg-spunta .26s ease-out backwards; }
+@keyframes agg-spunta { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) { .agg-scende .ic path:nth-child(-n+2), .agg-fatto .ic path { animation: none; } }
