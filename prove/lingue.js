@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.tap('#avvio [data-l="de"]'); await pg.waitForTimeout(700);
     v('cambio lingua: si resta sulla scelta', await pg.evaluate(() => LINGUA === 'de' && document.querySelector('#avvio').classList.contains('aperto') && /Sprache/.test(document.querySelector('#avvio').textContent)));
     await pg.tap('#avvio [data-t="chiaro"]'); await pg.waitForTimeout(100);
-    v('tema chiaro subito', await pg.evaluate(() => document.documentElement.dataset.tema === 'chiaro' && getComputedStyle(document.body).backgroundColor === 'rgb(244, 239, 230)'));
+    v('tema chiaro subito', await pg.evaluate(() => document.documentElement.dataset.tema === 'chiaro' && getComputedStyle(document.body).backgroundColor === 'rgb(247, 243, 236)'));
     await pg.tap('#avvio [data-inizia]'); await pg.waitForTimeout(200); await pg.reload(); await pg.waitForTimeout(500);
     v('non si ripresenta, scelte ricordate', await pg.evaluate(() => !document.querySelector('#avvio').classList.contains('aperto') && LINGUA === 'de' && document.documentElement.dataset.tema === 'chiaro'));
     v('testi per le notifiche in tedesco', await pg.evaluate(() => window._testi.canale === 'Neue Folgen'));

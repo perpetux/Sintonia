@@ -227,7 +227,7 @@ public class PlayerPlugin extends Plugin {
             androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
             c.setAppearanceLightStatusBars(!scuro);
             c.setAppearanceLightNavigationBars(!scuro);
-            int fondo = scuro ? 0xFF171512 : 0xFFF4EFE6;
+            int fondo = scuro ? 0xFF181512 : 0xFFF7F3EC;
             w.getDecorView().setBackgroundColor(fondo);
             getBridge().getWebView().setBackgroundColor(fondo);
             call.resolve();

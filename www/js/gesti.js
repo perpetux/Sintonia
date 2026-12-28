@@ -23,7 +23,7 @@ function tintaDi(img) { // tinta dominante, pesata sulla saturazione; null se l'
    facevano cadere il sistema grafico dell'emulatore). In alto la tinta è piena finché il testo ci si legge sopra (7:1) */
 function lumT(c) { var x = c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * x[0] + .7152 * x[1] + .0722 * x[2]; }
 function sfumaT(rgb) {
-  var scuro = document.documentElement.dataset.tema === 'scuro', base = scuro ? [23, 21, 18] : [244, 239, 230], testo = lumT(scuro ? [241, 234, 221] : [31, 28, 24]);
+  var scuro = document.documentElement.dataset.tema === 'scuro', base = scuro ? [24, 21, 18] : [247, 243, 236], testo = lumT(scuro ? [247, 243, 236] : [31, 28, 24]);
   var t = rgb.split(',').map(Number), misto = function (q) { return t.map(function (v, i) { return Math.round(v * q + base[i] * (1 - q)); }); };
   var q = .66, a = misto(q), con = function () { var l = lumT(a); return (Math.max(l, testo) + .05) / (Math.min(l, testo) + .05); };
   while (q > .16 && con() < 7) a = misto(q -= .03);

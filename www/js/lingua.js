@@ -851,7 +851,7 @@ var temaSistemaScuro = !!(window.matchMedia && matchMedia('(prefers-color-scheme
 function applicaTema() {
   var t = temaScelto(), scuro = t === 'scuro' || t === 'auto' && temaSistemaScuro;
   document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
-  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = scuro ? '#171512' : '#f4efe6';
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = scuro ? '#181512' : '#f7f3ec';
   if (window.Sistema && Sistema.barre) Sistema.barre(scuro); // icone della barra di stato
   if (window.segnaTema) segnaTema(); // interruttore giorno e notte
 }
@@ -865,7 +865,7 @@ function primoAvvio() {
   if (localStorage.getItem('sintonia-avvio')) return;
   var el = document.getElementById('avvio');
   function disegna() {
-    el.innerHTML = '<div class="av-in"><img class="av-logo" src="img/logo.png" alt=""><h1>Sintonia</h1>' +
+    el.innerHTML = '<div class="av-in"><i class="av-logo"></i><h1>Sintonia</h1>' +
       '<h3 class="sez">' + T('Lingua') + '</h3><div class="griglia-scelte">' + LINGUE.map(function (l) { return '<button class="' + (l[0] === LINGUA ? 'on' : '') + '" data-l="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>' +
       '<h3 class="sez">' + T('Tema') + '</h3><div class="griglia-scelte">' + [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(function (t) { return '<button class="' + (t[0] === temaScelto() ? 'on' : '') + '" data-t="' + t[0] + '">' + T(t[1]) + '</button>'; }).join('') + '</div>' +
       '<button class="btn" data-inizia="1">' + T('Inizia') + '</button></div>';
