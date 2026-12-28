@@ -917,7 +917,7 @@ function renderLettore() {
     (capAtt ? '<button class="lt-cap" data-a="ltScheda" data-v="capitoli">' + I('capitoli', 16, 2) + '<span>' + esc(capAtt.n) + '</span></button>' : '')
     : '<div class="lt-corpo" id="lt-corpo" data-v="' + V.lt + '">' + corpoLettore(e) + '</div>') +
     '<div class="lt-barra" id="lt-barra"><div class="bg"></div><div class="fg" id="lt-fg" style="width:' + perc + '%"></div><div class="pal" id="lt-pal" style="left:' + perc + '%"></div></div>' +
-    '<div class="lt-tempi"><span id="lt-pos">' + durata(e.pos) + '</span><span id="lt-rest">−' + durata(Math.max(0, (e.dur || 0) - e.pos)) + '</span></div>' +
+    '<div class="lt-tempi"' + (e.dur ? ' data-a="puntoScegli" role="button" aria-label="' + T('Vai a un punto') + '"' : '') + '><span id="lt-pos">' + durata(e.pos) + '</span><span id="lt-rest">−' + durata(Math.max(0, (e.dur || 0) - e.pos)) + '</span></div>' +
     '<div class="lt-ctrl"><button class="s" data-a="indietroS">' + Isalto(-1, S.imp.indietro, 42) + '</button><button class="g" data-a="pp" id="lt-pp">' + tastoPP(36) + '</button><button class="s" data-a="avantiS">' + Isalto(1, S.imp.avanti, 42) + '</button></div>' +
     (V.lt !== 'ascolto' ? '' : '<div class="lt-extra"><button class="' + (velAttuale(e) !== 1 ? 'on' : '') + '" data-a="fVel"><b>' + fmtVel(velAttuale(e)) + '</b>' + T('Velocità') + '</button>' +
     '<button class="' + (tm ? 'on' : '') + '" data-a="fTimer"><b id="lt-timer">' + (tm || I('luna', 22)) + '</b>' + T('Timer') + '</button>' +
@@ -1300,11 +1300,11 @@ function foglioVel() {
 function foglioTimer() {
   var att = V.timerEp ? 'ep' : V.timerCap ? 'cap' : V.timerFine ? 'min' : '';
   var e = !altroOra() && S.corrente && puntata(S.corrente), conCap = e && e.cap && e.cap.length > 1;
-  apriFoglio('<h2>' + T('Timer') + '</h2><div class="griglia-scelte">' + [5, 10, 15, 30, 45, 60, 90].map(function (m) {
+  apriFoglio('<h2>' + T('Timer') + '</h2>' + testaTimer() + '<div class="griglia-scelte">' + [5, 10, 15, 30, 45, 60, 90].map(function (m) {
     return '<button data-a="timerV" data-v="' + m + '">' + m + ' min</button>';
   }).join('') + (S.radioOra || S.musicaOra ? '' : '<button class="' + (att === 'ep' ? 'on' : '') + '" data-a="timerV" data-v="ep">' + (S.libroOra ? T('Fine capitolo') : T('Fine puntata')) + '</button>') +
     (conCap ? '<button class="' + (att === 'cap' ? 'on' : '') + '" data-a="timerV" data-v="cap">' + T('Fine capitolo') + '</button>' : '') + '</div>' +
-    (att ? '<button class="btn l" style="width:100%" data-a="timerV" data-v="0">' + T('Spegni il timer') + '</button>' : ''));
+    (att ? '<button class="btn l" style="width:100%" data-a="timerV" data-v="0">' + T('Spegni il timer') + '</button>' : ''), avviaTestaTimer);
 }
 function foglioSposta(pid) {
   var da = cartellaDi(pid);

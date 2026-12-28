@@ -64,7 +64,7 @@ function pagEq() {
   return testa(T('Equalizzatore'), '', true) +
     '<div class="eq-tipi">' + seg('eqTipo', [['musica', T('Musica')], ['parlato', T('Parlato')], ['radio', T('Radio')]], t) + '</div>' +
     '<div class="lista"><button class="voce" data-a="eqOn">' + I('equalizzatore', 22) + '<span class="t">' + T('Attivo') + '</span><span class="int' + (q.on ? ' on' : '') + '"></span></button></div>' +
-    '<div class="eq' + (q.on ? '' : ' spento') + '" id="eq"><svg viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"><path class="z" d="M0 48H320"/><path class="c" d="' + eqTraccia(q.g) + '"/></svg><div class="eq-b">' +
+    manopoleEq(q.g) + '<div class="eq' + (q.on ? '' : ' spento') + '" id="eq"><svg viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"><path class="z" d="M0 48H320"/><path class="c" d="' + eqTraccia(q.g) + '"/></svg><div class="eq-b">' +
     q.g.map(function (x, i) { return '<label><output>' + eqEtichetta(x) + '</output><span><input type="range" min="-' + EQ_MAX + '" max="' + EQ_MAX + '" step="1" value="' + x + '" data-eq="' + i + '" aria-label="' + EQ_N[i].replace('k', ' k') + 'Hz"></span>' + EQ_N[i] + '</label>'; }).join('') + '</div></div>' +
     '<div class="chips eq-c">' + EQ_CURVE.map(function (c, i) { return chip(T(c[0]), c[1], i); }).join('') + mie.map(function (c, i) { return chip(c.nome, c.g, 'm' + i); }).join('') + '</div>' +
     (nota ? '' : '<button class="btn l" style="width:100%" data-a="eqSalva">' + T('Salva la curva') + '</button>') +

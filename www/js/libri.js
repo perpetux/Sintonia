@@ -479,7 +479,7 @@ function lettoreLibro(el) {
     '<button class="lt-cap" data-a="libCapitoli">' + I('capitoli', 16, 2) + '<span>' + (n > 1 ? (k + 1) + '/' + n + ' · ' : '') + esc(c.n) + '</span></button>' +
     (VL.torna && Date.now() - VL.torna.quando < 10000 ? '<button class="chip lt-torna" data-a="libTorna">' + I('indietroBase', 16) + T('Torna a') + ' ' + durata(VL.torna.a) + '</button>' : '') +
     '<div class="lt-barra" id="lt-barra"><div class="bg"></div><div class="fg" id="lt-fg" style="width:' + perc + '%"></div><div class="pal" id="lt-pal" style="left:' + perc + '%"></div></div>' +
-    '<div class="lt-tempi"><span id="lt-pos">' + durata(dentro) + '</span><span class="lt-libro-resto" id="lt-libro-resto">' + esc(testoManca(l)) + '</span><span id="lt-rest">−' + durata(Math.max(0, lung - dentro)) + '</span></div>' +
+    '<div class="lt-tempi"' + (lung ? ' data-a="puntoScegli" role="button" aria-label="' + T('Vai a un punto') + '"' : '') + '><span id="lt-pos">' + durata(dentro) + '</span><span class="lt-libro-resto" id="lt-libro-resto">' + esc(testoManca(l)) + '</span><span id="lt-rest">−' + durata(Math.max(0, lung - dentro)) + '</span></div>' +
     '<div class="lt-ctrl cinque"><button class="s" data-a="libCapPrec"' + (k > 0 || dentro > 3 ? '' : ' disabled') + '>' + I('radioPrec', 30) + '</button>' +
     '<button class="s" data-a="indietroS">' + Isalto(-1, S.imp.indietro, 40) + '</button><button class="g" data-a="pp" id="lt-pp">' + tastoPP(36) + '</button>' +
     '<button class="s" data-a="avantiS">' + Isalto(1, S.imp.avanti, 40) + '</button>' +

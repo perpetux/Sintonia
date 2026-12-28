@@ -1000,6 +1000,53 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
   .ply .bar i { animation: none; } .ply .bar i:nth-child(2n) { transform: scaleY(.5); } .ply .bar i:nth-child(3n) { transform: scaleY(.75); }
 }
 
+/* ================= comandi da toccare (comandi.js) ================= */
+/* manopola */
+.man { position: relative; width: 184px; height: 184px; margin: 6px auto 0; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 50%; outline: none; }
+.man:focus-visible { box-shadow: 0 0 0 3px var(--ink); }
+.man svg { width: 100%; height: 100%; display: block; }
+.man line { stroke: var(--spento); stroke-width: 3; stroke-linecap: round; }
+.man line.on { stroke: var(--arancio); }
+.man circle { fill: var(--ink); }
+.man-v { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.man-v b { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.man-v span { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink2); }
+.eq-man { display: flex; justify-content: space-around; gap: 12px; margin: 14px 0 4px; }
+.eq-man .man { width: 132px; height: 132px; margin: 0; }
+.eq-man .man-v b { font-size: 25px; }
+.eq-man .man-v span { font-size: 12.5px; }
+/* conto alla rovescia */
+.conto { padding: 14px 0 18px; text-align: center; }
+.conto-n { display: inline-flex; font-size: 56px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.conto-n span { display: grid; height: 66px; line-height: 66px; overflow: hidden; }
+.conto-n i { grid-area: 1 / 1; font-style: normal; }
+.conto-b { height: 8px; margin-top: 8px; border-radius: 4px; background: var(--linea); overflow: hidden; }
+.conto-b i { display: block; height: 100%; background: var(--arancio); transform: scaleX(0); transform-origin: 0 50%; transition: transform 1s linear; }
+/* striscia sotto l'ago */
+.lt-tempi[data-a] { position: relative; }
+.lt-tempi[data-a]::after { content: ""; position: absolute; inset: -8px 0 -14px; }
+.lt-tempi[data-a]:active { opacity: .6; }
+.lt-tempi[data-a] #lt-pos { padding: 0 8px; margin-left: -8px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.punto-t { margin-top: 10px; text-align: center; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.punto-n { min-height: 21px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.punto-s { position: relative; height: 104px; margin: 10px -18px 0; touch-action: none; cursor: grab; outline: none; }
+.punto-s:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
+.punto-s canvas { width: 100%; height: 100%; display: block; }
+.punto-s > i { position: absolute; left: 50%; top: 18px; bottom: 18px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 3px var(--bianco); pointer-events: none; }
+/* testo che segue la voce */
+.tr-testo .pa { color: var(--ink2); transition: color .18s; }
+.tr-testo .pa.detta { color: var(--ink); }
+.tr-testo .pa.dice { color: var(--arancio); }
+/* barre delle statistiche */
+.stat-barre { position: relative; height: 158px; padding-top: 34px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stat-barre .b { min-height: 0; }
+.stat-barre .b i { transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .12s; }
+.stat-barre.tocca .b:not(.su) i { background: var(--spento); }
+.stat-barre .b.su span { color: var(--ink); }
+.stat-et { position: absolute; top: 0; left: 0; height: 26px; line-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--ink); color: var(--carta); font-size: 13px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; }
+.stat-barre.tocca .stat-et { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .conto-b i, .tr-testo .pa, .stat-barre .b i { transition: none; } }
+
 /* ================= barra in basso e titolo (barra.js) ================= */
 /* la scheda aperta è in primo piano: pillola arancione con icona e nome, che scorre e si allarga; le altre sono sole icone */
 #schede { position: relative; touch-action: none; }

@@ -665,6 +665,11 @@ tolti dalla cartella|removed from folder|quitados de la carpeta|retirés du doss
 errore|error|error|erreur|Fehler
 File OPML non leggibile|Unreadable OPML file|Archivo OPML ilegible|Fichier OPML illisible|OPML-Datei nicht lesbar
 Ieri|Yesterday|Ayer|Hier|Gestern
+Avvia|Start|Iniciar|Démarrer|Starten
+Bassi|Bass|Graves|Basses|Bässe
+Alti|Treble|Agudos|Aigus|Höhen
+Vai a un punto|Go to a point|Ir a un punto|Aller à un point|Zu einer Stelle
+Ascolta da qui|Play from here|Escuchar desde aquí|Écouter d'ici|Ab hier abspielen
 Oggi|Today|Hoy|Aujourd'hui|Heute
 Non è un feed di podcast|Not a podcast feed|No es un feed de podcast|Pas un flux de podcast|Kein Podcast-Feed
 Puntata nuova|New episode|Episodio nuevo|Nouvel épisode|Neue Folge
