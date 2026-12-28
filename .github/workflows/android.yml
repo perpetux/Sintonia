@@ -106,7 +106,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
           # variante "play": solo AAB, nessun APK
-          if [ -f "$IN" ]; then "$BT/zipalign" -f -p 4 "$IN" aligned.apk; fi
+          if [ -f "$IN" ]; then "$BT/zipalign" -f -P 16 4 "$IN" aligned.apk; fi
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
             echo "$KS_B64" | base64 -d > release.p12
             if [ -f aligned.apk ]; then "$BT/apksigner" sign --ks release.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --out sintonia.apk aligned.apk; fi
