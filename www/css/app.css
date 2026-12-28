@@ -1052,22 +1052,19 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 @media (prefers-reduced-motion: reduce) { .conto-b i, .tr-testo .pa, .stat-barre .b i { transition: none; } }
 
 /* ================= barra in basso e titolo (barra.js) ================= */
-/* la scheda aperta è in primo piano: icona e nome nell'accento, e il bordo della barra si colora sopra di lei e la segue; le altre sono sole icone */
+/* la scheda aperta è in primo piano: pillola arancione con icona e nome, che scorre e si allarga; le altre sono sole icone */
 #schede { position: relative; touch-action: none; }
-#schede::before { content: ""; position: absolute; left: var(--pil-x, 0); top: -1px; width: var(--pil-l, 56px); height: 3px; clip-path: inset(0 14px round 0 0 3px 3px); background: var(--segno); opacity: 0; transition: left .3s cubic-bezier(.2,.8,.2,1), width .3s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), opacity .16s; }
+#schede::before { content: ""; position: absolute; left: var(--pil-x, 0); top: 11px; width: var(--pil-l, 56px); height: 42px; border-radius: 21px; background: var(--arancio); opacity: 0; transition: left .3s cubic-bezier(.2,.8,.2,1), width .3s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), opacity .16s; }
 #schede.con-pillola::before { opacity: 1; }
 #schede button { flex-direction: row; min-width: 48px; gap: 7px; }
 #schede button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#schede button.on { padding: 0 16px; }
-#schede button.on > .ic { stroke-width: 2.4; }
-#schede button.on > .ic:is([data-n="podcast"], [data-n="novita"], [data-n="nota"]) { fill: currentColor; }
-#schede button.on > .ic[data-n="podcast"] { stroke-width: 1; }
-#schede button.on > span { color: var(--ink); }
+#schede button.on { color: #fff; padding: 0 16px; }
 #schede button.on > span { position: static; width: auto; height: auto; max-width: 118px; clip-path: none; text-overflow: ellipsis; font-size: 14px; font-weight: 700; }
 #schede button em { top: 5px; margin-left: 3px; box-shadow: 0 0 0 2px var(--carta); }
-#schede button.on em { position: static; margin-left: 0; box-shadow: none; }
+#schede button.on em { position: static; margin-left: 0; background: #fff; color: #a83810; box-shadow: none; }
 #schede button > .ic, #schede button > span, #schede button > em { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
 #schede.bassa { margin-bottom: -22px; }
+#schede.bassa::before { transform: translateY(-10px) scaleY(.82); }
 #schede.bassa button > .ic, #schede.bassa button > span, #schede.bassa button > em { transform: translateY(-10px); }
 #vista .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista .testa > .sw { transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
 #vista.sceso .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista.sceso .testa > .sw { transform: scale(.76); }

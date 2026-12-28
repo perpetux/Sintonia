@@ -1,5 +1,5 @@
 /* Barra in basso e titolo (2026-12-27, scelti da un campionario di effetti):
-   - scheda aperta in primo piano: icona e nome nell'accento, con una riga sul bordo della barra che scorre da una scheda all'altra;
+   - scheda aperta in primo piano: pillola arancione con icona e nome, che scorre da una scheda all'altra;
    - scorrendo in giù la barra si abbassa (di 22 px), scorrendo in su torna; il titolo della pagina si riduce;
    - scorrendo di lato sulla barra si passa alla sezione accanto (Podcast, Audiolibri, Radio, Musica): si arriva col pollice
      destro senza toccare l'angolo sinistro. Il secondo tocco e la pressione lunga sulla libreria restano;
@@ -30,7 +30,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     if (somma > SOGLIA && vista.scrollHeight - vista.clientHeight > 160) bassa(true); else if (somma < -SOGLIA) bassa(false);
   }, { passive: true });
 
-  /* ---------- riga della scheda aperta e campanella ---------- */
+  /* ---------- pillola e campanella ---------- */
   var pagina = '', novita = null, base = renderSchede;
   function pillola() {
     var b = nav.querySelector('button.on');
