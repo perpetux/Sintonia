@@ -377,10 +377,17 @@ await prova('Widget, Android Auto e voce', async () => {
   const eps = await js(id => Plug.autoSfoglia({ id }).then(x => x.voci), uno ? uno.id : '');
   v('auto: puntate suonabili', eps.length > 3 && eps.every(x => x.suonabile), eps.slice(0, 2));
   // scelta in auto: si manda il solo id
+  // prima un brano con Ripeti acceso: scegliendo altro in auto non deve restare
+  await js(() => { S.imp.vel = 1.5; S.imp.silenzi = true; S.libri.bA.vel = 1.25; autoUltimo = ''; scriviAutoOra(); });
+  const mus = await js(() => { const l = M.brani && M.brani[0]; if (!l) return ''; suonaMusica(M.brani.slice(), 0); return l.id; }).catch(e => 'ERR ' + e.message); await aspetta(2500);
+  await js(() => Lettore.musicaModo(false, 'uno')); await aspetta(800); const mr = await js(() => Lettore.stato()); v('auto: musica con Ripeti acceso (premessa)', mr.ripeti === 'uno', [mus, mr]);
   await js(id => Plug.autoSuona({ id }), eps[4].id);
   v('auto: parte la puntata scelta', await fino(id => Lettore.stato().then(s => s.id === id && s.playing), 15000, eps[4].id), await js(() => Lettore.stato()));
+  const sp = await js(() => Lettore.stato()); v('auto: puntata senza il Ripeti della musica e alla sua velocità', sp.ripeti == null && Math.abs(sp.vel - 1.5) < .01, sp);
   await js(() => Plug.autoSuona({ id: 'libro:bA' }));
   v('auto: un libro parte dal suo capitolo (2) e dal punto (12 s)', await fino(() => Lettore.stato().then(s => s.id === 'bA:1' && s.playing && s.pos >= 11), 15000), await js(() => Lettore.stato()));
+  const sl = await js(() => Lettore.stato()); v('auto: libro alla sua velocità', sl.ripeti == null && Math.abs(sl.vel - 1.25) < .01, sl);
+  await js(() => { S.imp.vel = 1; S.imp.silenzi = false; autoUltimo = ''; scriviAutoOra(); });
   // tornando nell'app si adotta quello che suona
   const ad = await js(() => Lettore.stato().then(st => adottaNativo(st) && S.libroOra === 'bA'));
   v('ritorno nell\'app: adotta il libro partito in auto', ad);
@@ -393,9 +400,20 @@ await prova('Rete che cade', async () => {
   v('parte in streaming', await fino(() => Lettore.stato().then(s => s.id === _n && s.playing && s.pos > 1), 30000)); // l'audio vero, non solo la richiesta di partire console.log('rete: partita', JSON.stringify(await js(() => Lettore.stato())), await js(() => S.corrente === _n));
   await cmd('audioGiu=1'); await js(() => Lettore.vai(400)); await aspetta(1500); console.log('rete: dopo il salto', JSON.stringify(await js(() => Lettore.stato())), await js(() => puntata(_n).pos));
   await aspetta(13500); foto('rete-giu'); const giu = await js(() => [playing, inCarica, puntata(_n).pos]); console.log('rete: giù', JSON.stringify(await js(() => Lettore.stato())));
-  await cmd('audioGiu=0&lento=0'); await aspetta(1500);
-  await js(() => { window._log = []; const c = Lettore.carica, p = Lettore.play; Lettore.carica = o => { _log.push('carica ' + o.id + ' ' + o.pos); return c(o); }; Lettore.play = () => { _log.push('play'); return p(); }; });
-  await js(() => AZ.pp()); await aspetta(3000); console.log('rete: dopo play', JSON.stringify(await js(() => Lettore.stato())), JSON.stringify(await js(() => window._log))); v('torna la rete: il tasto play riparte dallo stesso punto', await fino(() => playing && puntata(_n).pos > 395 && puntata(_n).pos < 440, 15000), [giu, await js(() => [playing, inCarica, puntata(_n).pos])]);
+  v('rete giù: si vede il caricamento, non un errore', giu[0] && giu[1], giu);
+  await cmd('audioGiu=0&lento=0');
+  v('torna la rete: riparte da sola dallo stesso punto', await fino(() => Lettore.stato().then(s => s.playing && s.pos > 398 && s.pos < 450), 40000), await js(() => Lettore.stato()));
+  // attesa lunga (già ai 30 s fra un tentativo e l'altro): il telefono che cambia rete fa riprovare subito
+  await cmd('audioGiu=1'); await js(() => Lettore.vai(200)); await aspetta(48000); await cmd('audioGiu=0'); sh('svc wifi disable');
+  v('il telefono torna in rete: riprova subito', await fino(() => Lettore.stato().then(s => s.playing && s.pos > 198 && s.pos < 250), 14000), await js(() => Lettore.stato()));
+  sh('svc wifi enable'); await aspetta(1500); console.log('rete: registro del lettore', (await js(() => Lettore.registro())).slice(-1500));
+  // pausa mentre si aspetta: non deve ripartire da sola
+  await cmd('audioGiu=1'); await js(() => Lettore.vai(300)); await aspetta(6000); await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=0'); await aspetta(14000);
+  const fermo = await js(() => Lettore.stato()); v('in pausa durante l\'attesa: resta in pausa', !fermo.playing && !fermo.vuole && !fermo.caricamento, fermo);
+  await js(() => AZ.pp()); v('poi il tasto play riparte da lì', await fino(() => playing && puntata(_n).pos > 295 && puntata(_n).pos < 340, 20000), await js(() => [playing, inCarica, puntata(_n).pos]));
+  // con lo schermo spento
+  await cmd('audioGiu=1'); await js(() => Lettore.vai(500)); sh('input keyevent 26'); await aspetta(12000); await cmd('audioGiu=0'); await aspetta(25000);
+  const buio = media(); v('schermo spento: riparte da sola', inRiproduzione() && buio.pos > 498000, buio); sh('input keyevent 26'); sh('input keyevent 82'); sh('wm dismiss-keyguard'); await aspetta(1500);
   await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=1'); await js(() => Lettore.vai(100)); await aspetta(14000); await cmd('audioGiu=0'); sh('input keyevent 126'); v('anche col tasto delle cuffie', await fino(() => playing, 15000), await js(() => [playing, puntata(_n).pos])); await js(() => Lettore.pausa());
 });
 await prova('Testo grande', async () => {
