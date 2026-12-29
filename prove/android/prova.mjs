@@ -247,7 +247,7 @@ await prova('Tema', async () => {
 await prova('Rifiniture', async () => {
   await js(() => { cambiaTema('chiaro'); S.imp.sezione = 'podcast'; vaiScheda('libreria'); vista.scrollTop = 0; window._e = Object.values(S.ep)[0][0].id; ascolta(_e); }); await fino(() => playing, 10000); await aspetta(1500);
   const cop1 = await fino(() => { const p = S.podcast[puntata(_e).pid]; return p.cop; }, 20000); v('copertina salvata sul telefono', cop1, cop1);
-  const w = await js(() => [innerWidth, innerHeight]); sh(`input swipe ${px(w[0] / 3)} ${py(w[1] - 110)} ${px(w[0] / 3)} ${py(w[1] - 320)} 250`); await aspetta(1200); v('mini lettore in su: si apre', await js(() => lettoreAperto())); await aspetta(800); foto('lettore-tinta'); v('colore della copertina', await js(() => !!document.querySelector('#lettore').style.backgroundColor), await js(() => document.querySelector('#lettore .lt-cop img') && document.querySelector('#lettore .lt-cop img').src));
+  const w = await js(() => [innerWidth, innerHeight]); sh(`input swipe ${px(w[0] / 3)} ${py(w[1] - 110)} ${px(w[0] / 3)} ${py(w[1] - 320)} 250`); await aspetta(1200); v('mini lettore in su: si apre', await js(() => lettoreAperto())); await aspetta(800); foto('lettore-tinta'); v('colore della copertina', await js(() => !!document.querySelector('#lettore').style.getPropertyValue('--ta')), await js(() => document.querySelector('#lettore .lt-cop img') && document.querySelector('#lettore .lt-cop img').src));
   await js(() => Lettore.pausa()); await aspetta(900); foto('lettore-pausa'); await js(() => { window._tl = []; ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(t => $('#lettore').addEventListener(t, e => _tl.push(t.slice(5, 9) + (e.touches[0] ? Math.round(e.touches[0].clientY) : '') + (e.cancelable ? 'c' : '') + (e.defaultPrevented ? 'p' : '')), { capture: true, passive: true })); }); sh(`input swipe ${px(w[0] / 2)} ${py(260)} ${px(w[0] / 2)} ${py(600)} 260`); await aspetta(1200); v('lettore trascinato giù: si chiude', await js(() => !lettoreAperto() && document.querySelector('#lettore').style.transform === ''));
   console.log('tocchi lettore', await js(() => JSON.stringify({ tl: _tl, tr: $('#lettore').style.transform, cls: $('#lettore').className, h: innerHeight, el: (document.elementFromPoint(innerWidth / 2, 260) || {}).className })));
   foto('libreria-finale');
@@ -379,6 +379,7 @@ await prova('Widget, Android Auto e voce', async () => {
   // scelta in auto: si manda il solo id
   // prima un brano con Ripeti acceso: scegliendo altro in auto non deve restare
   await js(() => { S.imp.vel = 1.5; S.imp.silenzi = true; S.libri.bA.vel = 1.25; autoUltimo = ''; scriviAutoOra(); });
+  await js(() => AZ.musAggiorna()); await fino(() => M.brani && M.brani.length > 0, 15000);
   const mus = await js(() => { const l = M.brani && M.brani[0]; if (!l) return ''; suonaMusica(M.brani.slice(), 0); return l.id; }).catch(e => 'ERR ' + e.message); await aspetta(2500);
   await js(() => Lettore.musicaModo(false, 'uno')); await aspetta(800); const mr = await js(() => Lettore.stato()); v('auto: musica con Ripeti acceso (premessa)', mr.ripeti === 'uno', [mus, mr]);
   await js(id => Plug.autoSuona({ id }), eps[4].id);
