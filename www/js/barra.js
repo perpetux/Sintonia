@@ -1,5 +1,5 @@
 /* Barra in basso e titolo (2026-12-27, scelti da un campionario di effetti):
-   - scheda aperta: il bordo della barra fa una collina che scorre da una scheda all'altra e il nome prende il posto dell'icona;
+   - scheda aperta: il bordo della barra fa una collina, che si abbassa e si rialza sotto la scheda toccata, e il nome prende il posto dell'icona;
    - scorrendo in giù la barra si abbassa (di 22 px), scorrendo in su torna; il titolo della pagina si riduce;
    - scorrendo di lato sulla barra si passa alla sezione accanto (Podcast, Audiolibri, Radio, Musica): si arriva col pollice
      destro senza toccare l'angolo sinistro. Il secondo tocco e la pressione lunga sulla libreria restano;
@@ -32,8 +32,24 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
 
   /* ---------- collina e campanella ---------- */
   var pagina = '', novita = null, base = renderSchede;
+  // Cambiando sezione la collina non scorre: si abbassa dov'era mentre un'altra si alza sotto quella toccata.
+  function passaCollina(nav, a) {
+    var da = parseFloat(nav.style.getPropertyValue('--col-x'));
+    if (fermo() || isNaN(da) || Math.abs(a - da) < 20) return;
+    var alta = new DOMMatrix(getComputedStyle(nav, '::before').transform).d, via = document.createElement('i');
+    via.className = 'collina-via'; via.style.setProperty('--col-x', da + 'px'); nav.appendChild(via);
+    function muovi(el, x, h0, h1, tempo) {
+      return ['::before', '::after'].map(function (p) {
+        var t = 'translateX(' + (x - 65) + 'px) scaleY(';
+        return el.animate([{ transform: t + h0 + ')' }, { transform: t + h1 + ')' }], Object.assign({ pseudoElement: p }, tempo));
+      });
+    }
+    muovi(via, da, alta, 0, { duration: 130, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })[1].onfinish = function () { via.remove(); };
+    (nav._collina || []).forEach(function (x) { x.cancel(); });
+    nav._collina = muovi(nav, a, 0, 1, { duration: 300, delay: 70, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' });
+  }
   // Il nome della sezione aperta sta al centro della collina; se toccherebbe il bordo dello schermo si spostano tutti e due.
-  function collina(nav, su, nome) {
+  function collina(nav, su, nome, cambia) {
     var prima = nav.classList.contains('con-collina');
     nav.classList.toggle('con-collina', !!su);
     if (!su || !su.offsetWidth) return;
@@ -43,19 +59,20 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     var x = Math.max(mezzo, Math.min(nav.clientWidth - mezzo, centro));
     su.style.setProperty('--col-dx', x - centro + 'px');
     if (!prima) nav.classList.add('ferma');
+    if (prima && cambia) passaCollina(nav, x);
     nav.style.setProperty('--col-x', x + 'px');
     if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
   }
-  function posa() { var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span')); }
+  function posa(cambia) { var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span'), cambia === true); }
   function posti() { var o = {}; nav.querySelectorAll('button').forEach(function (b) { o[b.dataset.v] = { x: b.offsetLeft, on: b.classList.contains('on') }; }); return o; }
   renderSchede = function () {
-    var prima = posti(); base.apply(this, arguments); posa();
+    var prima = posti(); base.apply(this, arguments); posa(true);
     // la barra è stata ridisegnata: il nome nuovo sale mentre la sua icona esce, e sulla scheda di prima il contrario
     if (!fermo()) nav.querySelectorAll('button').forEach(function (b) {
       var p = prima[b.dataset.v], on = b.classList.contains('on'); if (!p) return;
       if (p.x !== b.offsetLeft) b.animate([{ transform: 'translateX(' + (p.x - b.offsetLeft) + 'px)' }, { transform: 'none' }], { duration: 300, easing: CURVA });
       if (on === p.on) return;
-      var via = 'translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7)', icona = b.querySelector('.ic'), tempo = { duration: 320, easing: SALTO };
+      var via = 'translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7)', icona = b.querySelector('.ic'), tempo = { duration: 300, delay: on ? 50 : 0, easing: SALTO, fill: 'backwards' };
       if (on) {
         b.querySelector('span').animate([{ transform: via, opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
         var num = b.querySelector('em'); if (num) num.animate([{ transform: 'translate(-50%, 14px)', opacity: 0, offset: 0 }, { opacity: 1, offset: .6 }], tempo);
@@ -69,7 +86,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     novita = n;
   };
   window.addEventListener('resize', posa);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(posa);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { posa(); });
 
   /* ---------- scorrere di lato sulla barra: sezione accanto ---------- */
   var g = null;

@@ -1055,14 +1055,16 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 #schede { position: relative; touch-action: none; justify-content: stretch; }
 /* Sezione aperta: il bordo della barra fa una collina e il nome prende il posto dell'icona. */
 #schede { overflow-x: clip; }
-#schede::before, #schede::after {
+#schede::before, #schede::after, #schede > .collina-via::before, #schede > .collina-via::after {
   content: ""; position: absolute; left: 0; top: -17px; width: 130px; height: 17px; pointer-events: none; opacity: 0;
-  transform: translateX(calc(var(--col-x, 0px) - 65px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .16s;
+  transform-origin: 50% 100%; transform: translateX(calc(var(--col-x, 0px) - 65px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .16s;
 }
-#schede::before { background: var(--carta); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#schede::before, #schede > .collina-via::before { background: var(--carta); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 #schede.ferma::before, #schede.ferma::after { transition: none; }
-#schede::after { background: linear-gradient(90deg, var(--linea) 12%, var(--segno) 38%, var(--segno) 62%, var(--linea) 88%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#schede::after, #schede > .collina-via::after { background: linear-gradient(90deg, var(--linea) 12%, var(--segno) 38%, var(--segno) 62%, var(--linea) 88%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 #schede.con-collina::before, #schede.con-collina::after { opacity: 1; }
+#schede > .collina-via { position: absolute; inset: 0 auto auto 0; }
+#schede > .collina-via::before, #schede > .collina-via::after { opacity: 1; transition: none; }
 #schede button { flex: 1 1 0; min-width: 0; padding: 0; flex-direction: row; }
 #schede button.on { color: var(--ink); }
 #schede button > .ic { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
