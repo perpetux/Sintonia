@@ -238,6 +238,14 @@ await prova('Notifiche', async () => {
   await aspetta(6000); await js(() => Lettore.pausa());
   sh('cmd statusbar expand-notifications'); await aspetta(1800); foto('notifiche-nuove'); sh('cmd statusbar collapse'); avvia(); await aspetta(3000);
   v('auto: tornando nell\'app la puntata è conosciuta e in ascolto', await fino(id => !!puntata(id) && S.corrente === id, 10000, au.ids[0]), await js(() => S.corrente));
+  // la notifica segue Novità: tolta la puntata, sparisce la sua e resta l'altra; aperto il podcast, sparisce anche quella
+  avvia(); await aspetta(3000); await collega(); await misura();
+  const nuove = () => notif().filter(x => /nuove/.test(x.canale || '') && /-?41|puntata 41/.test((x.titolo || '') + (x.testo || '')));
+  await js(() => aggiornaTuttiUI()); const ce = await fino(() => ['Uno', 'Serie'].every(t => { const p = Object.values(S.podcast).find(p => p.titolo === t); return S.ep[p.id].some(e => e.nuova); }), 30000);
+  const n0 = nuove().length; await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Uno'); togliNov(S.ep[p.id].filter(eNuova)); }); await aspetta(2000);
+  const n1 = nuove(); v('Togli da Novità: via anche la notifica di Android', ce && n0 >= 2 && n1.length === n0 - 1 && !n1.some(x => /Uno/.test(x.titolo || '')), [ce, n0, n1]);
+  await js(() => apri({ tipo: 'podcast', id: Object.values(S.podcast).find(p => p.titolo === 'Serie').id })); await aspetta(2000);
+  v('podcast aperto: via la sua notifica', !nuove().some(x => /Serie/.test(x.titolo || '')), nuove()); await js(() => history.back()); await aspetta(800);
 });
 await prova('Tema', async () => {
   await js(() => { cambiaTema('auto'); }); sh('cmd uimode night yes'); await aspetta(2500); v('automatico: scuro col telefono scuro', await js(() => document.documentElement.dataset.tema === 'scuro'), await js(() => [document.documentElement.dataset.tema, temaSistemaScuro])); await js(() => vaiScheda('libreria')); await aspetta(600); foto('scuro-libreria'); await js(() => vaiScheda('altro')); await aspetta(500); foto('scuro-altro');
