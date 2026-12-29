@@ -83,6 +83,21 @@ const { chromium } = require('playwright'); const path = require('path');
   pg = await apri({ reducedMotion: 'reduce' }); await pg.tap('#schede [data-v="altro"]'); await att(400);
   await pg.evaluate(() => { vista.scrollTop = 60; }); await att(60); await pg.evaluate(() => { vista.scrollTop = 200; }); await att(60);
   v('"Rimuovi animazioni": la barra si abbassa senza movimento', (await stato()).bassa && await pg.evaluate(() => !document.querySelector('#mini').getAnimations().length));
+  // schermi stretti: il nome della scheda aperta non tocca le icone accanto, in ogni lingua e sezione
+  const stretti = [];
+  for (const lg of ['it', 'de', 'fr', 'es', 'en']) for (const w of [320, 360, 412]) {
+    await pg.setViewportSize({ width: w, height: 700 });
+    await pg.evaluate(l => { LINGUA = l; }, lg);
+    for (const [sz, sch] of [['podcast', 'libreria'], ['podcast', 'novita'], ['podcast', 'coda'], ['podcast', 'download'], ['podcast', 'altro'], ['libri', 'libreria'], ['musica', 'libreria']]) {
+      await pg.evaluate(([z, s]) => { S.imp.sezione = z; vaiScheda(s); }, [sz, sch]); await pg.waitForTimeout(420);
+      const r = await pg.evaluate(() => {
+        const n = document.querySelector('#schede button.on > span').getBoundingClientRect(), i = [...document.querySelectorAll('#schede button:not(.on) > .ic')].map(x => x.getBoundingClientRect());
+        return { t: document.querySelector('#schede button.on > span').textContent, f: parseFloat(getComputedStyle(document.querySelector('#schede button.on > span')).fontSize), sx: n.left, aria: Math.min(...i.map(x => Math.max(x.left - n.right, n.left - x.right))) };
+      });
+      if (r.aria < 3 || r.sx < 4 || r.f < 11) stretti.push([lg, w, sz, sch, r]);
+    }
+  }
+  v('nome della scheda mai sopra le icone vicine (320, 360, 412 px, 5 lingue)', !stretti.length, stretti);
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);

@@ -3,13 +3,22 @@
 Versioned releases are published on [GitHub Releases](https://github.com/perpetux/Sintonia/releases).
 Every change on `main` also produces a test build ("latest build").
 
-## Unreleased
-- New bottom bar: the open tab stands out with icon and name, the bar lowers while scrolling, swipe sideways on it to change section, long press for shortcuts
+## 1.5.0 (2026-12-29)
+- New look: ivory paper background, Archivo typeface, new headphones icon, amber for what is selected or in progress
+- New bottom bar: the edge rises over the open tab and its name takes the place of the icon; the bar lowers while scrolling; swipe sideways on it to change section
+- Sections: a sheet with four tiles, each with the covers you listened to last; the chosen tile widens into the section; four small squares next to the name show where you are
 - The player takes the colors of the cover and blends from one track to the next; album, artist and playlist pages open with a large cover
+- Controls to touch: dial and countdown for the sleep timer, bass and treble, go to a point, text that follows the voice, statistics bars
 - Small movements: icons that change after a tap, the cover flying from the mini player to the player, wave bars while waiting
+- Streaming episodes and audiobooks: if the network drops, playback resumes by itself from the same point when it comes back (it keeps trying for 9 minutes, screen off included)
+- Android Auto: Repeat left on from the music no longer stays on episodes, audiobooks and radio; episodes and audiobooks chosen in the car play at their own speed
 - Podcast playlists show the covers of the podcasts they contain
 - Selecting episodes: "More" always offers "Add to playlist" and "After this one"
 - Messages no longer cover the pause button in the player; the bottom tab stays lit in inner pages
+- The number on a podcast cover disappears when you open the podcast, like the dot
+- GitHub version: checks for an official release each time the app opens
+- Descriptions from the audiobook catalogues are read as plain text only
+- Ready for Android devices with 16 KB memory pages
 
 ## 1.4.0 (2026-12-26)
 - Android Auto: covers in a grid, Home with "Continue listening" from every section, new episodes at the top of Podcasts, audiobook shelves, radio and music together; feeds are read again when the car connects
