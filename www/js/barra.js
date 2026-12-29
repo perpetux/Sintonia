@@ -1,5 +1,5 @@
 /* Barra in basso e titolo (2026-12-27, scelti da un campionario di effetti):
-   - scheda aperta in primo piano: pillola arancione con icona e nome, che scorre da una scheda all'altra;
+   - scheda aperta: il bordo della barra fa una collina che scorre da una scheda all'altra e il nome prende il posto dell'icona;
    - scorrendo in giù la barra si abbassa (di 22 px), scorrendo in su torna; il titolo della pagina si riduce;
    - scorrendo di lato sulla barra si passa alla sezione accanto (Podcast, Audiolibri, Radio, Musica): si arriva col pollice
      destro senza toccare l'angolo sinistro. Il secondo tocco e la pressione lunga sulla libreria restano;
@@ -8,7 +8,7 @@
 'use strict';
 var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
 (function () {
-  var nav = $('#schede'), CURVA = 'cubic-bezier(.2,.8,.2,1)';
+  var nav = $('#schede'), CURVA = 'cubic-bezier(.2,.8,.2,1)', SALTO = 'cubic-bezier(.3,1.4,.5,1)';
 
   /* ---------- barra che si abbassa e titolo che si riduce ---------- */
   var ALZA = 22, SOGLIA = 28, yPrima = 0, somma = 0;
@@ -30,21 +30,37 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     if (somma > SOGLIA && vista.scrollHeight - vista.clientHeight > 160) bassa(true); else if (somma < -SOGLIA) bassa(false);
   }, { passive: true });
 
-  /* ---------- pillola e campanella ---------- */
+  /* ---------- collina e campanella ---------- */
   var pagina = '', novita = null, base = renderSchede;
-  function pillola() {
-    var b = nav.querySelector('button.on');
-    nav.classList.toggle('con-pillola', !!b);
-    if (b) { nav.style.setProperty('--pil-x', b.offsetLeft + 'px'); nav.style.setProperty('--pil-l', b.offsetWidth + 'px'); }
+  // Il nome della sezione aperta sta al centro della collina; se toccherebbe il bordo dello schermo si spostano tutti e due.
+  function collina(nav, su, nome) {
+    var prima = nav.classList.contains('con-collina');
+    nav.classList.toggle('con-collina', !!su);
+    if (!su || !su.offsetWidth) return;
+    nome.style.fontSize = '';
+    if (nome.offsetWidth > 116) nome.style.fontSize = Math.floor(parseFloat(getComputedStyle(nome).fontSize) * 116 / nome.offsetWidth * 10) / 10 + 'px';
+    var centro = su.offsetLeft + su.offsetWidth / 2, mezzo = nome.offsetWidth / 2 + 10;
+    var x = Math.max(mezzo, Math.min(nav.clientWidth - mezzo, centro));
+    su.style.setProperty('--col-dx', x - centro + 'px');
+    su.style.setProperty('--col-m', mezzo - 10 + 'px');
+    if (!prima) nav.classList.add('ferma');
+    nav.style.setProperty('--col-x', x + 'px');
+    if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
   }
+  function posa() { var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span')); }
   function posti() { var o = {}; nav.querySelectorAll('button').forEach(function (b) { o[b.dataset.v] = { x: b.offsetLeft, on: b.classList.contains('on') }; }); return o; }
   renderSchede = function () {
-    var prima = posti(); base.apply(this, arguments); pillola();
-    // la barra è stata ridisegnata: ogni icona riparte da dove era e il nome della scheda nuova si apre
+    var prima = posti(); base.apply(this, arguments); posa();
+    // la barra è stata ridisegnata: il nome nuovo sale mentre la sua icona esce, e sulla scheda di prima il contrario
     if (!fermo()) nav.querySelectorAll('button').forEach(function (b) {
       var p = prima[b.dataset.v], on = b.classList.contains('on'); if (!p) return;
       if (p.x !== b.offsetLeft) b.animate([{ transform: 'translateX(' + (p.x - b.offsetLeft) + 'px)' }, { transform: 'none' }], { duration: 300, easing: CURVA });
-      if (on && !p.on) b.querySelector('span').animate([{ clipPath: 'inset(0 100% 0 0)', opacity: 0 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], { duration: 300, easing: CURVA });
+      if (on === p.on) return;
+      var via = 'translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7)', icona = b.querySelector('.ic'), tempo = { duration: 320, easing: SALTO };
+      if (on) {
+        b.querySelector('span').animate([{ transform: via, opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
+        icona.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 0 }], { duration: 200, easing: CURVA });
+      } else icona.animate([{ transform: 'translateY(-26px)', opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
     });
     var top = V.pila[V.pila.length - 1], ora = V.scheda + '|' + S.imp.sezione + '|' + V.pila.length + '|' + (top ? top.tipo + top.id : '');
     if (ora !== pagina) { pagina = ora; requestAnimationFrame(alto); }
@@ -52,7 +68,8 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     if (novita !== null && n > novita) { suonaCampanella(c); saltaNumero(nav.querySelector('[data-v="novita"] em'), novita); }
     novita = n;
   };
-  window.addEventListener('resize', pillola);
+  window.addEventListener('resize', posa);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(posa);
 
   /* ---------- scorrere di lato sulla barra: sezione accanto ---------- */
   var g = null;

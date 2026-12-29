@@ -1,4 +1,4 @@
-// Barra in basso: pillola, barra che si abbassa, titolo ridotto, cambio di sezione scorrendo di lato, secondo tocco sulla
+// Barra in basso: collina, barra che si abbassa, titolo ridotto, cambio di sezione scorrendo di lato, secondo tocco sulla
 // libreria, scorciatoie, interruttori, cifre delle statistiche, "Rimuovi animazioni".
 // Uso: PORTA=8765 NODE_PATH=/tmp/pw/node_modules node prove/barra.js [cartella-schermate]
 const { chromium } = require('playwright'); const path = require('path');
@@ -26,13 +26,13 @@ const { chromium } = require('playwright'); const path = require('path');
   const voci = () => pg.evaluate(() => foglioAperto ? [...document.querySelectorAll('#foglio .menu-v button')].map(x => x.dataset.x || x.dataset.v || x.dataset.a) : null);
   const chiudi = async () => { await pg.evaluate(() => foglioAperto && chiudiFoglio()); await att(400); };
 
-  // pillola
-  const sotto = () => pg.evaluate(() => { const n = document.querySelector('#schede'), on = n.querySelector('.on'), c = getComputedStyle(n, '::before'), larghe = [...n.querySelectorAll('button')].filter(b => b.querySelector('span').offsetWidth > 5); return Math.abs(parseFloat(c.left) - on.offsetLeft) < 1.5 && Math.abs(parseFloat(c.width) - on.offsetWidth) < 1.5 && c.opacity > .9 && larghe.length === 1 && larghe[0] === on && n.scrollWidth <= n.clientWidth; });
-  await att(400); v('pillola sotto la scheda aperta', await sotto());
+  // collina
+  const sotto = () => pg.evaluate(() => { const n = document.querySelector('#schede'), on = n.querySelector('.on'), c = getComputedStyle(n, '::before'), s = on.querySelector('span').getBoundingClientRect(), visti = [...n.querySelectorAll('button')].filter(b => getComputedStyle(b.querySelector('span')).opacity > .5); return Math.abs(new DOMMatrix(c.transform).e + 65 - (s.left + s.width / 2)) < 1.5 && s.left >= 8 && s.right <= innerWidth - 8 && c.opacity > .9 && visti.length === 1 && visti[0] === on && getComputedStyle(on.querySelector('.ic')).opacity < .1 && document.documentElement.scrollWidth <= innerWidth; });
+  await att(400); v('collina sopra il nome della scheda aperta', await sotto());
   await pg.tap('#schede [data-v="novita"]'); await att(90);
-  const meta = await pg.evaluate(() => { const n = document.querySelector('#schede'), on = n.querySelector('.on'); return { nome: on.dataset.v, dist: Math.abs(parseFloat(getComputedStyle(n, '::before').left) - on.offsetLeft), nomeSiApre: on.querySelector('span').getAnimations().length }; });
-  await att(500); v('pillola: scorre sulla scheda nuova e il nome si apre', meta.nome === 'novita' && meta.dist > 1 && meta.nomeSiApre > 0 && await sotto(), meta);
-  const num = await pg.evaluate(() => { const t0 = tutteNuove; window.tutteNuove = () => Array(120).fill(0); renderSchede(); const b = document.querySelector('#schede .on'), n = b.querySelector('span').getBoundingClientRect(), e = b.querySelector('em').getBoundingClientRect(), nav = document.querySelector('#schede'); const o = { testo: b.querySelector('em').textContent, dopo: e.left >= n.right, sta: nav.scrollWidth <= nav.clientWidth }; window.tutteNuove = t0; renderSchede(); return o; });
+  const meta = await pg.evaluate(() => { const n = document.querySelector('#schede'), on = n.querySelector('.on'); return { nome: on.dataset.v, dist: Math.abs(new DOMMatrix(getComputedStyle(n, '::before').transform).e + 65 - on.offsetLeft - on.offsetWidth / 2), nomeSiApre: on.querySelector('span').getAnimations().length }; });
+  await att(500); v('la collina scorre sulla scheda nuova e il nome sale', meta.nome === 'novita' && meta.dist > 1 && meta.nomeSiApre > 0 && await sotto(), meta);
+  const num = await pg.evaluate(() => { const t0 = tutteNuove; window.tutteNuove = () => Array(120).fill(0); renderSchede(); const b = document.querySelector('#schede .on'), n = b.querySelector('span').getBoundingClientRect(), e = b.querySelector('em').getBoundingClientRect(), nav = document.querySelector('#schede'); const o = { testo: b.querySelector('em').textContent, dopo: e.left >= n.right, sta: e.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth }; window.tutteNuove = t0; renderSchede(); return o; });
   v('numero in fila dopo il nome', num.testo === '99+' && num.dopo && num.sta, num);
   v('i nomi delle altre schede restano per TalkBack', await pg.evaluate(() => [...document.querySelectorAll('#schede button')].every(b => b.querySelector('span').textContent.trim()))); await foto('1-novita');
 
@@ -52,7 +52,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.tap('#schede [data-v="libreria"]'); await att(500); await pg.tap('#schede [data-v="libreria"]'); await att(450);
   v('secondo tocco sulla libreria: scelta della sezione', (await voci() || []).join() === 'podcast,libri,radio,musica', await voci()); await chiudi();
   await scorriBarra(330, 210); v('di lato verso sinistra: sezione dopo, senza aprire altro', await pg.evaluate(() => S.imp.sezione === 'libri' && V.scheda === 'libreria' && !foglioAperto), await pg.evaluate(() => [S.imp.sezione, V.scheda, foglioAperto])); await foto('3-libri');
-  v('la pillola segue anche con meno schede', await sotto());
+  v('la collina segue anche con meno schede', await sotto());
   await scorriBarra(210, 330); v('verso destra: sezione prima', await pg.evaluate(() => S.imp.sezione === 'podcast'));
   await scorriBarra(210, 330); v('dalla prima si va all\'ultima', await pg.evaluate(() => S.imp.sezione === 'musica'));
   await scorriBarra(330, 210); await att(200); v('e ritorno', await pg.evaluate(() => S.imp.sezione === 'podcast'));

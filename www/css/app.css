@@ -1052,20 +1052,35 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 @media (prefers-reduced-motion: reduce) { .conto-b i, .tr-testo .pa, .stat-barre .b i { transition: none; } }
 
 /* ================= barra in basso e titolo (barra.js) ================= */
-/* la scheda aperta è in primo piano: pillola arancione con icona e nome, che scorre e si allarga; le altre sono sole icone */
-#schede { position: relative; touch-action: none; }
-#schede::before { content: ""; position: absolute; left: var(--pil-x, 0); top: 11px; width: var(--pil-l, 56px); height: 42px; border-radius: 21px; background: var(--arancio); opacity: 0; transition: left .3s cubic-bezier(.2,.8,.2,1), width .3s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), opacity .16s; }
-#schede.con-pillola::before { opacity: 1; }
-#schede button { flex-direction: row; min-width: 48px; gap: 7px; }
-#schede button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#schede button.on { color: #fff; padding: 0 16px; }
-#schede button.on > span { position: static; width: auto; height: auto; max-width: 118px; clip-path: none; text-overflow: ellipsis; font-size: 14px; font-weight: 700; }
-#schede button em { top: 5px; margin-left: 3px; box-shadow: 0 0 0 2px var(--carta); }
-#schede button.on em { position: static; margin-left: 0; background: #fff; color: #a83810; box-shadow: none; }
-#schede button > .ic, #schede button > span, #schede button > em { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+#schede { position: relative; touch-action: none; justify-content: stretch; }
+/* Sezione aperta: il bordo della barra fa una collina e il nome prende il posto dell'icona. */
+#schede { overflow-x: clip; }
+#schede::before, #schede::after {
+  content: ""; position: absolute; left: 0; top: -17px; width: 130px; height: 17px; pointer-events: none; opacity: 0;
+  transform: translateX(calc(var(--col-x, 0px) - 65px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .16s;
+}
+#schede::before { background: var(--carta); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#schede.ferma::before, #schede.ferma::after { transition: none; }
+#schede::after { background: linear-gradient(90deg, var(--linea) 12%, var(--segno) 38%, var(--segno) 62%, var(--linea) 88%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#schede.con-collina::before, #schede.con-collina::after { opacity: 1; }
+#schede button { flex: 1 1 0; min-width: 0; padding: 0; flex-direction: row; }
+#schede button.on { color: var(--ink); }
+#schede button > .ic { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+#schede button > span {
+  position: absolute; left: 50%; top: 50%; width: max-content; max-width: none; white-space: nowrap; pointer-events: none;
+  font-size: 16px; font-weight: 800; line-height: 1.2; color: var(--ink); opacity: 0;
+  transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7); transition: transform .24s cubic-bezier(.2,.8,.2,1);
+}
+#schede button.sez > span { max-width: none; }
+#schede button.on > .ic { opacity: 0; }
+#schede button.on > span { opacity: 1; transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 6px)); }
+#schede button em { top: 5px; margin-left: 3px; box-shadow: 0 0 0 2px var(--carta); transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+#schede button.on em { left: calc(50% + var(--col-dx, 0px) + var(--col-m, 0px) + 5px); margin-left: 0; top: 50%; margin-top: -14px; box-shadow: none; }
+/* la collina sale di 15 px: ciò che sta sopra la barra le lascia il posto */
+#mini .mini, #azsel .azsel { margin-bottom: 19px; }
 #schede.bassa { margin-bottom: -22px; }
-#schede.bassa::before { transform: translateY(-10px) scaleY(.82); }
-#schede.bassa button > .ic, #schede.bassa button > span, #schede.bassa button > em { transform: translateY(-10px); }
+#schede.bassa button > .ic, #schede.bassa button > em { transform: translateY(-10px); }
+#schede.bassa button.on > span { transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 14px)); }
 #vista .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista .testa > .sw { transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
 #vista.sceso .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista.sceso .testa > .sw { transform: scale(.76); }
 .rot { display: inline-block; height: 1lh; overflow: hidden; vertical-align: bottom; }
