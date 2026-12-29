@@ -48,13 +48,32 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     (nav._collina || []).forEach(function (x) { x.cancel(); });
     nav._collina = muovi(nav, a, 0, 1, { duration: 300, delay: 70, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' });
   }
+  // Schermi stretti e nomi lunghi: la prima scheda (quadratini e nome) prende il posto che le serve per non toccare
+  // l'icona accanto. Vale anche quando non è aperta, così le icone non si spostano cambiando scheda.
+  function posto(nav) {
+    var b = nav.querySelector('button.sez'), l = nav.querySelectorAll('button'), s = b && b.querySelector('span'), n = l.length - 1;
+    if (!b || n < 1) return;
+    b.style.flex = '';
+    var tot = 0; l.forEach(function (x) { tot += x.offsetWidth; });
+    var w = (Math.min(116, s.offsetWidth) + 25 - tot / (2 * n)) / (1 - 1 / (2 * n));
+    if (w > tot / l.length) b.style.flex = '0 0 ' + Math.ceil(w) + 'px';
+  }
+  function centroDi(b) { return b.offsetLeft + b.offsetWidth / 2; }
+  // larghezza massima del nome: fino alle icone vicine, con un po' d'aria
+  function spazio(b) {
+    if (b.classList.contains('sez')) return 116;
+    return [b.previousElementSibling, b.nextElementSibling].reduce(function (m, x) {
+      return x && x.tagName === 'BUTTON' ? Math.min(m, 2 * (Math.abs(centroDi(x) - centroDi(b)) - 17)) : m;
+    }, 116);
+  }
   // Il nome della sezione aperta sta al centro della collina; se toccherebbe il bordo dello schermo si spostano tutti e due.
   function collina(nav, su, nome, cambia) {
     var prima = nav.classList.contains('con-collina');
     nav.classList.toggle('con-collina', !!su);
     if (!su || !su.offsetWidth) return;
     nome.style.fontSize = '';
-    if (nome.offsetWidth > 116) nome.style.fontSize = Math.floor(parseFloat(getComputedStyle(nome).fontSize) * 116 / nome.offsetWidth * 10) / 10 + 'px';
+    var max = spazio(su);
+    if (nome.offsetWidth > max) nome.style.fontSize = Math.floor(parseFloat(getComputedStyle(nome).fontSize) * max / nome.offsetWidth * 10) / 10 + 'px';
     var centro = su.offsetLeft + su.offsetWidth / 2, mezzo = nome.offsetWidth / 2 + 10;
     var x = Math.max(mezzo, Math.min(nav.clientWidth - mezzo, centro));
     su.style.setProperty('--col-dx', x - centro + 'px');
@@ -63,7 +82,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     nav.style.setProperty('--col-x', x + 'px');
     if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
   }
-  function posa(cambia) { var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span'), cambia === true); }
+  function posa(cambia) { posto(nav); var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span'), cambia === true); }
   // I quadratini si accendono uno dopo l'altro all'apertura e a ogni cambio di sezione; se la barra viene ridisegnata nel mezzo riprendono da lì.
   var accesi = 0, sezPrima = null;
   function accendi() {

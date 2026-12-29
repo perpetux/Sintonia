@@ -9,7 +9,7 @@
 var COM = { man: {}, conto: null, punto: null, parole: null };
 function limita(v, a, b) { return Math.max(a, Math.min(b, v)); }
 // il foglio e la pagina non devono seguire il dito mentre si usa uno di questi comandi
-window.addEventListener('touchstart', function (e) { if (e.target.closest && e.target.closest('.man, .punto-s, .stat-barre')) e.stopPropagation(); }, { capture: true, passive: true });
+window.addEventListener('touchstart', function (e) { if (e.target.closest && e.target.closest('.manopola, .punto-s, .stat-barre')) e.stopPropagation(); }, { capture: true, passive: true });
 
 /* ---------- cifre che girano ---------- */
 function giraCifre(el, testo) {
@@ -30,7 +30,7 @@ function giraCifre(el, testo) {
 function manopola(id, o) {
   COM.man[id] = o; var n = o.tacche || 41, h = '';
   for (var i = 0; i < n; i++) h += '<line x1="70" y1="6" x2="70" y2="18" transform="rotate(' + (-135 + i * 270 / (n - 1)).toFixed(1) + ' 70 70)"/>';
-  return '<div class="man" data-man="' + id + '" role="slider" tabindex="0" aria-label="' + esc(o.nome) + '" aria-valuemin="' + o.min + '" aria-valuemax="' + o.max + '"><svg viewBox="0 0 140 140" aria-hidden="true">' + h + '<circle cx="70" cy="28" r="5.5"/></svg><div class="man-v"><b></b><span>' + esc(o.sotto || '') + '</span></div></div>';
+  return '<div class="manopola" data-man="' + id + '" role="slider" tabindex="0" aria-label="' + esc(o.nome) + '" aria-valuemin="' + o.min + '" aria-valuemax="' + o.max + '"><svg viewBox="0 0 140 140" aria-hidden="true">' + h + '<circle cx="70" cy="28" r="5.5"/></svg><div class="man-v"><b></b><span>' + esc(o.sotto || '') + '</span></div></div>';
 }
 function segnaManopola(m) {
   var o = COM.man[m.dataset.man], l = m.querySelectorAll('line'), q = (o.val - o.min) / (o.max - o.min), z = o.min < 0 ? -o.min / (o.max - o.min) : 0, a = Math.min(q, z) - 1e-6, b = Math.max(q, z) + 1e-6;
@@ -39,10 +39,10 @@ function segnaManopola(m) {
   m.querySelector('b').textContent = o.testo ? o.testo(o.val) : o.val;
   m.setAttribute('aria-valuenow', o.val); m.setAttribute('aria-valuetext', o.dice ? o.dice(o.val) : o.val);
 }
-function segnaManopole(dove) { (dove || document).querySelectorAll('.man').forEach(segnaManopola); }
+function segnaManopole(dove) { (dove || document).querySelectorAll('.manopola').forEach(segnaManopola); }
 function giraManopola(m, v) { var o = COM.man[m.dataset.man]; v = limita(Math.round(v), o.min, o.max); if (v === o.val) return; o.val = v; segnaManopola(m); if (o.cambia) o.cambia(v); }
 document.addEventListener('pointerdown', function (ev) {
-  var m = ev.target.closest && ev.target.closest('.man'); if (!m || ev.button) return;
+  var m = ev.target.closest && ev.target.closest('.manopola'); if (!m || ev.button) return;
   var o = COM.man[m.dataset.man], r = m.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, prima = null;
   if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < r.width * .22) return; // il centro è il numero, non la ghiera
   if (o.inizio) o.inizio();
@@ -56,7 +56,7 @@ document.addEventListener('pointerdown', function (ev) {
   va(ev); m.addEventListener('pointermove', va); m.addEventListener('pointerup', su); m.addEventListener('pointercancel', su);
 });
 document.addEventListener('keydown', function (ev) {
-  var m = ev.target.closest && ev.target.closest('.man'), d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key]; if (!m || !d) return;
+  var m = ev.target.closest && ev.target.closest('.manopola'), d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key]; if (!m || !d) return;
   ev.preventDefault(); var o = COM.man[m.dataset.man]; if (o.inizio) o.inizio(); giraManopola(m, o.val + d); if (o.fine) o.fine(o.val, true);
 });
 
