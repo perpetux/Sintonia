@@ -1126,3 +1126,22 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 .agg-fatto .ic path { stroke-dasharray: 1; animation: agg-spunta .26s ease-out backwards; }
 @keyframes agg-spunta { from { stroke-dashoffset: 1; } }
 @media (prefers-reduced-motion: reduce) { .agg-scende .ic path:nth-child(-n+2), .agg-fatto .ic path { animation: none; } }
+
+/* ---------- foglio Sezioni: quattro riquadri con le copertine a ventaglio ---------- */
+.sezioni { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 10px; }
+.sezioni button.sezq { position: relative; display: block; height: 124px; min-height: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--carta2); transition: transform .16s; }
+.sezioni button.sezq:active { transform: scale(.97); background: var(--carta2); }
+.sezioni .sezq > .ic { position: absolute; left: 14px; top: 14px; color: var(--segno); }
+.sezioni .sezq b { position: absolute; left: 14px; right: 10px; bottom: 30px; font-size: 16.5px; font-weight: 800; line-height: 1.2; }
+.sezioni .sezq small { position: absolute; left: 14px; right: 10px; bottom: 12px; font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+.sezioni .sezq::after { content: ""; position: absolute; inset: 0; border-radius: 20px; border: 2.5px solid var(--ambra); opacity: 0; }
+.sezioni .sezq.on::after { opacity: 1; }
+.vent { position: absolute; right: -14px; top: 4px; width: 92px; height: 92px; }
+.vent i { position: absolute; width: 54px; height: 54px; border-radius: 11px; box-shadow: 0 3px 9px #0005; font-style: normal; }
+.vent .cop { border-radius: 11px; box-shadow: none; font-size: 15px; }
+.vent .v1 { right: 0; top: 2px; transform: rotate(12deg); }
+.vent .v2 { right: 16px; top: 12px; transform: rotate(3deg); }
+.vent .v3 { right: 32px; top: 22px; transform: rotate(-7deg); }
+.on .vent .v1 { transform: rotate(17deg) translate(2px, -5px); }
+.on .vent .v3 { transform: rotate(-13deg) translate(-7px, 1px); }
+@media (max-width: 359px) { .vent { transform: scale(.8); transform-origin: 100% 0; } }

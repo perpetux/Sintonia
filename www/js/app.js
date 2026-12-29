@@ -211,6 +211,30 @@ function cop(p, img) {
   return '<div class="cop" style="--c:' + colore(p && (p.titolo || p.id)) + '"><span class="ini">' + esc(iniziali(p && p.titolo)) + '</span>' +
     (src ? '<img' + dp + (locale ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer" src="' + esc(src) + '" onerror="this.className=\'rotta\'" alt="">' : '') + '</div>';
 }
+/* foglio Sezioni: fino a tre copertine a ventaglio, prima quelle con un'immagine; la prima dell'elenco sta davanti */
+function ventaglio(sez) {
+  var l = [];
+  function ultimi(a, b) { return (b.ultimo || 0) - (a.ultimo || 0) || (b.aggiunto || 0) - (a.aggiunto || 0); }
+  if (sez === 'podcast') {
+    S.ordine.forEach(function (o) { (o.t === 'p' ? [o.id] : (S.cartelle[o.id] || { pids: [] }).pids).forEach(function (id) { if (S.podcast[id]) l.push(S.podcast[id]); }); });
+    l = primeTre(l, urlCop).map(function (p) { return cop(p); });
+  } else if (sez === 'libri') l = primeTre(libriVisibili().sort(ultimi), copLibro).map(copL);
+  else if (sez === 'radio') l = primeTre(radioPreferite().concat(S.recentiR).filter(function (id, i, t) { return S.radio[id] && t.indexOf(id) === i; }).map(function (id) { return S.radio[id]; }), function (r) { return r.img; }).map(copR);
+  else l = copertineMusica();
+  var posti = l.length === 1 ? [2] : l.length === 2 ? [2, 1] : [3, 2, 1];
+  return l.map(function (h, i) { return '<i class="v' + posti[i] + '">' + h + '</i>'; }).reverse().join('');
+}
+function primeTre(l, img) { return l.filter(img).concat(l.filter(function (x) { return !img(x); })).slice(0, 3); }
+function copertineMusica() { // ultimi ascolti, poi il resto della libreria: una per album
+  var visti = {}, l = [], altri = [];
+  function metti(b) {
+    var k = b && (b.alb && b.alb !== 'sciolti' ? b.alb : b.id); if (!k || visti[k] || l.length + altri.length > 40) return;
+    visti[k] = 1; var h = copPer(b); (h.indexOf('<img') > 0 ? l : altri).push(h);
+  }
+  (S.musRec || []).forEach(function (r) { metti(M.perId[r.ids[0]] || window.Y && Y.perId && Y.perId[r.ids[0]]); });
+  for (var i = 0; M.brani && i < M.brani.length && l.length < 3 && l.length + altri.length < 12; i++) metti(M.brani[i]);
+  return l.concat(altri).slice(0, 3);
+}
 function anello(perc, r) {
   r = r || 17; var c = 2 * Math.PI * r, d = 2 * (r + 3);
   return '<svg class="anello" viewBox="0 0 ' + d + ' ' + d + '"><circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" style="stroke:var(--linea)" stroke-width="3"/><circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" stroke="#e2531f" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (c * perc / 100) + ' ' + c + '" transform="rotate(-90 ' + d / 2 + ' ' + d / 2 + ')"/></svg>';
@@ -1337,21 +1361,25 @@ var AZ = {
   confNo: function () { chiudiFoglio().then(function () { if (window._conferma) window._conferma(false); }); },
   testoOk: function () { var v = $('#campo-t').value.trim(); chiudiFoglio().then(function () { if (window._testo) window._testo(v); }); },
   sezioni: function () {
-    // Audiolibri nascosti finché non sono pronti
-    function r(id, ic, nome, col, sotto) {
-      return '<button data-a="vaiSezione" data-v="' + id + '"><span class="q sottile">' + I(ic, 26, 1.8) + '</span><span>' + nome + '<small>' + sotto + '</small></span>' + (S.imp.sezione === id ? '<span class="dx">' + I('spunta', 22, 2.4) + '</span>' : '') + '</button>';
+    function r(id, ic, nome, sotto) {
+      var on = S.imp.sezione === id;
+      return '<button class="sezq' + (on ? ' on' : '') + '" data-a="vaiSezione" data-v="' + id + '"' + (on ? ' aria-current="true"' : '') + '><span class="vent" aria-hidden="true">' + ventaglio(id) + '</span>' + I(ic, 24, 1.9) + '<b>' + nome + '</b><small>' + sotto + '</small></button>';
     }
-    function presto(ic, nome, col) { return '<button class="spento" data-a="presto"><span class="q sottile" style="opacity:.45">' + I(ic, 26, 1.8) + '</span><span>' + nome + '<small>' + T('Presto') + '</small></span></button>'; }
-    var np = radioPreferite().length;
-    var nl = libriVisibili().length;
+    function quantiM(n) { return n + ' ' + (n === 1 ? T('brano') : T('brani')); }
+    var np = radioPreferite().length, nl = libriVisibili().length;
     var nm = M.brani ? M.brani.length : localStorage.getItem('sintonia-mus-n') != null ? +localStorage.getItem('sintonia-mus-n') : null; // anche prima di aprire la Musica
-    apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v">' + r('podcast', 'mic', T('Podcast'), '#e2531f', Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), '#3d5a80', nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
-      r('radio', 'radio', T('Radio'), '#8a5a44', np + (np === 1 ? ' ' + T('preferita') : ' ' + T('preferite'))) + r('musica', 'nota', T('Musica'), '#6d597a', nm != null ? nm + ' ' + (nm === 1 ? T('brano') : T('brani')) : '') + '</div>');
-    // numero mai salvato (Musica non ancora aperta con questa versione): contato ora dalla copia sul telefono o da MediaStore
-    if (nm == null && window.contaMusica) contaMusica().then(function (n) {
-      var el = n != null && $('#foglio [data-v="musica"] small');
-      if (el) el.textContent = n + ' ' + (n === 1 ? T('brano') : T('brani'));
-    });
+    apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v sezioni">' + r('podcast', 'mic', T('Podcast'), Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
+      r('radio', 'radio', T('Radio'), np + ' ' + (np === 1 ? T('preferita') : T('preferite'))) + r('musica', 'nota', T('Musica'), nm != null ? quantiM(nm) : '') + '</div>');
+    if (M.brani) return;
+    // Musica non ancora aperta: copertine e numero arrivano dalla copia sul telefono, a foglio già salito
+    setTimeout(function () {
+      if (!foglioAperto || !$('#foglio .sezioni')) return;
+      caricaLib().then(function () { return contaMusica(); }).then(function (n) {
+        var q = $('#foglio .sezioni [data-v="musica"]'); if (!q) return;
+        q.querySelector('.vent').innerHTML = ventaglio('musica');
+        if (n != null) q.querySelector('small').textContent = quantiM(n);
+      });
+    }, 380);
   },
   selInizia: function (el) {
     var dove = el.dataset.dove || 'libreria';

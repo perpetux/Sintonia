@@ -197,7 +197,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => chiudiFoglio()); await att(400);
   // la sezione è nel menu delle sezioni
   await pg.evaluate(() => AZ.sezioni()); await att(450);
-  v('menu sezioni: Audiolibri attiva', await pg.evaluate(() => !!document.querySelector('[data-a="vaiSezione"][data-v="libri"] .dx')));
+  v('menu sezioni: Audiolibri attiva', await pg.evaluate(() => !!document.querySelector('[data-a="vaiSezione"][data-v="libri"].on')));
   v('nessun errore di pagina', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'QUALCOSA NON VA');
   await b.close(); process.exit(ok ? 0 : 1);
