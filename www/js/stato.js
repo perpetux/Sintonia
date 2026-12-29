@@ -138,7 +138,20 @@ function salvaPodcastSubito(pid) {
   if (pid) daSalvare[pid] = 1;
   if (V_PRONTO) scriviPuntate();
 }
-function salvaPuntata(e) { salvaPodcast(e.pid); }
+function salvaPuntata(e) { salvaPodcast(e.pid); if (!eNuova(e) || e.pos) viaAvviso(e); }
+/* la notifica di Android segue Novità e il pallino: puntata tolta, archiviata, ascoltata o iniziata = notifica via (2026-12-29) */
+var avvisiVia = {}, avvisiTolti = {};
+var viaAvvisiOra = rimbalzo(function () {
+  var l = Object.keys(avvisiVia); avvisiVia = {};
+  if (l.length) Sistema.togliAvvisi(l);
+}, 300);
+function viaAvviso(e) {
+  if (avvisiTolti[e.id]) return; // già fatto: durante l'ascolto si salva di continuo
+  avvisiTolti[e.id] = 1;
+  if (e.guid) avvisiVia[e.pid + e.guid] = 1;
+  if (e.url) avvisiVia[e.pid + e.url] = 1;
+  viaAvvisiOra();
+}
 
 function caricaTutto() {
   return Promise.all([DB.leggi('stato'), DB.leggi('podcast')]).then(function (r) {
@@ -418,6 +431,7 @@ function haPallino(pid) {
 function podcastVisto(pid) {
   if (!S.podcast[pid] || !(haPallino(pid) || nuoveNonViste(pid))) return;
   S.podcast[pid].visto = Date.now(); salvaPodcast();
+  S.ep[pid].filter(eNuova).forEach(viaAvviso);
 }
 function segnaAscoltata(e, si) {
   e.ascoltata = si; e.nuova = false; e.ascoltataIl = si ? Date.now() : 0;
@@ -437,6 +451,12 @@ function archivia(e, si) {
     salvaStato();
   }
   salvaPuntata(e);
+}
+/* fuori da Novità e basta: resta tra le puntate da ascoltare del podcast. Restituisce la funzione che le rimette */
+function viaDaNovita(l) {
+  l = l.filter(function (e) { return e.nuova; });
+  l.forEach(function (e) { e.nuova = false; salvaPuntata(e); });
+  return function () { l.forEach(function (e) { e.nuova = true; salvaPuntata(e); }); };
 }
 /* archivia più puntate e restituisce la funzione che rimette tutto com'era (coda, nuove, download) */
 function archiviaLista(l) {

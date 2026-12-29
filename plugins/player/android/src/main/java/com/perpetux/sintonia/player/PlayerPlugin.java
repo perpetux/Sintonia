@@ -207,6 +207,15 @@ public class PlayerPlugin extends Plugin {
         }
     }
 
+    /** Toglie le notifiche delle puntate che non sono più nuove. Le chiavi sono podcast + guid, come in ControlloWorker. */
+    @PluginMethod
+    public void togliAvvisi(PluginCall call) {
+        org.json.JSONArray l = call.getData().optJSONArray("chiavi");
+        androidx.core.app.NotificationManagerCompat nm = androidx.core.app.NotificationManagerCompat.from(getContext());
+        for (int i = 0; l != null && i < l.length(); i++) nm.cancel(l.optString(i).hashCode());
+        call.resolve();
+    }
+
     // ---------- tema e lingua ----------
 
     /** Il telefono è in tema scuro? */

@@ -111,3 +111,59 @@ function sagomeFile(n) {
     vola(c, da, a);
   };
 })();
+
+/* ---------- copertina: dalla griglia o dall'elenco alla pagina del podcast o del libro, e ritorno ----------
+   Vola una copia; quelle vere restano nascoste fino all'arrivo. Se una delle due non si vede si torna al passaggio di sempre. */
+(function () {
+  var DURA = 320, volo = null, partita = null;
+  function atterra() { if (!volo) return; var v = volo; volo = null; clearTimeout(v.t); v.el.remove(); if (v.cel) v.cel.style.visibility = ''; document.body.classList.remove('cop-vola-p'); }
+  function rett(el) { var r = el && el.getBoundingClientRect(); return r && r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; }
+  function dentro(el) { return el && (el.matches('.cop') ? el : el.querySelector('.cop')); }
+  function inPagina() { return dentro(vista.querySelector('.scheda-p > .c, .pl-cop')); }
+  function raggio(el) { return parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; }
+  function vola(copia, da, a, r0, r1, cel) {
+    atterra();
+    var el = document.createElement('div'), gr = da.width > a.width ? da : a;
+    var tr = function (q) { return 'translate(' + q.left + 'px,' + q.top + 'px) scale(' + q.width / gr.width + ',' + q.height / gr.height + ')'; };
+    el.className = 'cop-volo'; el.style.width = gr.width + 'px'; el.style.height = gr.height + 'px'; el.style.transform = tr(a);
+    el.appendChild(copia); document.body.appendChild(el);
+    if (cel) cel.style.visibility = 'hidden'; else document.body.classList.add('cop-vola-p');
+    var o = { duration: DURA, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' };
+    el.animate([{ transform: tr(da) }, { transform: tr(a) }], o);
+    copia.animate([{ borderRadius: r0 * gr.width / da.width + 'px' }, { borderRadius: r1 * gr.width / a.width + 'px' }], o); // lo stesso angolo visto alle due misure
+    volo = { el: el, cel: cel, t: setTimeout(atterra, DURA) };
+  }
+  function copiaDi(c) { var k = c.cloneNode(true); k.style.margin = '0'; k.style.width = k.style.height = '100%'; k.style.position = 'static'; return k; }
+  function simili(a, b) { return Math.abs(a.width / a.height - b.width / b.height) < .12; }
+  function ricorda(nome, tipo) {
+    var f = AZ[nome]; if (!f) return;
+    AZ[nome] = function (el) {
+      var c = el && el.nodeType && !fermo() && dentro(el), r = rett(c);
+      partita = r ? { tipo: tipo, id: el.dataset.id, r: r, raggio: raggio(c), copia: copiaDi(c), t: Date.now() } : null;
+      return f.apply(this, arguments);
+    };
+  }
+  ricorda('apriPod', 'podcast'); ricorda('libPagina', 'libroL');
+  var apri0 = apri, torna0 = tornaPagina;
+  apri = function (p) {
+    var x = partita; partita = null; atterra();
+    apri0.apply(this, arguments);
+    if (!x || !p || p.tipo !== x.tipo || p.id !== x.id || Date.now() - x.t > 900) return; // dalla cartella si aspetta che si chiuda
+    var pag = vista.querySelector('.pagina'), c = inPagina(); if (!pag || !c) return;
+    pag.classList.remove('anim-avanti'); // tolta prima di misurare: scivolando la pagina è spostata
+    var a = rett(c); if (!a || !simili(a, x.r)) { pag.classList.add('anim-avanti'); return; }
+    pag.classList.add('anim-copre'); vola(x.copia, x.r, a, x.raggio, raggio(c));
+  };
+  tornaPagina = function () {
+    var p = V.pila[V.pila.length - 1], c = p && (p.tipo === 'podcast' || p.tipo === 'libroL') && !fermo() && inPagina(), da = rett(c);
+    if (da && da.top < -da.height / 3) da = null;
+    var copia = da && copiaDi(c), r0 = da && raggio(c); atterra();
+    torna0.apply(this, arguments);
+    if (!da) return;
+    var pag = vista.querySelector('.pagina'), scivola = pag && pag.classList.contains('anim-indietro'); if (scivola) pag.classList.remove('anim-indietro');
+    var cel = [].slice.call(vista.querySelectorAll('[data-a="' + (p.tipo === 'podcast' ? 'apriPod' : 'libPagina') + '"]')).filter(function (e) { return e.dataset.id === p.id; })
+      .map(dentro).filter(function (e) { var r = rett(e); return r && simili(r, da); })[0];
+    if (cel) { if (scivola) pag.classList.add('anim-copre'); vola(copia, da, rett(cel), r0, raggio(cel), cel); }
+    else if (scivola) pag.classList.add('anim-indietro');
+  };
+})();

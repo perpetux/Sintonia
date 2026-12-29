@@ -386,6 +386,10 @@ Avanti|Next|Siguiente|Suivant|Weiter
 Caricamento…|Loading…|Cargando…|Chargement…|Wird geladen…
 Cartella|Folder|Carpeta|Dossier|Ordner
 Cerca|Search|Buscar|Rechercher|Suchen
+Togli da Novità|Remove from New|Quitar de Novedades|Retirer des Nouveautés|Aus Neu entfernen
+Togli tutte da Novità|Remove all from New|Quitar todos de Novedades|Tout retirer des Nouveautés|Alle aus Neu entfernen
+Tolta da Novità|Removed from New|Quitado de Novedades|Retiré des Nouveautés|Aus Neu entfernt
+puntate tolte da Novità|episodes removed from New|episodios quitados de Novedades|épisodes retirés des Nouveautés|Folgen aus Neu entfernt
 Archivia tutte|Archive all|Archivar todos|Tout archiver|Alle archivieren
 Scegli|Choose|Elegir|Choisir|Auswählen
 Chiudi|Close|Cerrar|Fermer|Schließen

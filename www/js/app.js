@@ -621,12 +621,17 @@ function inCorso() { // iniziate e non finite, dall'ultima ascoltata
   Object.keys(S.ep).forEach(function (pid) { S.ep[pid].forEach(function (e) { if (e.pos > 15 && !e.ascoltata && !e.archiviata) l.push(e); }); });
   return l.sort(function (a, b) { return (b.suonata || 0) - (a.suonata || 0); });
 }
+function togliNov(l) {
+  if (!l.length) return;
+  var rimetti = viaDaNovita(l); render();
+  toastAzione(l.length === 1 ? T('Tolta da Novità') : l.length + ' ' + T('puntate tolte da Novità'), T('Annulla'), function () { rimetti(); render(); });
+}
 function pagNovita() {
   var tutte = tutteNuove(), f = filtroNov(), corso = inCorso(), vis = puntateNov(f);
   var cids = S.ordine.filter(function (o) { return o.t === 'c'; }).map(function (o) { return o.id; });
   function chip(v, testo, n, em) { return '<button class="chip' + (f === v ? ' on' : '') + '" data-a="filtroNov" data-v="' + v + '">' + testo + (n ? em ? ' <em>' + n + '</em>' : ' ' + n : '') + '</button>'; }
   return testa(T('Novità'), '<button class="tb" data-a="aggiornaTutti">' + Igira('aggiorna', 22, V.aggiornando) + '</button>' +
-    (vis.length && f !== 'corso' ? '<button class="tb" data-a="archiviaTutte">' + I('archivia', 22) + '</button>' : '')) +
+    (vis.length && f !== 'corso' ? '<button class="tb" data-a="svuotaNov">' + I('spunta', 22) + '</button>' : '')) +
     (Object.keys(S.podcast).length ? '<div class="chips">' + chip('tutte', T('Tutte')) + chip('pref', T('Preferiti'), nuovePref().length, true) + chip('corso', T('Iniziate'), corso.length) + cids.map(function (cid) {
       return chip(cid, esc(S.cartelle[cid].nome), tutte.filter(function (e) { return S.cartelle[cid].pids.indexOf(e.pid) >= 0; }).length, true);
     }).join('') + '</div>' : '') +
@@ -1287,6 +1292,7 @@ function foglioEp(eid) {
     tastoScarica(e) +
     '<button data-a="ascoltata" data-id="' + eid + '">' + I(e.ascoltata ? 'aggiorna' : 'spunta', 24) + (e.ascoltata ? T('Da ascoltare') : T('Ascoltata')) + '</button>' +
     '<button data-a="archivia" data-id="' + eid + '">' + I('archivia', 24) + (e.archiviata ? T('Togli dall\'archivio') : T('Archivia')) + '</button>' +
+    (eNuova(e) ? '<button class="largo" data-a="viaNov" data-id="' + eid + '">' + I('novita', 24) + T('Togli da Novità') + '</button>' : '') +
     '<button class="largo" data-a="plDaEp" data-id="' + eid + '">' + I('playlist', 24) + T('Aggiungi a playlist') + '</button>' +
     '</div>' +
     (sb.length ? '<h3 class="sez">' + T('Segnalibri') + '</h3><div class="lista">' + sb.map(function (s) {
@@ -1410,11 +1416,13 @@ var AZ = {
     var l = puntateSel(), v = ''; if (!l.length) return;
     if (l.some(function (e) { return e.id !== S.corrente; })) v += '<button data-a="selEpDopo">' + I('coda', 22) + T('Dopo questa') + '</button>';
     v += '<button data-a="selEpPlaylist">' + I('playlist', 22) + T('Aggiungi a playlist') + '</button>';
+    if (l.some(eNuova)) v += '<button data-a="selEpViaNov">' + I('novita', 22) + T('Togli da Novità') + '</button>';
     if (l.some(function (e) { return e.ascoltata; })) v += '<button data-a="selEpDaAscoltare">' + I('aggiorna', 22) + T('Segna da ascoltare') + '</button>';
     if (l.some(function (e) { return e.archiviata; })) v += '<button data-a="selEpDisarchivia">' + I('archivia', 22) + T('Togli dall\'archivio') + '</button>';
     if (l.some(function (e) { return e.file || S.dl[e.id]; })) v += '<button class="rosso" data-a="selEpElimina">' + I('cestino', 22) + T('Elimina file scaricati') + '</button>';
     apriFoglio('<div class="menu-v">' + v + '</div>');
   },
+  selEpViaNov: function () { var l = puntateSel().filter(eNuova); chiudiFoglio().then(function () { fineSelEp(); togliNov(l); }); },
   selEpDopo: function () { // la prima dell'elenco è la prossima
     var l = puntateSel().filter(function (e) { return e.id !== S.corrente; }); l.slice().reverse().forEach(function (e) { inCoda(e.id, 'dopo'); });
     chiudiFoglio().then(function () { toast(l.length + ' ' + T('in coda')); fineSelEp(); });
@@ -1788,6 +1796,11 @@ var AZ = {
     var rimetti = su ? archiviaLista([e]) : archivia(e, false); chiudiFoglio(); render();
     if (su) toastAzione(T('Puntata archiviata'), T('Annulla'), function () { rimetti(); render(); });
   },
+  viaNov: function (el) { var e = puntata(el.dataset.id); chiudiFoglio(); if (e) togliNov([e]); },
+  svuotaNov: function () {
+    apriFoglio('<div class="menu-v"><button data-a="scorciatoia" data-x="viaNovTutte">' + I('novita', 22) + T('Togli tutte da Novità') + '</button><button data-a="scorciatoia" data-x="archiviaTutte">' + I('archivia', 22) + T('Archivia tutte') + '</button></div>');
+  },
+  viaNovTutte: function () { var f = filtroNov(); if (f !== 'corso') togliNov(puntateNov(f)); },
   archiviaTutte: function () {
     var f = filtroNov(), l = puntateNov(f);
     if (f === 'corso') return;
@@ -2346,7 +2359,7 @@ new Promise(function (ok) { if (document.readyState === 'loading') document.addE
 
 /* ---------- nomi dei pulsanti con la sola icona, per TalkBack (non cambiano l'aspetto) ---------- */
 var NOMI_TASTI = {
-  vista: 'Ordine e vista', aggiornaPod: 'Aggiorna', archiviaTutte: 'Archivia tutte', campanello: 'Notifiche', prefCuore: 'Preferiti', capScegli: 'Scegli', cartApri: 'Apri',
+  vista: 'Ordine e vista', aggiornaPod: 'Aggiorna', archiviaTutte: 'Archivia tutte', svuotaNov: 'Svuota', campanello: 'Notifiche', prefCuore: 'Preferiti', capScegli: 'Scegli', cartApri: 'Apri',
   cerca: 'Cerca', cercaEp: 'Cerca nelle puntate', chiudiCart: 'Chiudi', chiudiLettore: 'Chiudi il lettore', radioCuore: 'Preferita',
   dl: 'Download', impPod: 'Impostazioni', indietro: 'Indietro', iscriviRis: 'Iscriviti', libAggiungiMenu: 'Aggiungi',
   libCapSucc: 'Capitolo successivo', libCopQ: 'Cerca', libMenu: 'Altre azioni', libPlay: 'Riproduci',
