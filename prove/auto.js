@@ -118,6 +118,19 @@ const { chromium } = require('playwright'); const path = require('path');
   v('copertine salvate sul telefono indicate al servizio', cp.c === '/dati/p.jpg' && cp.l.cop === '/dati/L.jpg' && cp.l.img === '', cp);
   v('radio recenti non preferite a parte', h.rr.join() === 'rB', h.rr);
   v('podcast con il feed e la data dell\'ultima puntata', /^http/.test(h.pod.u) && h.pod.ult === h.ult, h.pod);
+  // velocità, silenzi e voce: quello che parte in auto suona come nell'app
+  const so = await pg.evaluate(() => {
+    const ps = Object.keys(S.podcast), [p, q] = ps, prima = JSON.stringify([S.imp, S.podcast[p].imp]);
+    S.podcast[p].imp = Object.assign({}, S.podcast[p].imp, { vel: 1.5, chiara: true }); S.imp.vel = 1.2; S.imp.silenzi = true; S.imp.voce = true; S.imp.uniforme = false;
+    Object.assign(S.libri.bL, { vel: 1.25, silenzi: true }); autoUltimo = ''; scaffAuto = null; const a = datiAuto();
+    const di = x => Object.keys(a.ep).filter(id => puntata(id).pid === x).map(id => [a.ep[id].v, a.ep[id].c].join()), l = a.libri.find(x => x.id === 'bL');
+    const r = { p: di(p), q: di(q), pod: a.podcast.find(x => x.id === p), l: [l.v, l.z], s: a.suono };
+    S.imp.vel = 1; const n = datiAuto(); r.n = Object.keys(n.ep).filter(id => puntata(id).pid === q).some(id => 'v' in n.ep[id]);
+    const o = JSON.parse(prima); S.imp = o[0]; S.podcast[p].imp = o[1] || undefined; delete S.libri.bL.vel; delete S.libri.bL.silenzi; return r;
+  });
+  v('velocità e voce chiara del podcast nelle sue puntate', so.p.length > 0 && so.p.every(x => x === '1.5,1') && so.pod.v === 1.5 && so.pod.c === 1, so);
+  v('le altre puntate con la velocità generale', so.q.length > 0 && so.q.every(x => x === '1.2,') && so.n === false, so);
+  v('libro: velocità e silenzi suoi; silenzi, voce e volume generali a parte', so.l.join() === '1.25,1' && so.s.z === 1 && so.s.f === 1 && so.s.u === 0, so);
   // audiolibri: seguiti e titoli simili
   const li = await pg.evaluate(() => {
     const f = [{ uri: 'content://x/1.mp3', nome: 'Uno' }], n = (id, o) => { S.libri[id] = Object.assign({ id, src: 'tel', titolo: id, autore: 'Autore X', file: f, pos: { i: 0, t: 0 }, gruppo: 'nuovo', segni: [] }, o); };

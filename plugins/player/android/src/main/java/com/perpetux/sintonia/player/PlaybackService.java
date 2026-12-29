@@ -384,12 +384,111 @@ public class PlaybackService extends MediaLibraryService {
         }, ATTESE[tentativi++] * 1000L);
     }
 
+    // ---------- rete caduta durante una puntata o un libro in streaming ----------
+    // Finito quello che era in memoria, il lettore va in errore: si riprova dallo stesso punto con attese crescenti e
+    // appena il telefono torna in rete, per 9 minuti (dopo 10 Android toglie il servizio dal primo piano). Poi pausa.
+    private static final int[] ATTESE_RETE = {2, 5, 10, 20, 30};
+    private static final long LIMITE_RETE = 9 * 60_000;
+    private int tentRete;
+    private long reteDa, reteSuona; // da quando si aspetta; da quando ha ripreso a suonare
+    private android.os.PowerManager.WakeLock veglia;
+    private android.net.ConnectivityManager.NetworkCallback richiamoRete;
+    private final Runnable provaRete = this::provaRete;
+
+    /** Puntata o libro che arriva dalla rete, fermato da un errore di rete (non da un file mancante o illeggibile). */
+    private static boolean erroreRete(PlaybackException e) {
+        MediaItem m = player != null ? player.getCurrentMediaItem() : null;
+        if (m == null || m.localConfiguration == null || !player.getPlayWhenReady()) return false;
+        if (!m.mediaId.startsWith("e") && !eLibro(m)) return false;
+        String sch = m.localConfiguration.uri.getScheme();
+        if (sch == null || sch.equals("file") || sch.equals("content")) return false;
+        switch (e.errorCode) {
+            case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
+            case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT:
+            case PlaybackException.ERROR_CODE_IO_UNSPECIFIED:
+            case PlaybackException.ERROR_CODE_TIMEOUT:
+                return true;
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS: // server in difficoltà, non indirizzo sbagliato
+                for (Throwable t = e.getCause(); t != null; t = t.getCause())
+                    if (t instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
+                        return ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) t).responseCode >= 500;
+                return false;
+            default: return false;
+        }
+    }
+
+    private void aspettaRete() {
+        long ora = System.currentTimeMillis();
+        if (reteDa == 0 || reteSuona > 0 && ora - reteSuona > 10_000) { reteDa = ora; tentRete = 0; } // caduta nuova
+        reteSuona = 0;
+        if (ora - reteDa >= LIMITE_RETE) { reg("rete non tornata: pausa" + dove()); fermaRete(); player.pause(); return; }
+        if (tentRete == 0) reg("rete caduta: riprovo" + dove());
+        riprovo = true;
+        try {
+            if (veglia == null) {
+                veglia = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "sintonia:rete");
+                veglia.setReferenceCounted(false);
+            }
+            veglia.acquire(LIMITE_RETE + 60_000);
+        } catch (Exception ignorata) { }
+        if (richiamoRete == null) {
+            android.net.ConnectivityManager.NetworkCallback r = new android.net.ConnectivityManager.NetworkCallback() {
+                private final long nato = System.currentTimeMillis();
+                @Override public void onAvailable(@NonNull android.net.Network n) {
+                    if (System.currentTimeMillis() - nato < 1000) return; // alla registrazione arriva la rete che c'è già
+                    main.post(() -> { if (!riprovo || richiamoRete == null) return; tentRete = 0; main.removeCallbacks(provaRete); main.postDelayed(provaRete, 800); });
+                }
+            };
+            try { ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).registerDefaultNetworkCallback(r); richiamoRete = r; } catch (Exception ignorata) { }
+        }
+        main.removeCallbacks(provaRete);
+        main.postDelayed(provaRete, ATTESE_RETE[Math.min(tentRete++, ATTESE_RETE.length - 1)] * 1000L);
+    }
+    private void provaRete() {
+        if (player == null || !riprovo || !player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_IDLE) return;
+        player.prepare(); // riparte dalla posizione in cui si era fermato
+    }
+    /** L'audio è ripartito: basta aspettare, ma se ricade entro 10 s vale come la stessa caduta. */
+    private void reteTornata() {
+        if (reteDa == 0) return;
+        if (reteSuona == 0) { reteSuona = System.currentTimeMillis(); reg("rete tornata: riprende" + dove()); }
+        lasciaRete();
+    }
+    private void fermaRete() {
+        if (reteDa > 0) riprovo = false;
+        reteDa = 0; reteSuona = 0; tentRete = 0;
+        lasciaRete();
+    }
+    private void lasciaRete() {
+        main.removeCallbacks(provaRete);
+        if (richiamoRete != null) {
+            try { ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(richiamoRete); } catch (Exception ignorata) { }
+            richiamoRete = null;
+        }
+        try { if (veglia != null && veglia.isHeld()) veglia.release(); } catch (Exception ignorata) { }
+    }
+
+    /** Quello che parte senza passare dall'app (Android Auto, puntata seguente): niente ripetizione o casuale rimasti
+     *  dalla musica, e velocità, silenzi e voce che l'app usa per quella puntata o quel libro. */
+    private void suonoDi(String id) {
+        if (player == null) return;
+        player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        player.setShuffleModeEnabled(false);
+        float[] s = AutoLibreria.suono(this, id); // velocità, silenzi, voce forte, voce chiara, volume uniforme
+        player.setPlaybackSpeed(s[0]);
+        player.setSkipSilenceEnabled(s[1] > 0);
+        voceForte(s[2] > 0);
+        elaborazione(s[3] > 0, s[4] > 0);
+    }
+
     private final Player.Listener ascoltaRadio = new Player.Listener() {
         @Override public void onIsPlayingChanged(boolean si) {
-            if (si) { riprovo = false; if (daQuando == 0) daQuando = System.currentTimeMillis(); }
+            if (si) { riprovo = false; if (daQuando == 0) daQuando = System.currentTimeMillis(); reteTornata(); }
         }
+        @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { if (!vuole) fermaRete(); }
         @Override public void onMediaItemTransition(MediaItem m, int motivo) {
             brano = ""; tit = ""; art = ""; riprovo = false; tentativi = 0; daQuando = 0;
+            fermaRete();
         }
         @Override public void onPlaybackStateChanged(int st) {
             if (st == Player.STATE_ENDED && player != null && eRadio(player.getCurrentMediaItem())) riprova();
@@ -406,6 +505,7 @@ public class PlaybackService extends MediaLibraryService {
         @Override public void onPlayerError(@NonNull PlaybackException e) {
             riprovo = false;
             if (player != null && eRadio(player.getCurrentMediaItem())) riprova();
+            else if (erroreRete(e)) aspettaRete();
         }
         @Override public void onMetadata(@NonNull Metadata md) {
             boolean id3 = false;
@@ -537,6 +637,7 @@ public class PlaybackService extends MediaLibraryService {
         if (x == null || x.localConfiguration == null) return;
         giaInAuto.add(poi);
         attributi(false);
+        suonoDi(poi);
         player.setMediaItem(x, AutoLibreria.posizione(this, poi));
         player.prepare();
         player.play();
@@ -866,6 +967,7 @@ public class PlaybackService extends MediaLibraryService {
                     Object[] f = AutoLibreria.fileLibro(PlaybackService.this, id.substring(6));
                     if (f != null) {
                         attributi(false);
+                        suonoDi(id);
                         @SuppressWarnings("unchecked") List<MediaItem> file = (List<MediaItem>) f[0];
                         return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(file, (int) f[1], (long) f[2]));
                     }
@@ -874,6 +976,7 @@ public class PlaybackService extends MediaLibraryService {
                 if (x != null && x.localConfiguration != null) {
                     if (eRadio(x)) { radio = AutoLibreria.radioPreferite(PlaybackService.this, x); attributi(true); }
                     else attributi(false);
+                    suonoDi(id);
                     long da = id.startsWith("e") ? AutoLibreria.posizione(PlaybackService.this, id) : C.TIME_UNSET;
                     return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(ImmutableList.of(x), 0, da));
                 }
@@ -894,6 +997,7 @@ public class PlaybackService extends MediaLibraryService {
     public void onDestroy() {
         salvaPosizione();
         try { android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); if (am != null && richiamoCuffie != null) am.unregisterAudioDeviceCallback(richiamoCuffie); } catch (Exception ignorata) { }
+        fermaRete();
         main.removeCallbacksAndMessages(null);
         if (effetto != null) { effetto.release(); effetto = null; }
         if (session != null) {

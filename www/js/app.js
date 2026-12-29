@@ -1101,6 +1101,7 @@ function finiteNative() {
 Lettore.on('errore', function (d) {
   if (S.radioOra) { if (d.riprova) { inCarica = true; aggiornaRadio(); } else radioErrore(); return; }
   if (S.musicaOra) { playing = false; inCarica = false; aggiornaPlay(); toast(T('Brano non riproducibile')); console.warn(d); return; }
+  if (d.riprova) { inCarica = true; aggiornaPlay(); return; } // rete caduta: il servizio riprova da solo
   if (S.libroOra) { playing = false; inCarica = false; aggiornaPlay(); toast(T('File non riproducibile')); console.warn(d); return; }
   playing = false; inCarica = false; aggiornaPlay(); toast(T('Impossibile riprodurre la puntata')); console.warn(d); });
 Lettore.on('timer', function () { V.timerFine = 0; V.timerCap = false; playing = false; aggiornaPlay(); if (lettoreAperto()) renderLettore(); });

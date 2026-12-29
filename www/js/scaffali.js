@@ -397,8 +397,8 @@ function pulisciAutore(a) { return String(a || '').split(/\s*,\s*/).filter(funct
 var GRUPPI_AUD = 'contributors,product_attrs,product_desc,product_extended_attrs,series,media';
 function audibleBase() { return 'https://api.audible.' + ({ it: 'it', de: 'de', fr: 'fr', es: 'es' }[LINGUA] || 'com') + '/1.0/catalog/products'; }
 function testoDaHtml(h) {
-  var d = document.createElement('div');
-  d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+  // documento a parte e inerte: nel testo di un catalogo un'immagine non si carica e un comando non parte
+  var d = new DOMParser().parseFromString('<body>' + String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n'), 'text/html').body;
   return (d.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function simileTitolo(a, b) { a = chiaveSerie(a); b = chiaveSerie(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }

@@ -4,10 +4,13 @@
 
 function datiAuto() {
   var ep = {}, copie = {}, file = function (f) { return /^(\/|file:)/.test(f || '') ? f : ''; }, limita = function (l, n) { return l.filter(Boolean).slice(0, n); };
+  // velocità e voce chiara, solo se diverse dal normale: le usa il servizio quando l'app non c'è
+  function suona(o, v, c) { if (v && v !== 1) o.v = v; if (c) o.c = 1; return o; }
   function metti(e) {
     if (!e || ep[e.id]) return e && e.id;
     var p = S.podcast[e.pid] || {}, img = e.img || p.img || '';
     ep[e.id] = { t: e.titolo, p: p.titolo || '', img: /^https?:/.test(img) ? img : '', url: e.file || e.url, pos: Math.round(e.pos || 0), dur: Math.round(e.dur || 0) };
+    suona(ep[e.id], velAttuale(e), chiaraPer(e));
     return e.id;
   }
   var coda = limita([S.corrente].concat(S.coda).map(puntata), 60).map(metti);
@@ -17,7 +20,7 @@ function datiAuto() {
     var p = S.podcast[pid];
     if (p.img && file(p.cop) && (!p.copDa || p.copDa === p.img)) copie[p.img] = p.cop;
     // u, ult: collegando l'auto il servizio rilegge i feed e aggiunge le puntate più recenti di queste (AutoFeed.java)
-    return { id: pid, t: p.titolo, u: p.url || '', ult: (S.ep[pid] || []).reduce(function (m, e) { return Math.max(m, e.data || 0); }, 0), n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) };
+    return suona({ id: pid, t: p.titolo, u: p.url || '', ult: (S.ep[pid] || []).reduce(function (m, e) { return Math.max(m, e.data || 0); }, 0), n: nuoveDi(pid), img: /^https?:/.test(p.img || '') ? p.img : '', ep: limita(puntateOrdinate(pid).filter(function (e) { return !e.archiviata; }), 25).map(metti) }, velAttuale({ pid: pid }), chiaraPer({ pid: pid }));
   });
   var pref = window.radioPreferite ? radioPreferite() : [];
   var perAuto = function (id) { var r = S.radio[id]; return { id: id, t: r.titolo, url: r.url, img: /^https?:/.test(r.img || '') ? r.img : '', hls: !!r.hls }; };
@@ -26,7 +29,7 @@ function datiAuto() {
   var sez = scaffaliAuto(), presi = {}, libri = [];
   sez.sez.forEach(function (z) { z.ids.forEach(function (id) { presi[id] = 1; if (sez.dopo[id]) presi[sez.dopo[id]] = 1; }); });
   libri = Object.keys(presi).map(function (id) { return S.libri[id]; }).filter(Boolean).map(function (l) {
-      return { dopo: sez.dopo[l.id], cop: file(l.cop) || undefined, perc: l.gruppo === 'corrente' ? Math.round(percLibro(l)) : undefined, id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined };
+      return suona({ z: l.silenzi ? 1 : undefined, dopo: sez.dopo[l.id], cop: file(l.cop) || undefined, perc: l.gruppo === 'corrente' ? Math.round(percLibro(l)) : undefined, id: l.id, t: l.titolo, a: l.autore || '', img: /^https?:/.test(l.cop || '') ? l.cop : /^https?:/.test(l.copOrig || '') ? l.copOrig : '', file: l.file.map(function (f) { return { url: f.loc || f.uri, t: f.tit || f.nome }; }), i: l.pos.i, pos: l.pos.t || 0, abs: window.absInfoNativo ? absInfoNativo(l) : undefined }, l.vel, S.imp.chiara);
     });
   var musica = musicaAuto();
   libri.forEach(function (l) { if (l.img && l.cop) copie[l.img] = l.cop; });
@@ -67,6 +70,7 @@ function datiAuto() {
   return { t: { home: T('Home'), nuove: T('Puntate nuove'), conNotifica: T('Podcast con notifica'), altre: T('Altre'), preferite: T('Preferiti'), recenti: T('In ascolto'), continua: T('Continua ad ascoltare'), elenchi: T('Elenchi'), radioMusica: T('Radio e musica'), tutteRadio: T('Tutte le radio'), recentiRadio: T('Ascoltate di recente'), coda: T('Coda'), novita: T('Novità'), scaricate: T('Scaricate'), podcast: T('Podcast'), radio: T('Radio'), libri: T('Audiolibri'), musica: T('Musica') },
     ep: ep, copie: copie, coda: coda, novita: novita, scaricate: scar, podcast: podcast, radio: radio, radioRec: radioRec, libri: libri, libriSez: sez.sez, musica: musica, recenti: recenti, quando: quando,
     avvisati: avvisati, avvisate: avvisate, noti: noti, preferiti: preferiti, preferite: preferite, evidenza: evidenza,
+    suono: { z: S.imp.silenzi ? 1 : 0, f: S.imp.voce ? 1 : 0, u: S.imp.uniforme ? 1 : 0 },
     modo: modo, dopo: dopo, primaCoda: prima, poi: poi };
 }
 /* audiolibri in auto: Continua ad ascoltare · Continua la serie (il primo non iniziato dopo l'ultimo finito o quello in corso) ·
