@@ -32,8 +32,8 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.tap('#schede [data-v="novita"]'); await att(90);
   const meta = await pg.evaluate(() => { const n = document.querySelector('#schede'), on = n.querySelector('.on'); return { nome: on.dataset.v, dist: Math.abs(new DOMMatrix(getComputedStyle(n, '::before').transform).e + 65 - on.offsetLeft - on.offsetWidth / 2), nomeSiApre: on.querySelector('span').getAnimations().length }; });
   await att(500); v('la collina scorre sulla scheda nuova e il nome sale', meta.nome === 'novita' && meta.dist > 1 && meta.nomeSiApre > 0 && await sotto(), meta);
-  const num = await pg.evaluate(() => { const t0 = tutteNuove; window.tutteNuove = () => Array(120).fill(0); renderSchede(); const b = document.querySelector('#schede .on'), n = b.querySelector('span').getBoundingClientRect(), e = b.querySelector('em').getBoundingClientRect(), nav = document.querySelector('#schede'); const o = { testo: b.querySelector('em').textContent, dopo: e.left >= n.right, sta: e.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth }; window.tutteNuove = t0; renderSchede(); return o; });
-  v('numero in fila dopo il nome', num.testo === '99+' && num.dopo && num.sta, num);
+  const num = await pg.evaluate(() => { const t0 = tutteNuove; window.tutteNuove = () => Array(120).fill(0); renderSchede(); const b = document.querySelector('#schede .on'), n = b.querySelector('span').getBoundingClientRect(), e = b.querySelector('em').getBoundingClientRect(), nav = document.querySelector('#schede'); const o = { testo: b.querySelector('em').textContent, dopo: e.bottom <= n.top + 3 && Math.abs(e.left + e.right - n.left - n.right) < 3, sta: e.top > nav.getBoundingClientRect().top - 13 }; window.tutteNuove = t0; renderSchede(); return o; });
+  v('numero nella collina, al centro sopra il nome', num.testo === '99+' && num.dopo && num.sta, num);
   v('i nomi delle altre schede restano per TalkBack', await pg.evaluate(() => [...document.querySelectorAll('#schede button')].every(b => b.querySelector('span').textContent.trim()))); await foto('1-novita');
 
   // barra che si abbassa e titolo

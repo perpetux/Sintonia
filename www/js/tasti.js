@@ -89,7 +89,7 @@ function suonaCampanella(s) {
 function saltaNumero(em, prima) {
   if (!em || fermo()) return;
   var ora = em.textContent, v = String(prima);
-  anima(em, prima ? [{ transform: 'none' }, { transform: 'scale(1.22)' }, { transform: 'none' }] : [{ transform: 'scale(0)' }, { transform: 'scale(1.22)', offset: .6 }, { transform: 'none' }], 300, { easing: 'ease-out' });
+  anima(em, prima ? [{ transform: 'none' }, { transform: 'scale(1.22)' }, { transform: 'none' }] : [{ transform: 'scale(0)' }, { transform: 'scale(1.22)', offset: .6 }, { transform: 'none' }], 300, { easing: 'ease-out', composite: 'add' });
   if (!prima || v.length !== ora.length || !/^\d+$/.test(ora)) return;
   em.innerHTML = ora.split('').map(function (c) { return '<span class="cifra"><i>' + c + '</i></span>'; }).join('');
   Promise.all(ora.split('').map(function (c, i) {

@@ -42,7 +42,6 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     var centro = su.offsetLeft + su.offsetWidth / 2, mezzo = nome.offsetWidth / 2 + 10;
     var x = Math.max(mezzo, Math.min(nav.clientWidth - mezzo, centro));
     su.style.setProperty('--col-dx', x - centro + 'px');
-    su.style.setProperty('--col-m', mezzo - 10 + 'px');
     if (!prima) nav.classList.add('ferma');
     nav.style.setProperty('--col-x', x + 'px');
     if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
@@ -59,6 +58,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
       var via = 'translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7)', icona = b.querySelector('.ic'), tempo = { duration: 320, easing: SALTO };
       if (on) {
         b.querySelector('span').animate([{ transform: via, opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
+        var num = b.querySelector('em'); if (num) num.animate([{ transform: 'translate(-50%, 14px)', opacity: 0, offset: 0 }, { opacity: 1, offset: .6 }], tempo);
         icona.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 0 }], { duration: 200, easing: CURVA });
       } else icona.animate([{ transform: 'translateY(-26px)', opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
     });

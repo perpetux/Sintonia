@@ -1075,12 +1075,14 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 #schede button.on > .ic { opacity: 0; }
 #schede button.on > span { opacity: 1; transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 6px)); }
 #schede button em { top: 5px; margin-left: 3px; box-shadow: 0 0 0 2px var(--carta); transition: transform .24s cubic-bezier(.2,.8,.2,1); }
-#schede button.on em { left: calc(50% + var(--col-dx, 0px) + var(--col-m, 0px) + 5px); margin-left: 0; top: 50%; margin-top: -14px; box-shadow: none; }
+/* il numero sta dentro la collina, sopra il nome */
+#schede button.on em { left: calc(50% + var(--col-dx, 0px)); margin-left: 0; top: -11px; transform: translateX(-50%); box-shadow: none; }
 /* la collina sale di 15 px: ciò che sta sopra la barra le lascia il posto */
 #mini .mini, #azsel .azsel { margin-bottom: 19px; }
 #schede.bassa { margin-bottom: -22px; }
 #schede.bassa button > .ic, #schede.bassa button > em { transform: translateY(-10px); }
-#schede.bassa button.on > span { transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 14px)); }
+#schede.bassa button.on > span { transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 11px)); }
+#schede.bassa button.on > em { transform: translate(-50%, -1px); }
 #vista .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista .testa > .sw { transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
 #vista.sceso .testa:not(.testa-sotto):not(.testa-sel) > h1, #vista.sceso .testa > .sw { transform: scale(.76); }
 .rot { display: inline-block; height: 1lh; overflow: hidden; vertical-align: bottom; }
