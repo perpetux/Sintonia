@@ -4,8 +4,8 @@
 /* famiglia "Carta" con Memento, Imago ed Explorator; ambra solo per fatto, scelto e a che punto */
 :root {
   --carta: #f7f3ec; --carta2: #ebe4d7; --tile: #ebe4d7; --tile-b: #dbcfba; --bianco: #fffcf6;
-  --ink: #1f1c18; --ink2: #6a6257; --ink3: #968c7d; --linea: #e2dacb;
-  --arancio: #e2531f; --arancio2: #f7d9cc; --segno: #b93d10; --ambra: #f5a800;
+  --ink: #1f1c18; --ink2: #6a6257; --ink3: #766c5f; --linea: #e2dacb;
+  --arancio: #e2531f; --arancio-n: #c9441a; --arancio2: #f7d9cc; --segno: #b93d10; --ambra: #f5a800;
   --rosso: #b3261e; --spento: #cdbfa8; --vetro: #f7f3ecee; --nero: #1f1c18; --sunero: #f7f3ec; --spunta: #f5a800;
   --top: env(safe-area-inset-top, 0px); --bot: env(safe-area-inset-bottom, 0px);
   --gap: 12px; --rgap: 22px;
@@ -125,7 +125,7 @@ h4.stagione { margin: 18px 0 4px; font-size: 13px; font-weight: 800; letter-spac
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 36px; padding: 0 14px; border-radius: 18px; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; border: 1.5px solid var(--linea); white-space: nowrap; }
 .chip.on { background: var(--ink); color: var(--carta); border-color: var(--ink); }
-.chip em { font-style: normal; font-size: 11px; font-weight: 800; background: var(--arancio); color: #fff; border-radius: 8px; padding: 1px 6px; }
+.chip em { font-style: normal; font-size: 11px; font-weight: 800; background: var(--arancio-n); color: #fff; border-radius: 8px; padding: 1px 6px; }
 
 /* griglia della libreria */
 .griglia { display: grid; column-gap: var(--gap); row-gap: var(--rgap); grid-auto-flow: dense; padding-bottom: 8px; }
@@ -134,12 +134,12 @@ h4.stagione { margin: 18px 0 4px; font-size: 13px; font-weight: 800; letter-spac
 .cop .ini { position: absolute; left: 9%; bottom: 7%; font-weight: 800; font-size: 1.1em; color: #fffaf2cc; letter-spacing: -.01em; }
 .cop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cop img.rotta { display: none; }
-.badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--arancio); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; padding: 0 6px; border: 2.5px solid var(--carta); z-index: 2; pointer-events: none; }
-.badge.s { min-width: 14px; height: 14px; padding: 0; top: -4px; right: -4px; border-width: 2px; font-size: 0; }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--arancio-n); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; padding: 0 6px; border: 2.5px solid var(--carta); z-index: 2; pointer-events: none; }
+.badge.s { background: var(--arancio); min-width: 14px; height: 14px; padding: 0; top: -4px; right: -4px; border-width: 2px; font-size: 0; }
 .cart { width: 100%; height: 100%; border-radius: 20px; background: var(--tile); border: 1px solid var(--tile-b); display: flex; flex-direction: column; padding: 8px 10px 10px; }
 .cart-t { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 2px 4px; font-size: 13.5px; font-weight: 700; flex: none; }
 .cart-t span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cart-t em { font-style: normal; font-size: 11px; font-weight: 800; background: var(--arancio); color: #fff; border-radius: 8px; padding: 1px 6px; }
+.cart-t em { font-style: normal; font-size: 11px; font-weight: 800; background: var(--arancio-n); color: #fff; border-radius: 8px; padding: 1px 6px; }
 .in { flex: 1; display: grid; align-content: center; justify-content: center; }
 .in .cop { border-radius: 10px; font-size: 13px; }
 .grappolo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 12px; background: #00000010; align-content: center; }
@@ -259,7 +259,7 @@ h3.sez button { color: var(--segno); font-weight: 700; letter-spacing: .04em; te
 #schede .sez-q { display: grid; grid-template-columns: 6px 6px; gap: 2.5px; flex: none; }
 #schede .sez-q i { width: 6px; height: 6px; border-radius: 2px; background: var(--ink2); opacity: .42; }
 #schede .sez-q .acc { background: var(--segno); opacity: 1; }
-#schede button em { position: absolute; top: 2px; left: 50%; margin-left: 6px; font-style: normal; background: var(--arancio); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; line-height: 16px; }
+#schede button em { position: absolute; top: 2px; left: 50%; margin-left: 6px; font-style: normal; background: var(--arancio-n); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; line-height: 16px; }
 
 /* lettore a tutto schermo */
 #lettore { position: fixed; inset: 0; z-index: 40; background: var(--carta); transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); display: flex; flex-direction: column; padding: calc(var(--top) + 6px) 26px calc(var(--bot) + 22px); max-width: 640px; margin: 0 auto; }
@@ -546,7 +546,7 @@ h3.sez button { color: var(--segno); font-weight: 700; letter-spacing: .04em; te
 :root[data-tema="scuro"] {
   color-scheme: dark;
   --carta: #181512; --carta2: #322c25; --tile: #2b2620; --tile-b: #3f382f; --bianco: #24201b;
-  --ink: #f7f3ec; --ink2: #b0a696; --ink3: #857b6d; --linea: #39322a; --segno: #ff8a5c;
+  --ink: #f7f3ec; --ink2: #b0a696; --ink3: #978c7d; --linea: #39322a; --segno: #ff8a5c;
   --arancio2: #4a2416; --rosso: #ff8b7d; --spento: #524a40; --vetro: #181512ee; --nero: #2d2721; --sunero: #f7f3ec;
 }
 [data-tema="scuro"] .grappolo { background: #ffffff12; }
