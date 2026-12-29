@@ -3,7 +3,7 @@
 [English](features.md) · [Manuale d'uso](manuale.md) · [Torna al README](../README.it.md)
 
 Tutto gratis, per tutti. Nessuna pubblicità, nessun account, nessun abbonamento. I dati restano sul telefono.
-Elenco aggiornato alla versione 1.3.2.
+Elenco aggiornato alla versione 1.4.0.
 
 ## Generale
 - Quattro sezioni in un'app: **Podcast**, **Audiolibri**, **Radio**, **Musica**; si cambia dalla prima scheda in basso,

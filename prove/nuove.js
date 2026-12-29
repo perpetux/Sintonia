@@ -28,13 +28,20 @@ const path = require('path');
   v('aperto il podcast: il pallino sparisce, in Novità resta', await pg.evaluate(() => !!document.querySelector('#griglia') && !document.querySelector('#griglia .badge') && tutteNuove().length === 1));
   await pg.waitForTimeout(700);
   v('l\'apertura è salvata (vale anche dopo il riavvio)', await pg.evaluate(pid => DB.leggi('podcast').then(p => p[pid].visto > 0), r.pid));
-  v('col numero la puntata si conta ancora', await pg.evaluate(() => { S.imp.badge = 'nuove'; render(); var t = document.querySelector('#griglia .badge'); S.imp.badge = 'pallino'; render(); return !!t && t.textContent === '1'; }));
+  const num = () => pg.evaluate(() => { S.imp.badge = 'nuove'; render(); var t = document.querySelector('#griglia .badge'), n = t ? t.textContent : ''; S.imp.badge = 'pallino'; render(); return n; });
+  v('anche il numero sparisce aprendo il podcast', await num() === '');
+  await pg.evaluate(pid => { S.podcast[pid].visto = 0; }, r.pid); v('senza apertura il numero c\'è', await num() === '1');
+  // più puntate nuove, l'ultima già iniziata (niente pallino): aprendo, il numero sparisce lo stesso
+  await pg.evaluate(pid => { S.imp.badge = 'nuove'; S.ep[pid].find(e => e.guid === 'nuovissima').pos = 5; render(); }, r.pid);
+  await pg.click('#griglia [data-a="apriPod"][data-id="' + r.pid + '"]'); await pg.waitForTimeout(400); await pg.goBack(); await pg.waitForTimeout(400);
+  v('numero: sparisce anche con l\'ultima puntata iniziata', await pg.evaluate(() => !document.querySelector('#griglia .badge')));
+  await pg.evaluate(pid => { S.imp.badge = 'pallino'; S.ep[pid].find(e => e.guid === 'nuovissima').pos = 0; render(); }, r.pid);
   // come Pocket Casts: conta solo l'ultima uscita
   const c = await pg.evaluate(pid => {
     var pall = () => { render(); return document.querySelectorAll('#griglia .badge.s').length === 1; }, o = {};
     var l = S.ep[pid].map(e => Object.assign({}, e)); l.unshift(Object.assign({}, l[0], { guid: 'ancora-piu-nuova', data: Date.now() }));
     unisciPuntate(pid, l, false); var u = S.ep[pid].find(e => e.guid === 'ancora-piu-nuova');
-    o.torna = pall();
+    o.torna = pall(); S.imp.badge = 'nuove'; render(); o.numero = (document.querySelector('#griglia .badge') || {}).textContent; S.imp.badge = 'pallino';
     u.pos = 30; o.iniziata = !pall(); u.pos = 0;
     archivia(u, true); o.archiviata = !pall() && tutteNuove().length === 1; archivia(u, false); u.nuova = true;
     u.data = Date.now() - 20 * 864e5; S.ep[pid].forEach(e => { if (e !== u) e.data = Math.min(e.data, u.data - 1); });
@@ -44,6 +51,7 @@ const path = require('path');
     return o;
   }, r.pid);
   v('arriva un\'altra puntata: il pallino torna', c.torna);
+  v('e il numero riparte da 1, solo quella arrivata dopo', c.numero === '1');
   v('ultima puntata iniziata: sparisce', c.iniziata);
   v('ultima archiviata: sparisce anche se ce n\'è una nuova precedente', c.archiviata);
   v('nessuna scadenza', c.vecchia);

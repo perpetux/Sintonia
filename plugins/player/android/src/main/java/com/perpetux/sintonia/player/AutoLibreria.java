@@ -127,6 +127,8 @@ final class AutoLibreria {
                 if (p == null || !pid.equals(p.optString("id"))) continue;
                 if (!e.optString("img").startsWith("http")) e.put("img", p.optString("img"));
                 p.put("n", p.optInt("n") + 1);
+                if (p.has("v")) e.put("v", p.optDouble("v")); // velocità e voce chiara del podcast
+                if (p.has("c")) e.put("c", p.optInt("c"));
                 seguito = true;
             }
             if (!seguito) continue; // podcast non più seguito
@@ -619,6 +621,23 @@ final class AutoLibreria {
     }
 
     /** Punto da cui riprendere una puntata: posizione salvata dal servizio, altrimenti quella dell'app. */
+    /** Velocità, silenzi, voce più forte, voce più chiara e volume uniforme di una puntata ("e…") o di un libro ("libro:…"); la radio suona com'è. */
+    static float[] suono(Context c, String id) {
+        float[] s = { 1f, 0, 0, 0, 0 };
+        JSONObject d = dati(c), g = d.optJSONObject("suono"), x = null;
+        if (id.startsWith("libro:")) {
+            JSONArray a = d.optJSONArray("libri");
+            for (int i = 0; a != null && i < a.length(); i++) { JSONObject b = a.optJSONObject(i); if (b != null && id.equals("libro:" + b.optString("id"))) x = b; }
+            if (x != null) s[1] = x.optInt("z");
+        } else if (id.startsWith("e")) {
+            JSONObject ep = d.optJSONObject("ep");
+            x = ep != null ? ep.optJSONObject(id) : null;
+            if (g != null) s[1] = g.optInt("z");
+        } else return s;
+        if (x != null) { s[0] = Math.max(.25f, Math.min(4f, (float) x.optDouble("v", 1))); s[3] = x.optInt("c"); }
+        if (g != null) { s[2] = g.optInt("f"); s[4] = g.optInt("u"); }
+        return s;
+    }
     static long posizione(Context c, String eid) {
         String[] p = c.getSharedPreferences(PlaybackService.POSIZIONI, 0).getString(eid, "").split("\\|");
         if (p.length > 1) { try { return Long.parseLong(p[0]); } catch (Exception ignorata) { } }

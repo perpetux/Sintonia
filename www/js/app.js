@@ -1,7 +1,7 @@
 /* Interfaccia di Sintonia: viste, fogli, lettore, trascinamento. */
 'use strict';
 
-var VERSIONE = '1.3.2';
+var VERSIONE = '1.4.0';
 var BUILD = ''; // numero della build, messo da GitHub Actions
 var CANALE = 'github'; // 'play' nelle versioni per il Play Store (tag v*)
 var SEZIONI_PROSSIME = false;
@@ -24,7 +24,7 @@ window.addEventListener('popstate', function () {
   var n = STRATI.pop();
   if (n === 'foglio') nascondiFoglio();
   else if (n === 'menuIcona') nascondiMenuIcona();
-  else if (n === 'lettore') $('#lettore').classList.remove('aperto');
+  else if (n === 'lettore') { if (window.copertinaGiu) copertinaGiu(); $('#lettore').classList.remove('aperto'); }
   else if (n === 'cartella') {
     var ca = $('#cartella'); ca.classList.add('chiude');
     setTimeout(function () { ca.classList.remove('aperto', 'chiude'); }, 170);
@@ -211,6 +211,30 @@ function cop(p, img) {
   return '<div class="cop" style="--c:' + colore(p && (p.titolo || p.id)) + '"><span class="ini">' + esc(iniziali(p && p.titolo)) + '</span>' +
     (src ? '<img' + dp + (locale ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer" src="' + esc(src) + '" onerror="this.className=\'rotta\'" alt="">' : '') + '</div>';
 }
+/* foglio Sezioni: fino a tre copertine a ventaglio, prima quelle con un'immagine; la prima dell'elenco sta davanti */
+function ventaglio(sez) {
+  var l = [];
+  function ultimi(a, b) { return (b.ultimo || 0) - (a.ultimo || 0) || (b.aggiunto || 0) - (a.aggiunto || 0); }
+  if (sez === 'podcast') {
+    S.ordine.forEach(function (o) { (o.t === 'p' ? [o.id] : (S.cartelle[o.id] || { pids: [] }).pids).forEach(function (id) { if (S.podcast[id]) l.push(S.podcast[id]); }); });
+    l = primeTre(l, urlCop).map(function (p) { return cop(p); });
+  } else if (sez === 'libri') l = primeTre(libriVisibili().sort(ultimi), copLibro).map(copL);
+  else if (sez === 'radio') l = primeTre(radioPreferite().concat(S.recentiR).filter(function (id, i, t) { return S.radio[id] && t.indexOf(id) === i; }).map(function (id) { return S.radio[id]; }), function (r) { return r.img; }).map(copR);
+  else l = copertineMusica();
+  var posti = l.length === 1 ? [2] : l.length === 2 ? [2, 1] : [3, 2, 1];
+  return l.map(function (h, i) { return '<i class="v' + posti[i] + '">' + h + '</i>'; }).reverse().join('');
+}
+function primeTre(l, img) { return l.filter(img).concat(l.filter(function (x) { return !img(x); })).slice(0, 3); }
+function copertineMusica() { // ultimi ascolti, poi il resto della libreria: una per album
+  var visti = {}, l = [], altri = [];
+  function metti(b) {
+    var k = b && (b.alb && b.alb !== 'sciolti' ? b.alb : b.id); if (!k || visti[k] || l.length + altri.length > 40) return;
+    visti[k] = 1; var h = copPer(b); (h.indexOf('<img') > 0 ? l : altri).push(h);
+  }
+  (S.musRec || []).forEach(function (r) { metti(M.perId[r.ids[0]] || window.Y && Y.perId && Y.perId[r.ids[0]]); });
+  for (var i = 0; M.brani && i < M.brani.length && l.length < 3 && l.length + altri.length < 12; i++) metti(M.brani[i]);
+  return l.concat(altri).slice(0, 3);
+}
 function anello(perc, r) {
   r = r || 17; var c = 2 * Math.PI * r, d = 2 * (r + 3);
   return '<svg class="anello" viewBox="0 0 ' + d + ' ' + d + '"><circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" style="stroke:var(--linea)" stroke-width="3"/><circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" stroke="#e2531f" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (c * perc / 100) + ' ' + c + '" transform="rotate(-90 ' + d / 2 + ' ' + d / 2 + ')"/></svg>';
@@ -226,7 +250,7 @@ function btnPlay(e) {
 }
 /* tasto play di una puntata: rotellina dal tocco finché l'audio parte, poi pausa */
 function iconaPlayEp(eid, misura) {
-  if (suonaEp(eid) && inCarica) return '<div class="carica piccola"></div>';
+  if (suonaEp(eid) && inCarica) return Iattesa('piccola');
   return I(suonaEp(eid) ? 'pausa' : 'play', misura);
 }
 function inPartenza() { playing = true; inCarica = true; aggiornaPlay(); }
@@ -318,7 +342,7 @@ function contaBadge(pid) {
   var m = S.imp.badge || 'pallino';
   if (m === 'nessuno') return 0;
   if (m === 'daAscoltare') return (S.ep[pid] || []).filter(function (e) { return !e.ascoltata; }).length;
-  return m === 'pallino' ? (haPallino(pid) ? -1 : 0) : nuoveDi(pid);
+  return m === 'pallino' ? (haPallino(pid) ? -1 : 0) : nuoveNonViste(pid);
 }
 function contaBadgeCartella(c) {
   var tot = 0, pall = false;
@@ -393,7 +417,7 @@ function celVoce(o, m) {
 function renderCartella() {
   var cid = V.cartella, c = S.cartelle[cid], el = $('#cartella');
   if (!c) { if (el.classList.contains('aperto')) setTimeout(function () { chiudiStrato('cartella'); }, 0); return; } // cartella sparita: si chiude
-  var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveDi(pid); }, 0);
+  var o = voce('c', cid), nuove = c.pids.reduce(function (s, pid) { return s + nuoveNonViste(pid); }, 0);
   var vecchio = $('#cartella .pann'), scorri = vecchio && el.dataset.cid === cid ? vecchio.scrollTop : 0;
   el.dataset.cid = cid;
   el.innerHTML = '<div style="display:flex;justify-content:flex-end"><button class="tb" data-a="chiudiCart">' + I('x', 22) + '</button></div>' +
@@ -551,7 +575,7 @@ function risCerca() {
   if (!q) return htmlTop();
   // prima le proprie puntate (titoli, note, trascrizioni), poi i podcast nuovi del catalogo
   var loc = window.htmlLocale && V.cerca.locQ === q ? htmlLocale(q) : '';
-  if (V.cerca.car) return loc + '<div class="vuoto"><div class="carica"></div></div>';
+  if (V.cerca.car) return loc + sagomeRighe();
   if (!V.cerca.ris) return loc;
   if (!V.cerca.ris.length) return loc || '<div class="vuoto">' + I('cerca', 40, 1.4) + '<span>' + T('Nessun risultato') + '</span></div>';
   return loc + V.cerca.ris.map(function (r, i) { return rigaRis(r, i, ''); }).join('');
@@ -567,7 +591,7 @@ function htmlTop() {
   var g = V.top.gen, l = V.top.ris[g];
   if (!l && !V.top.car) caricaTop(g);
   return '<div class="chips top-gen">' + GENERI_TOP.map(function (x) { return '<button class="chip' + (x[0] === g ? ' on' : '') + '" data-a="topGen" data-v="' + x[0] + '">' + T(x[1]) + '</button>'; }).join('') + '</div>' +
-    (!l ? '<div class="vuoto"><div class="carica"></div></div>' : !l.length ? '<div class="vuoto">' + I('cerca', 40, 1.4) + '<span>' + T('Classifica non disponibile') + '</span></div>' :
+    (!l ? sagomeRighe() : !l.length ? '<div class="vuoto">' + I('cerca', 40, 1.4) + '<span>' + T('Classifica non disponibile') + '</span></div>' :
       l.map(function (r, i) { return rigaRis(r, i, 't', i + 1); }).join(''));
 }
 function caricaTop(g) {
@@ -601,7 +625,7 @@ function pagNovita() {
   var tutte = tutteNuove(), f = filtroNov(), corso = inCorso(), vis = puntateNov(f);
   var cids = S.ordine.filter(function (o) { return o.t === 'c'; }).map(function (o) { return o.id; });
   function chip(v, testo, n, em) { return '<button class="chip' + (f === v ? ' on' : '') + '" data-a="filtroNov" data-v="' + v + '">' + testo + (n ? em ? ' <em>' + n + '</em>' : ' ' + n : '') + '</button>'; }
-  return testa(T('Novità'), '<button class="tb" data-a="aggiornaTutti">' + (V.aggiornando ? '<div class="carica"></div>' : I('aggiorna', 22)) + '</button>' +
+  return testa(T('Novità'), '<button class="tb" data-a="aggiornaTutti">' + Igira('aggiorna', 22, V.aggiornando) + '</button>' +
     (vis.length && f !== 'corso' ? '<button class="tb" data-a="archiviaTutte">' + I('archivia', 22) + '</button>' : '')) +
     (Object.keys(S.podcast).length ? '<div class="chips">' + chip('tutte', T('Tutte')) + chip('pref', T('Preferiti'), nuovePref().length, true) + chip('corso', T('Iniziate'), corso.length) + cids.map(function (cid) {
       return chip(cid, esc(S.cartelle[cid].nome), tutte.filter(function (e) { return S.cartelle[cid].pids.indexOf(e.pid) >= 0; }).length, true);
@@ -735,7 +759,7 @@ function pagAltro() {
 function altroPodcast() {
   var ult = S.imp.ultimoAgg ? dataBreve(S.imp.ultimoAgg) + ' ' + new Date(S.imp.ultimoAgg).toTimeString().slice(0, 5) : '';
   return '<h3 class="sez">' + T('Podcast') + '</h3><div class="lista">' + rigaVista() +
-    '<button class="voce" data-a="aggiornaTutti">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna i podcast') + '</span><span class="v">' + (V.aggiornando ? '<div class="carica"></div>' : ult) + '</span></button>' +
+    '<button class="voce" data-a="aggiornaTutti">' + I('aggiorna', 22) + '<span class="t">' + T('Aggiorna i podcast') + '</span><span class="v">' + (V.aggiornando ? Iattesa('') : ult) + '</span></button>' +
     (window.rigaStatistiche ? rigaStatistiche() : '') +
     '<button class="voce" data-a="segnalibri">' + I('segnalibro', 22) + '<span class="t">' + T('Segnalibri') + '</span><span class="v">' + S.segnalibri.filter(function (s) { return puntata(s.eid); }).length + '</span></button>' +
     '<button class="voce" data-a="importaOPML">' + I('importa', 22) + '<span class="t">' + T('Importa OPML') + '</span></button>' +
@@ -761,7 +785,7 @@ function altroMusica() {
     '<button class="voce" data-a="musAggiornaF">' + I('aggiorna', 22) + '<span class="t">' + T('Rileggi la musica del telefono') + '</span><span class="v">' + (M.brani ? M.brani.length + ' ' + (M.brani.length === 1 ? T('brano') : T('brani')) : '') + '</span></button>' +
     righeImpMusica() + '</div>' + righeAudioMusica() +
     '<h3 class="sez">' + T('Dati e copertine') + '</h3><div class="lista">' +
-    (ver ? '<button class="voce" data-a="metaFerma">' + I('x', 22) + '<span class="t">' + T('Ferma il controllo') + '</span><span class="v"><div class="carica"></div></span></button>'
+    (ver ? '<button class="voce" data-a="metaFerma">' + I('x', 22) + '<span class="t">' + T('Ferma il controllo') + '</span><span class="v">' + Iattesa('') + '</span></button>'
       : '<button class="voce" data-a="metaAvvia">' + I('spunta', 22) + '<span class="t">' + T('Correggi dati e copertine') + '</span></button>') +
     '<button class="voce" data-a="metaControlla"' + (n ? '' : ' disabled') + '>' + I('coda', 22) + '<span class="t">' + T('Da controllare') + '</span><span class="v">' + n + '</span>' + '</button>' +
     '<button class="voce" data-a="metaAuto">' + I('novita', 22) + '<span class="t">' + T('Controlla i nuovi album') + '</span><span class="int' + (S.imp.musAuto ? ' on' : '') + '"></span></button>' +
@@ -777,7 +801,7 @@ function altroComune() {
   return '<h2 class="titolo-gen">' + T('Impostazioni generali') + '</h2><h3 class="sez">' + T('Uscita audio') + '</h3><div class="lista">' + rigaEq() +
     '<div class="voce">' + I('volume', 22) + '<span class="t">' + T('Cassa o cuffie scollegate') + '</span>' + seg('stacco', [['pausa', T('Pausa')], ['continua', T('Continua')]], S.imp.stacco || 'pausa') + '</div></div>' +
     '<h3 class="sez">' + T('Aspetto') + '</h3><div class="lista">' +
-    '<div class="voce">' + I('luna', 22) + '<span class="t">' + T('Tema') + '</span>' + seg('tema', [['auto', T('Auto')], ['chiaro', T('Chiaro')], ['scuro', T('Scuro')]], temaScelto()) + '</div>' +
+    rigaTema() +
     '<button class="voce" data-a="sceltaLingua">' + I('lingua', 22) + '<span class="t">' + T('Lingua') + '</span><span class="v">' + LINGUE.find(function (l) { return l[0] === LINGUA; })[1] + '</span>' + I('giu', 16, 2.2) + '</button></div>' +
     '<h3 class="sez">' + T('Copia di sicurezza') + '</h3><div class="lista">' +
     '<button class="voce" data-a="esportaCopia">' + I('archivia', 22) + '<span class="t">' + T('Esporta copia completa') + '</span></button>' +
@@ -855,16 +879,16 @@ function schedeSezione() {
 }
 function filtroCercaSez() { return inRadio() ? VR.f === 'cerca' : inMusica() ? M.f === 'cerca' && !M.pila.length : inLibri() ? VL.f === 'cerca' : false; }
 function schedaAttiva() {
-  if (V.pila.length) return '';
-  if (V.scheda === 'libreria' && filtroCercaSez()) return 'cerca';
+  if (V.scheda === 'libreria' && !V.pila.length && filtroCercaSez()) return 'cerca';
   return V.scheda;
 }
 function renderSchede() {
   var n = tutteNuove().length, on = schedaAttiva();
   $('#schede').innerHTML = schedeSezione().map(function (t) {
     var badge = t[0] === 'novita' && n ? '<em>' + (n > 99 ? '99+' : n) + '</em>' : t[0] === 'download' && Object.keys(S.dl).length ? '<em>' + Object.keys(S.dl).length + '</em>' : '';
-    var su = t[0] === 'libreria' ? '<i class="sez-su">' + I('su', 12, 2.6) + '</i>' : '';
-    return '<button class="' + (on === t[0] ? 'on' : '') + (su ? ' sez' : '') + '" data-a="scheda" data-v="' + t[0] + '"' + (su ? ' aria-label="' + esc(t[2] + ' · ' + T('Sezioni')) + '"' : '') + '>' + I(t[1], 22) + '<span>' + t[2] + su + '</span>' + badge + '</button>';
+    // quattro quadratini = il foglio Sezioni in piccolo, acceso quello della sezione aperta
+    var su = t[0] === 'libreria' ? '<i class="sez-q">' + ['podcast', 'libri', 'radio', 'musica'].map(function (x) { return '<i' + (x === (S.imp.sezione || 'podcast') ? ' class="acc"' : '') + '></i>'; }).join('') + '</i>' : '';
+    return '<button class="' + (on === t[0] ? 'on' : '') + (su ? ' sez' : '') + '" data-a="scheda" data-v="' + t[0] + '"' + (su ? ' aria-label="' + esc(t[2] + ' · ' + T('Sezioni')) + '"' : '') + '>' + I(t[1], 22) + '<span>' + su + t[2] + '</span>' + badge + '</button>';
   }).join('');
 }
 /* pressione lunga sulla Libreria = scelta della sezione */
@@ -897,7 +921,7 @@ function renderMini() {
   if (!e) { el.innerHTML = ''; return; }
   var p = S.podcast[e.pid] || {}, nuovo = !el.firstChild;
   el.innerHTML = '<div class="mini' + (nuovo ? ' entra' : '') + '" data-a="apriLettore"><div class="c">' + cop(p) + '</div><div class="t"><b>' + esc(e.titolo) + '</b><span>' + esc(p.titolo) + '</span></div>' +
-    '<button class="pp" data-a="pp" id="mini-pp">' + (inCarica && playing ? '<div class="carica" style="border-color:#ffffff55;border-top-color:#fff"></div>' : I(playing ? 'pausa' : 'play', 22)) + '</button><i class="p" id="mini-p" style="width:' + (e.dur ? e.pos / e.dur * 100 : 0) + '%"></i></div>';
+    '<button class="pp" data-a="pp" id="mini-pp">' + (inCarica && playing ? Iattesa('chiara') : I(playing ? 'pausa' : 'play', 22)) + '</button><i class="p" id="mini-p" style="width:' + (e.dur ? e.pos / e.dur * 100 : 0) + '%"></i></div>';
 }
 
 /* ---------- lettore a tutto schermo ---------- */
@@ -918,7 +942,7 @@ function renderLettore() {
     (capAtt ? '<button class="lt-cap" data-a="ltScheda" data-v="capitoli">' + I('capitoli', 16, 2) + '<span>' + esc(capAtt.n) + '</span></button>' : '')
     : '<div class="lt-corpo" id="lt-corpo" data-v="' + V.lt + '">' + corpoLettore(e) + '</div>') +
     '<div class="lt-barra" id="lt-barra"><div class="bg"></div><div class="fg" id="lt-fg" style="width:' + perc + '%"></div><div class="pal" id="lt-pal" style="left:' + perc + '%"></div></div>' +
-    '<div class="lt-tempi"><span id="lt-pos">' + durata(e.pos) + '</span><span id="lt-rest">−' + durata(Math.max(0, (e.dur || 0) - e.pos)) + '</span></div>' +
+    '<div class="lt-tempi"' + (e.dur ? ' data-a="puntoScegli" role="button" aria-label="' + T('Vai a un punto') + '"' : '') + '><span id="lt-pos">' + durata(e.pos) + '</span><span id="lt-rest">−' + durata(Math.max(0, (e.dur || 0) - e.pos)) + '</span></div>' +
     '<div class="lt-ctrl"><button class="s" data-a="indietroS">' + Isalto(-1, S.imp.indietro, 42) + '</button><button class="g" data-a="pp" id="lt-pp">' + tastoPP(36) + '</button><button class="s" data-a="avantiS">' + Isalto(1, S.imp.avanti, 42) + '</button></div>' +
     (V.lt !== 'ascolto' ? '' : '<div class="lt-extra"><button class="' + (velAttuale(e) !== 1 ? 'on' : '') + '" data-a="fVel"><b>' + fmtVel(velAttuale(e)) + '</b>' + T('Velocità') + '</button>' +
     '<button class="' + (tm ? 'on' : '') + '" data-a="fTimer"><b id="lt-timer">' + (tm || I('luna', 22)) + '</b>' + T('Timer') + '</button>' +
@@ -928,7 +952,7 @@ function renderLettore() {
   if (scC && $('#lt-corpo')) $('#lt-corpo').scrollTop = scC;
   if (V.lt === 'testo' && window.collegaTesto) collegaTesto();
   el.classList.toggle('ferma', !playing);
-  colora(el, $('#lettore .lt-cop img'), p);
+  colora(el, $('#lettore .lt-cop img'), $('#lettore .lt-cop .cop'));
   var barra = $('#lt-barra');
   barra.addEventListener('pointerdown', function (ev) {
     barra.setPointerCapture(ev.pointerId);
@@ -1077,6 +1101,7 @@ function finiteNative() {
 Lettore.on('errore', function (d) {
   if (S.radioOra) { if (d.riprova) { inCarica = true; aggiornaRadio(); } else radioErrore(); return; }
   if (S.musicaOra) { playing = false; inCarica = false; aggiornaPlay(); toast(T('Brano non riproducibile')); console.warn(d); return; }
+  if (d.riprova) { inCarica = true; aggiornaPlay(); return; } // rete caduta: il servizio riprova da solo
   if (S.libroOra) { playing = false; inCarica = false; aggiornaPlay(); toast(T('File non riproducibile')); console.warn(d); return; }
   playing = false; inCarica = false; aggiornaPlay(); toast(T('Impossibile riprodurre la puntata')); console.warn(d); });
 Lettore.on('timer', function () { V.timerFine = 0; V.timerCap = false; playing = false; aggiornaPlay(); if (lettoreAperto()) renderLettore(); });
@@ -1259,7 +1284,7 @@ function foglioEp(eid) {
     '<button data-a="playEp" data-id="' + eid + '" data-chiudi="1">' + I(ora ? 'pausa' : 'play', 24) + (ora ? T('Pausa') : T('Ascolta')) + '</button>' +
     '<button data-a="codaDopo" data-id="' + eid + '">' + I('coda', 24) + T('Dopo questa') + '</button>' +
     '<button data-a="codaFondo" data-id="' + eid + '">' + I('coda', 24) + T('In fondo') + '</button>' +
-    '<button data-a="dl" data-id="' + eid + '" data-chiudi="1">' + I(e.file ? 'cestino' : 'scarica', 24) + (e.file ? T('Elimina file') : S.dl[eid] ? T('Annulla') : T('Scarica')) + '</button>' +
+    tastoScarica(e) +
     '<button data-a="ascoltata" data-id="' + eid + '">' + I(e.ascoltata ? 'aggiorna' : 'spunta', 24) + (e.ascoltata ? T('Da ascoltare') : T('Ascoltata')) + '</button>' +
     '<button data-a="archivia" data-id="' + eid + '">' + I('archivia', 24) + (e.archiviata ? T('Togli dall\'archivio') : T('Archivia')) + '</button>' +
     '<button class="largo" data-a="plDaEp" data-id="' + eid + '">' + I('playlist', 24) + T('Aggiungi a playlist') + '</button>' +
@@ -1301,11 +1326,11 @@ function foglioVel() {
 function foglioTimer() {
   var att = V.timerEp ? 'ep' : V.timerCap ? 'cap' : V.timerFine ? 'min' : '';
   var e = !altroOra() && S.corrente && puntata(S.corrente), conCap = e && e.cap && e.cap.length > 1;
-  apriFoglio('<h2>' + T('Timer') + '</h2><div class="griglia-scelte">' + [5, 10, 15, 30, 45, 60, 90].map(function (m) {
+  apriFoglio('<h2>' + T('Timer') + '</h2>' + testaTimer() + '<div class="griglia-scelte">' + [5, 10, 15, 30, 45, 60, 90].map(function (m) {
     return '<button data-a="timerV" data-v="' + m + '">' + m + ' min</button>';
   }).join('') + (S.radioOra || S.musicaOra ? '' : '<button class="' + (att === 'ep' ? 'on' : '') + '" data-a="timerV" data-v="ep">' + (S.libroOra ? T('Fine capitolo') : T('Fine puntata')) + '</button>') +
     (conCap ? '<button class="' + (att === 'cap' ? 'on' : '') + '" data-a="timerV" data-v="cap">' + T('Fine capitolo') + '</button>' : '') + '</div>' +
-    (att ? '<button class="btn l" style="width:100%" data-a="timerV" data-v="0">' + T('Spegni il timer') + '</button>' : ''));
+    (att ? '<button class="btn l" style="width:100%" data-a="timerV" data-v="0">' + T('Spegni il timer') + '</button>' : ''), avviaTestaTimer);
 }
 function foglioSposta(pid) {
   var da = cartellaDi(pid);
@@ -1338,21 +1363,25 @@ var AZ = {
   confNo: function () { chiudiFoglio().then(function () { if (window._conferma) window._conferma(false); }); },
   testoOk: function () { var v = $('#campo-t').value.trim(); chiudiFoglio().then(function () { if (window._testo) window._testo(v); }); },
   sezioni: function () {
-    // Audiolibri nascosti finché non sono pronti
-    function r(id, ic, nome, col, sotto) {
-      return '<button data-a="vaiSezione" data-v="' + id + '"><span class="q sottile">' + I(ic, 26, 1.8) + '</span><span>' + nome + '<small>' + sotto + '</small></span>' + (S.imp.sezione === id ? '<span class="dx">' + I('spunta', 22, 2.4) + '</span>' : '') + '</button>';
+    function r(id, ic, nome, sotto) {
+      var on = S.imp.sezione === id;
+      return '<button class="sezq' + (on ? ' on' : '') + '" data-a="vaiSezione" data-v="' + id + '"' + (on ? ' aria-current="true"' : '') + '><span class="vent" aria-hidden="true">' + ventaglio(id) + '</span>' + I(ic, 24, 1.9) + '<b>' + nome + '</b><small>' + sotto + '</small></button>';
     }
-    function presto(ic, nome, col) { return '<button class="spento" data-a="presto"><span class="q sottile" style="opacity:.45">' + I(ic, 26, 1.8) + '</span><span>' + nome + '<small>' + T('Presto') + '</small></span></button>'; }
-    var np = radioPreferite().length;
-    var nl = libriVisibili().length;
+    function quantiM(n) { return n + ' ' + (n === 1 ? T('brano') : T('brani')); }
+    var np = radioPreferite().length, nl = libriVisibili().length;
     var nm = M.brani ? M.brani.length : localStorage.getItem('sintonia-mus-n') != null ? +localStorage.getItem('sintonia-mus-n') : null; // anche prima di aprire la Musica
-    apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v">' + r('podcast', 'mic', T('Podcast'), '#e2531f', Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), '#3d5a80', nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
-      r('radio', 'radio', T('Radio'), '#8a5a44', np + (np === 1 ? ' ' + T('preferita') : ' ' + T('preferite'))) + r('musica', 'nota', T('Musica'), '#6d597a', nm != null ? nm + ' ' + (nm === 1 ? T('brano') : T('brani')) : '') + '</div>');
-    // numero mai salvato (Musica non ancora aperta con questa versione): contato ora dalla copia sul telefono o da MediaStore
-    if (nm == null && window.contaMusica) contaMusica().then(function (n) {
-      var el = n != null && $('#foglio [data-v="musica"] small');
-      if (el) el.textContent = n + ' ' + (n === 1 ? T('brano') : T('brani'));
-    });
+    apriFoglio('<h2>' + T('Sezioni') + '</h2><div class="menu-v sezioni">' + r('podcast', 'mic', T('Podcast'), Object.keys(S.podcast).length + ' ' + T('podcast')) + r('libri', 'libro', T('Audiolibri'), nl + ' ' + (nl === 1 ? T('libro') : T('libri'))) +
+      r('radio', 'radio', T('Radio'), np + ' ' + (np === 1 ? T('preferita') : T('preferite'))) + r('musica', 'nota', T('Musica'), nm != null ? quantiM(nm) : '') + '</div>');
+    if (M.brani) return;
+    // Musica non ancora aperta: copertine e numero arrivano dalla copia sul telefono, a foglio già salito
+    setTimeout(function () {
+      if (!foglioAperto || !$('#foglio .sezioni')) return;
+      caricaLib().then(function () { return contaMusica(); }).then(function (n) {
+        var q = $('#foglio .sezioni [data-v="musica"]'); if (!q) return;
+        q.querySelector('.vent').innerHTML = ventaglio('musica');
+        if (n != null) q.querySelector('small').textContent = quantiM(n);
+      });
+    }, 380);
   },
   selInizia: function (el) {
     var dove = el.dataset.dove || 'libreria';
@@ -1377,13 +1406,18 @@ var AZ = {
     fineSelEp();
     if (l.length) toastAzione(l.length + (l.length === 1 ? ' ' + T('puntata archiviata') : ' ' + T('puntate archiviate')), T('Annulla'), function () { rimetti(); render(); });
   },
-  selEpAltro: function () { // solo le voci che valgono per almeno una delle puntate scelte
-    var l = puntateSel(), v = '';
+  selEpAltro: function () { // la playlist c'è sempre; le altre voci solo se valgono per almeno una delle puntate scelte
+    var l = puntateSel(), v = ''; if (!l.length) return;
+    if (l.some(function (e) { return e.id !== S.corrente; })) v += '<button data-a="selEpDopo">' + I('coda', 22) + T('Dopo questa') + '</button>';
+    v += '<button data-a="selEpPlaylist">' + I('playlist', 22) + T('Aggiungi a playlist') + '</button>';
     if (l.some(function (e) { return e.ascoltata; })) v += '<button data-a="selEpDaAscoltare">' + I('aggiorna', 22) + T('Segna da ascoltare') + '</button>';
     if (l.some(function (e) { return e.archiviata; })) v += '<button data-a="selEpDisarchivia">' + I('archivia', 22) + T('Togli dall\'archivio') + '</button>';
     if (l.some(function (e) { return e.file || S.dl[e.id]; })) v += '<button class="rosso" data-a="selEpElimina">' + I('cestino', 22) + T('Elimina file scaricati') + '</button>';
-    if (!v) { toast(T('Nessun\'altra azione')); return; }
     apriFoglio('<div class="menu-v">' + v + '</div>');
+  },
+  selEpDopo: function () { // la prima dell'elenco è la prossima
+    var l = puntateSel().filter(function (e) { return e.id !== S.corrente; }); l.slice().reverse().forEach(function (e) { inCoda(e.id, 'dopo'); });
+    chiudiFoglio().then(function () { toast(l.length + ' ' + T('in coda')); fineSelEp(); });
   },
   selEpDisarchivia: function () { var l = puntateSel(); l.forEach(function (e) { archivia(e, false); }); chiudiFoglio().then(function () { toast(l.length + ' ' + T('tolte dall\'archivio')); fineSelEp(); }); },
   cercaEp: function () { if (V.cercaEp != null) { V.cercaEp = null; } else { V.cercaEp = ''; V.cercaEpFuoco = true; } render(); },
@@ -1513,7 +1547,6 @@ var AZ = {
     chiudiFoglio().then(function () { render(); vista.scrollTop = 0; });
   },
   fineCoda: function (el) { S.imp.fineCoda = el.dataset.v; salvaStato(); render(); },
-  tema: function (el) { cambiaTema(el.dataset.v); render(); },
   sceltaLingua: function () {
     apriFoglio('<h2>' + T('Lingua') + '</h2><div class="menu-v">' + LINGUE.map(function (l) {
       return '<button data-a="sceltaLinguaV" data-v="' + l[0] + '">' + l[1] + (l[0] === LINGUA ? '<span class="dx">' + I('spunta', 20, 2.4) + '</span>' : '') + '</button>';
@@ -1526,7 +1559,7 @@ var AZ = {
     if (p.imp.avvisi) { p.imp.avvisi = false; salvaPodcast(p.id); sincronizzaAvvisi(); render(); toast(T('Notifiche disattivate per') + ' ' + p.titolo); return; }
     Sistema.permessoNotifiche().then(function (ok) {
       if (!ok) { toast(T('Notifiche non permesse: attivale nelle impostazioni di Android')); return; }
-      p.imp.avvisi = true; salvaPodcast(p.id); sincronizzaAvvisi(); render();
+      p.imp.avvisi = true; salvaPodcast(p.id); sincronizzaAvvisi(); render(); suonaCampanella($('[data-a="campanello"] svg'));
       toast(T('Ti avviso quando esce una puntata di') + ' ' + p.titolo);
     });
   },
@@ -1724,7 +1757,7 @@ var AZ = {
   },
   iscriviRis: function (el) {
     var r = risDa(el)[+el.dataset.i];
-    el.innerHTML = '<div class="carica"></div>';
+    el.innerHTML = Iattesa('');
     iscrivi(r.url, r).then(function () { $('#ris').innerHTML = risCerca(); toast(T('Iscritto a') + ' ' + r.titolo); renderSchede(); }, function () { toast(T('Feed non raggiungibile')); $('#ris').innerHTML = risCerca(); });
   },
   iscriviAnteprima: function () {

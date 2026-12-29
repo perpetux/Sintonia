@@ -19,26 +19,57 @@ function tintaDi(img) { // tinta dominante, pesata sulla saturazione; null se l'
     return [r, g, b].map(function (v) { return Math.round(v / tot); }).join(',');
   } catch (e) { return null; }
 }
-/* mette --tinta su el appena la copertina è pronta; il colore si ricorda nel podcast */
-/* fondo pieno e opaco: la tinta mescolata alla carta del tema (le sfumature trasparenti sullo schermo intero
-   facevano cadere il sistema grafico dell'emulatore) */
+/* sfumatura del lettore e delle testate: --ta in alto, --tb in basso, sempre opache (le sfumature trasparenti a schermo intero
+   facevano cadere il sistema grafico dell'emulatore). In alto la tinta è piena finché il testo ci si legge sopra (7:1) */
+function lumT(c) { var x = c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * x[0] + .7152 * x[1] + .0722 * x[2]; }
+function sfumaT(rgb) {
+  var scuro = document.documentElement.dataset.tema === 'scuro', base = scuro ? [24, 21, 18] : [247, 243, 236], testo = lumT(scuro ? [247, 243, 236] : [31, 28, 24]);
+  var t = rgb.split(',').map(Number), misto = function (q) { return t.map(function (v, i) { return Math.round(v * q + base[i] * (1 - q)); }); };
+  var q = .66, a = misto(q), con = function () { var l = lumT(a); return (Math.max(l, testo) + .05) / (Math.min(l, testo) + .05); };
+  while (q > .16 && con() < 7) a = misto(q -= .03);
+  return ['rgb(' + a.join(',') + ')', 'rgb(' + misto(.12).join(',') + ')'];
+}
 function metti(el, rgb) {
-  if (!rgb || /rgb/.test(rgb)) { el.style.backgroundColor = ''; return; }
-  var scuro = document.documentElement.dataset.tema === 'scuro', base = scuro ? [23, 21, 18] : [244, 239, 230], q = scuro ? .28 : .3;
-  var c = rgb.split(',').map(function (v, i) { return Math.round(+v * q + base[i] * (1 - q)); });
-  el.style.backgroundColor = 'rgb(' + c.join(',') + ')';
+  var s = rgb && sfumaT(rgb);
+  if (s) { el.style.setProperty('--ta', s[0]); el.style.setProperty('--tb', s[1]); } else { el.style.removeProperty('--ta'); el.style.removeProperty('--tb'); }
 }
-function colora(el, img, p) {
-  if (p && p.tinta && p.tintaDa === p.img && !/rgb/.test(p.tinta)) { metti(el, p.tinta); return; }
-  metti(el, null);
-  if (!img) return;
-  function fai() {
-    var t = tintaDi(img); if (!t || !document.body.contains(img)) return;
-    metti(el, t);
-    if (p && S.podcast[p.id]) { p.tinta = t; p.tintaDa = p.img; salvaPodcast(); }
-  }
-  if (img.complete && img.naturalWidth) fai(); else img.addEventListener('load', fai, { once: true });
+var TINTE = {}; // indirizzo della copertina → 'r,g,b' (null: non si può leggere)
+function tintaUrl(src, poi) {
+  if (src in TINTE) { poi(TINTE[src]); return; }
+  var im = new Image();
+  if (/^https?:/.test(src) && src.indexOf(location.origin) !== 0) im.crossOrigin = 'anonymous'; // si legge solo se il sito lo permette
+  im.referrerPolicy = 'no-referrer';
+  im.onload = function () { poi(TINTE[src] = tintaDi(im)); };
+  im.onerror = function () { poi(null); };
+  im.src = src;
 }
+/* copertina senza immagine: il colore del riquadro */
+function tintaCop(cop) { var m = cop && getComputedStyle(cop).backgroundColor.match(/[\d.]+/g); return m && m.length === 3 ? m.join(',') : null; }
+/* colora el con la tinta di img; finché non si sa resta quella di prima, così tra un brano e l'altro il colore sfuma */
+function colora(el, img, cop) {
+  var n = el._tinta = (el._tinta || 0) + 1, src = img && !img.classList.contains('rotta') && img.getAttribute('src');
+  if (!src) { metti(el, tintaCop(cop || img && img.parentNode)); return; }
+  tintaUrl(src, function (t) {
+    if (n !== el._tinta) return;
+    if (t || img.complete && img.naturalWidth) { metti(el, t); return; }
+    // l'immagine non è arrivata: ci può essere un ripiego (miniatura del video), altrimenti il riquadro colorato
+    metti(el, tintaCop(img.parentNode));
+    img.addEventListener('load', function () { if (n === el._tinta && img.getAttribute('src') !== src) colora(el, img); }, { once: true });
+  });
+}
+/* testate di album, playlist e artista: la tinta sta sulla pagina, la prendono la barra in alto e la testata */
+function tingiTestata() { var h = vista.querySelector('.pagina > .hero'), c = h && h.querySelector('.cop'); if (!c) return; h.parentNode.classList.add('con-hero'); colora(h.parentNode, c.querySelector('img'), c); }
+/* il nome compare nella barra in alto quando quello grande è passato sotto */
+function oltreTestata() {
+  var b = vista.querySelector('.pagina > .hero b'), t = b && vista.querySelector('.testa-sotto');
+  vista.classList.toggle('oltre', !!t && b.getBoundingClientRect().bottom < t.getBoundingClientRect().bottom);
+}
+(function () {
+  var render0 = render;
+  render = function () { render0.apply(this, arguments); tingiTestata(); oltreTestata(); };
+  vista.addEventListener('scroll', oltreTestata, { passive: true });
+  vista.addEventListener('load', function (e) { if (e.target.closest && e.target.closest('.hero')) tingiTestata(); }, true); // copertina arrivata dopo
+})();
 
 /* ---------- lettore: si trascina giù per chiuderlo ---------- */
 (function () {

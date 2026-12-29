@@ -121,7 +121,7 @@ function syncTgDest() {
 function foglioSyncTg() {
   var h = '<div class="sync-tg"><h2>' + T('Sincronizza su Telegram') + '</h2>';
   if (!VST.dest) {
-    apriFoglio(h + '<div class="vuoto"><div class="carica"></div></div></div>');
+    apriFoglio(h + '<div class="vuoto">' + Iattesa('') + '</div></div>');
     syncTgDest().then(function () { if (foglioAperto && $('#foglio .sync-tg')) foglioSyncTg(); },
       function () { chiudiFoglio(); toast(T('Telegram non raggiungibile')); });
     return;

@@ -1,5 +1,5 @@
 /* Aggiornamento della versione GitHub (mai in quella del Play Store): solo le Release ufficiali (tag v*, non la
-   pre-release "ultima"). Controllo all'avvio al massimo una volta al giorno → avviso con "Aggiorna ora"; riga fissa in
+   pre-release "ultima"). Controllo a ogni apertura (e al ritorno dopo mezz'ora) → avviso con "Aggiorna ora"; riga fissa in
    Altro → Sintonia. Il tocco scarica l'APK (nativo: Aggiornamento.java) e apre l'installatore di Android.
    Stato in localStorage 'sintonia-agg' (non nella copia completa né in Drive: vale per questo telefono). */
 'use strict';
@@ -17,11 +17,11 @@ function versioneMaggiore(a, b) {
   for (var i = 0; i < 3; i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d > 0; }
   return false;
 }
-function aggValida(n) { return !!(n && versioneMaggiore(n.v, VERSIONE) && (!BUILD || n.b > +BUILD)); }
+// più nuova, oppure stessa versione con una build più nuova (chi ha una build di prova); mai un ribasso
+function aggValida(n) { return !!n && (BUILD ? n.b > +BUILD && !versioneMaggiore(VERSIONE, n.v) : versioneMaggiore(n.v, VERSIONE)); }
 
-function aggControlla(forza) {
+function aggControlla() {
   if (!aggAttivo()) return Promise.resolve(null);
-  if (!forza && Date.now() - (AGG.visto || 0) < 864e5) return Promise.resolve(aggValida(AGG.nuova) ? AGG.nuova : null);
   return fetch(AGG_API, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
@@ -44,17 +44,34 @@ function aggAvvio() {
   if (!aggAttivo()) return;
   if (AGG.nuova && !aggValida(AGG.nuova)) { AGG.nuova = null; aggSalva(); } // già aggiornata
   if (AggN.addListener) Promise.resolve(AggN.addListener('aggiornamento', function (d) {
-    AGG.pct = d.pct; var el = $('#agg-v'); if (el) el.textContent = d.pct + '%';
+    aggAvanza(d.pct);
   })).catch(function () {});
-  setTimeout(function () {
-    var prima = AGG.visto;
-    aggControlla(false).then(function (n) {
-      // l'avviso solo quando il controllo è stato fatto davvero (una volta al giorno)
-      if (n && AGG.visto !== prima) toastAzione(T('Nuova versione') + ' ' + n.v, T('Aggiorna ora'), aggInstalla);
-      if (V.scheda === 'altro') render();
-    }, function () {});
-  }, 6000);
+  setTimeout(aggApertura, 6000);
 }
+
+/* a ogni apertura; senza rete non dice nulla */
+function aggApertura() {
+  if (!aggAttivo() || AGG.pct >= 0) return;
+  aggControlla().then(function (n) {
+    if (n) toastAzione(T('Nuova versione') + ' ' + aggNome(n), T('Aggiorna ora'), function () { aggInstalla(); });
+    if (V.scheda === 'altro') render();
+  }, function () {});
+}
+/* percentuale nella riga; -1 = finito: la freccia diventa ✓ per un momento */
+function aggAvanza(p) {
+  AGG.pct = p; var el = $('#agg-v'); if (!el) return;
+  el.textContent = p + '%'; el.closest('.voce').style.setProperty('--pct', p + '%');
+}
+function aggFinito() {
+  AGG.pct = -1; AGG.fatto = true; if (V.scheda === 'altro') render();
+  setTimeout(function () { AGG.fatto = false; if (V.scheda === 'altro') render(); }, 1600);
+}
+function aggNome(n) { return n.v; }
+var aggNascosta = 0;
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { aggNascosta = Date.now(); return; }
+  if (aggNascosta && Date.now() - aggNascosta > 18e5) setTimeout(function () { aggApertura(); }, 1500);
+});
 
 function aggInstalla() {
   var n = AGG.nuova;
@@ -62,7 +79,7 @@ function aggInstalla() {
   AggN.aggPuoInstallare().then(function (r) {
     if (!r || !r.value) { toast(T('Consenti l\'installazione di app')); return AggN.aggPermesso(); }
     AGG.pct = 0; if (V.scheda === 'altro') render();
-    return AggN.aggScarica({ url: n.url }).then(function () { AGG.pct = -1; if (V.scheda === 'altro') render(); });
+    return AggN.aggScarica({ url: n.url }).then(aggFinito);
   }).catch(function (e) {
     AGG.pct = -1; toast(T('Download non riuscito') + (e && e.message ? ': ' + e.message : ''));
     if (V.scheda === 'altro') render();
@@ -73,17 +90,18 @@ function aggInstalla() {
 function rigaAggiorna() {
   if (!aggAttivo()) return '';
   var n = aggValida(AGG.nuova) ? AGG.nuova : null;
-  if (n) return '<button class="voce" data-a="aggInstalla">' + I('scarica', 22) + '<span class="t">' + T('Nuova versione') + ' ' + esc(n.v) + '</span><span class="v" id="agg-v">' +
+  if (n) return '<button class="voce' + (AGG.pct >= 0 ? ' agg-scende" style="--pct:' + AGG.pct + '%' : AGG.fatto ? ' agg-fatto' : '') + '" data-a="aggInstalla">' +
+    (AGG.fatto ? I('spunta', 22).replace('<path', '<path pathLength="1"') : I('scarica', 22)) + '<span class="t">' + T('Nuova versione') + ' ' + esc(n.v) + '</span><span class="v" id="agg-v">' +
     (AGG.pct >= 0 ? AGG.pct + '%' : T('Aggiorna ora') + ' · ' + n.mb + ' MB') + '</span></button>';
-  return '<button class="voce" data-a="aggCerca"' + (AGG.cerca ? ' disabled' : '') + '>' + I('aggiorna', 22) + '<span class="t">' + T('Cerca aggiornamenti') + '</span><span class="v">' +
-    (AGG.cerca ? '<span class="carica piccola"></span>' : esc(AGG.esito)) + '</span></button>';
+  return '<button class="voce" data-a="aggCerca"' + (AGG.cerca ? ' disabled' : '') + '>' + (AGG.cerca ? Igira('aggiorna', 22, true) : I('aggiorna', 22)) + '<span class="t">' + T('Cerca aggiornamenti') + '</span><span class="v">' +
+    (AGG.cerca ? '' : esc(AGG.esito)) + '</span></button>';
 }
 
 Object.assign(AZ, {
   aggInstalla: aggInstalla,
   aggCerca: function () {
     AGG.cerca = true; AGG.esito = ''; render();
-    aggControlla(true).then(function (n) { AGG.esito = n ? '' : T('Nessun aggiornamento'); }, function () { AGG.esito = T('Controllo non riuscito'); })
+    aggControlla().then(function (n) { AGG.esito = n ? '' : T('Nessun aggiornamento'); }, function () { AGG.esito = T('Controllo non riuscito'); })
       .then(function () { AGG.cerca = false; render(); });
   }
 });

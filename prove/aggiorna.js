@@ -1,5 +1,5 @@
 // Aggiornamento della versione GitHub: Release ufficiale più nuova → avviso e riga in Altro, permesso d'installazione,
-// scaricamento con percentuale; niente nella versione del Play Store; controllo una volta al giorno; nessun ribasso.
+// scaricamento con percentuale; niente nella versione del Play Store; controllo a ogni apertura; nessun ribasso.
 // Uso: NODE_PATH=/tmp/pw/node_modules node prove/aggiorna.js [cartella-schermate]
 const { chromium } = require('playwright');
 const path = require('path');
@@ -37,14 +37,14 @@ const path = require('path');
   const testo = () => pg.evaluate(() => vista.textContent);
   const toast = () => pg.evaluate(() => document.querySelector('#toast').classList.contains('on') ? document.querySelector('#toast').textContent : '');
 
-  // versione installata 1.3.1 build 139, GitHub ha la 1.4.0 build 150
-  risposta = rel('1.4.0', 150);
+  // versione installata 1.3.1 build 139, GitHub ha la 9.4.0 build 150
+  risposta = rel('9.4.0', 150);
   await pg.goto('http://127.0.0.1:8765/www/index.html');
   await pg.evaluate(() => { VERSIONE = '1.3.1'; BUILD = '139'; }); await att(6800);
   v('controllo all\'avvio: una richiesta a GitHub', richieste === 1, richieste);
-  v('avviso con "Aggiorna ora"', /Nuova versione 1\.4\.0/.test(await toast()) && /Aggiorna ora/.test(await toast()), await toast());
+  v('avviso con "Aggiorna ora"', /Nuova versione 9\.4\.0/.test(await toast()) && /Aggiorna ora/.test(await toast()), await toast());
   await pg.evaluate(() => vaiScheda('altro')); await att();
-  v('Altro: riga Nuova versione 1.4.0 · 33 MB', /Nuova versione 1\.4\.0/.test(await testo()) && /33 MB/.test(await testo()));
+  v('Altro: riga Nuova versione 9.4.0 · 33 MB', /Nuova versione 9\.4\.0/.test(await testo()) && /33 MB/.test(await testo()));
   await pg.evaluate(() => document.querySelector('[data-a="aggInstalla"]').scrollIntoView({ block: 'center' })); await att(100); await foto('1-riga');
 
   // senza permesso: si apre l'impostazione, niente scaricamento
@@ -54,35 +54,39 @@ const path = require('path');
 
   // con permesso: scarica l'APK (non l'AAB) e mostra la percentuale
   await pg.evaluate(() => { _agg.permesso = true; document.querySelector('[data-a="aggInstalla"]').click(); }); await att(700);
-  v('scarica l\'APK della Release', await pg.evaluate(() => /v1\.4\.0\/sintonia-1\.4\.0-150\.apk$/.test(_agg.url || '')), await pg.evaluate(() => _agg.url));
+  v('scarica l\'APK della Release', await pg.evaluate(() => /v9\.4\.0\/sintonia-9\.4\.0-150\.apk$/.test(_agg.url || '')), await pg.evaluate(() => _agg.url));
   v('percentuale nella riga', /\d+%/.test(await pg.evaluate(() => (document.querySelector('#agg-v') || {}).textContent || '')));
   await foto('2-scarica');
   await att(1200);
   v('a fine scaricamento la riga torna a "Aggiorna ora"', /Aggiorna ora/.test(await testo()));
 
-  // riavvio lo stesso giorno: nessuna nuova richiesta, la riga resta
+  // riavvio lo stesso giorno: si controlla e si avvisa di nuovo
   richieste = 0;
   await pg.reload(); await pg.evaluate(() => { VERSIONE = '1.3.1'; BUILD = '139'; }); await att(6800);
-  v('stesso giorno: nessuna richiesta, nessun avviso', richieste === 0 && !/Nuova versione/.test(await toast()), { richieste, t: await toast() });
+  v('seconda apertura: nuova richiesta e avviso', richieste === 1 && /Nuova versione/.test(await toast()), { richieste, t: await toast() });
   await pg.evaluate(() => vaiScheda('altro')); await att();
-  v('stesso giorno: la riga resta in Altro', /Nuova versione 1\.4\.0/.test(await testo()));
+  v('stesso giorno: la riga resta in Altro', /Nuova versione 9\.4\.0/.test(await testo()));
 
-  // dopo l'aggiornamento (versione installata = 1.4.0): niente riga, "Cerca aggiornamenti"
-  await pg.evaluate(() => { VERSIONE = '1.4.0'; BUILD = '150'; render(); }); await att();
+  // dopo l'aggiornamento (versione installata = 9.4.0): niente riga, "Cerca aggiornamenti"
+  await pg.evaluate(() => { VERSIONE = '9.4.0'; BUILD = '150'; render(); }); await att();
   v('già aggiornata: "Cerca aggiornamenti" al posto della riga', /Cerca aggiornamenti/.test(await testo()) && !/Nuova versione/.test(await testo()));
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
-  v('Cerca aggiornamenti: "Nessun aggiornamento"', /Nessun aggiornamento/.test(await testo()) && richieste === 1, richieste);
+  v('Cerca aggiornamenti: "Nessun aggiornamento"', /Nessun aggiornamento/.test(await testo()) && richieste === 2, richieste);
 
   // build di tutti i giorni più nuova della Release (stessa versione, build 160): nessun ribasso
-  await pg.evaluate(() => { VERSIONE = '1.4.0'; BUILD = '160'; }); risposta = rel('1.4.0', 150);
+  await pg.evaluate(() => { VERSIONE = '9.4.0'; BUILD = '160'; }); risposta = rel('9.4.0', 150);
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
   v('build più nuova della Release: nessun aggiornamento', /Nessun aggiornamento/.test(await testo()));
+  // chi ha una build di prova della stessa versione passa alla Release
+  await pg.evaluate(() => { BUILD = '140'; document.querySelector('[data-a="aggCerca"]').click(); }); await att(600);
+  v('stessa versione, build più nuova: aggiornamento', /Nuova versione/.test(await testo()));
+  await pg.evaluate(() => { BUILD = '160'; AGG.nuova = null; render(); });
   // pre-release: ignorata
   risposta = rel('1.5.0', 170, { prerelease: true });
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
   v('pre-release ignorata', /Nessun aggiornamento/.test(await testo()));
   // 1.10.0 > 1.9.0
-  v('confronto delle versioni', await pg.evaluate(() => versioneMaggiore('1.10.0', '1.9.3') && !versioneMaggiore('1.4.0', '1.4.0') && !versioneMaggiore('1.3.9', '1.4.0')));
+  v('confronto delle versioni', await pg.evaluate(() => versioneMaggiore('1.10.0', '1.9.3') && !versioneMaggiore('9.4.0', '9.4.0') && !versioneMaggiore('1.3.9', '9.4.0')));
   // GitHub non risponde
   await pg.unroute(/api\.github\.com/); await pg.route(/api\.github\.com/, r => r.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);

@@ -84,7 +84,7 @@ function corpoTesto(e) {
   var seg = VTR.cache[e.id];
   if (!seg) {
     caricaTrascrizione(e).then(function () { if (lettoreAperto() && V.lt === 'testo') renderLettore(); }, function () { if (lettoreAperto() && V.lt === 'testo') renderLettore(); });
-    return '<div class="vuoto"><div class="carica"></div></div>';
+    return '<div class="vuoto">' + Iattesa('') + '</div>';
   }
   if (!seg.length) return '<div class="vuoto">' + I('capitoli', 40, 1.4) + '<span>' + T('Testo non disponibile') + '</span></div>';
   var q = VTR.q.trim().toLowerCase(), conTempi = seg[0].t != null, k = conTempi ? indiceTesto(seg, e.pos) : -1;

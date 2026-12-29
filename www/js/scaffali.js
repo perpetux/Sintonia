@@ -30,7 +30,7 @@ function corpoSezioneLibri() {
   var s = sezL();
   if (s === 'libreria') return corpoLibri();
   var tutti = libriFonte();
-  if (!tutti.length) return VL.scan ? '<div class="vuoto"><div class="carica"></div></div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
+  if (!tutti.length) return VL.scan ? '<div class="vuoto">' + Iattesa('') + '</div>' : '<div class="vuoto">' + I('libro', 44, 1.4) + '<span>' + T('Nessun audiolibro') + '</span></div>';
   if (s === 'serie' || s === 'autori') setTimeout(espandiResto, 0);
   if (s === 'serie') return pagElencoSerie(tutti);
   if (s === 'autori') return pagElencoAutori(tutti);
@@ -172,14 +172,13 @@ function pagLibro(id) {
     '<p>' + (l.autore ? '<button class="lnk" data-a="autoreApri" data-k="' + esc(pulisciAutore(l.autore).split(/\s*,\s*/)[0]) + '">' + esc(pulisciAutore(l.autore)) + '</button>' : '') + (l.narr ? ' · ' + T('letto da') + ' ' + esc(l.narr) : '') + '</p>' +
     (serie ? '<button class="pl-serie" data-a="serieApri" data-k="' + esc(chiaveSerie(l.serie)) + '">' + I('capitoli', 15, 2.4) + esc(serie) + '</button>' : '') +
     '<div class="pl-dati">' + [dm ? '<span><b>' + esc(durataBreve(dm.s)) + '</b></span>' : '', l.anno ? '<span><b>' + esc(l.anno) + '</b></span>' : '', l.lingua ? '<span>' + esc(l.lingua) + '</span>' : '', '<span>' + esc(nomeFonte(fonteDi(l))) + '</span>'].filter(Boolean).join('') + '</div></div>' +
-    '<div class="pl-tasti"><button class="btn" data-a="libPlay" data-id="' + l.id + '">' + I(suonaLibro(l.id) ? 'pausa' : 'play', 20) +
-    (suonaLibro(l.id) ? T('Pausa') : avviato ? T('Continua') + (caps.length > 1 ? ' · ' + esc(String(caps[k].n).slice(0, 28)) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) + '</button>' +
+    '<div class="pl-tasti">' + tastoAscolta(l, avviato ? T('Continua') + (caps.length > 1 ? ' · ' + String(caps[k].n).slice(0, 28) : '') : l.gruppo === 'finito' ? T('Ascolta di nuovo') : T('Ascolta')) +
     (l.src !== 'tel' ? '<button class="btn l" data-a="libMenu" data-id="' + l.id + '">' + I(l.file.length && l.file.every(function (f) { return f.loc; }) ? 'scaricata' : 'scarica', 22) + '</button>' : '') + '</div>';
   if (l.gruppo === 'corrente') h += '<div class="pl-prog"><span>' + Math.round(percLibro(l)) + '%</span><span>' + esc(testoManca(l)) + '</span></div><div class="pl-barra"><i data-lp="' + l.id + '" style="width:' + percLibro(l) + '%"></i></div>';
   if (!l.durCat && VL.cercaDescr !== l.id) setTimeout(function () { cercaDatiLibro(l); }, 0); // durata di Audible, sempre preferita
   if (l.descr) h += '<div class="pl-descr' + (VL.descrTutta === l.id ? ' tutta' : '') + '" data-a="libDescrTutta" data-id="' + l.id + '">' + esc(String(l.descr).replace(/<[^>]+>/g, ' ')) + '</div>' +
     (l.descrDa ? '<div class="pl-fonte">' + T('Sinossi da') + ' ' + esc(l.descrDa) + '</div>' : '');
-  else if (VL.cercaDescr === l.id) h += '<div class="pl-descr"><div class="carica piccola"></div></div>';
+  else if (VL.cercaDescr === l.id) h += '<div class="pl-descr">' + Iattesa('piccola') + '</div>';
   else if (!l.descrCercata) setTimeout(function () { cercaDatiLibro(l); }, 0);
   else h += '<button class="btn l" style="width:100%;margin-top:14px" data-a="libDescrRiprova" data-id="' + l.id + '">' + I('cerca', 18) + T('Cerca la sinossi') + '</button>';
   if (caps.length > 1) {
@@ -398,8 +397,8 @@ function pulisciAutore(a) { return String(a || '').split(/\s*,\s*/).filter(funct
 var GRUPPI_AUD = 'contributors,product_attrs,product_desc,product_extended_attrs,series,media';
 function audibleBase() { return 'https://api.audible.' + ({ it: 'it', de: 'de', fr: 'fr', es: 'es' }[LINGUA] || 'com') + '/1.0/catalog/products'; }
 function testoDaHtml(h) {
-  var d = document.createElement('div');
-  d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+  // documento a parte e inerte: nel testo di un catalogo un'immagine non si carica e un comando non parte
+  var d = new DOMParser().parseFromString('<body>' + String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n'), 'text/html').body;
   return (d.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function simileTitolo(a, b) { a = chiaveSerie(a); b = chiaveSerie(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }

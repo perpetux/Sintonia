@@ -50,8 +50,8 @@ function pagStatistiche() {
   var h = testa(T('Statistiche'), '', true) +
     '<div class="stat-big"><b>' + oreTesto(tot.v) + '</b><span>' + T('di ascolto dal') + ' ' + new Date(st.dal).toLocaleDateString(LINGUA, { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div>' +
     '<div class="stat-due"><div><b>' + oreTesto(set.v) + '</b><span>' + T('Questa settimana') + '</span></div><div><b>' + oreTesto(mes.v) + '</b><span>' + T('Questo mese') + '</span></div></div>' +
-    '<div class="stat-barre">' + giorni.map(function (x) {
-      return '<div class="b"><i style="height:' + Math.max(x.v ? 4 : 0, x.v / max * 100) + '%"></i><span>' + x.d.toLocaleDateString(LINGUA, { weekday: 'narrow' }) + '</span></div>';
+    '<div class="stat-barre"><b class="stat-et"></b>' + giorni.map(function (x) {
+      return '<div class="b" data-t="' + esc(x.d.toLocaleDateString(LINGUA, { weekday: 'short', day: 'numeric' }) + ' · ' + oreTesto(x.v)) + '"><i style="height:' + Math.max(x.v ? 4 : 0, x.v / max * 100) + '%"></i><span>' + x.d.toLocaleDateString(LINGUA, { weekday: 'narrow' }) + '</span></div>';
     }).join('') + '</div>' +
     '<h3 class="sez">' + T('Tempo risparmiato') + '</h3><div class="lista">' +
     '<div class="voce"><span class="t">' + T('Velocità e silenzi') + '</span><span class="v">' + oreTesto(Math.max(0, pod.a - pod.v)) + '</span></div></div>' +

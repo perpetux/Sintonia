@@ -88,6 +88,11 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.evaluate(() => { S.libri.b2.autore = 'Autore A, Utente B - traduttore'; }); await att(100);
   await pg.evaluate(() => apri({ tipo: 'libroL', id: 'b2' })); await att(700);
   v('autore senza il traduttore', await pg.evaluate(() => $('.pl-testa .lnk').textContent === 'Autore A'));
+  const cat = await pg.evaluate(async () => {
+    window._male = 0; const t = testoDaHtml('<p>Uno<br>due &amp; tre</p><img src="http://127.0.0.1:1/x.png" onerror="_male++"><svg onload="_male++"></svg><p>fine</p>');
+    await new Promise(r => setTimeout(r, 400)); return { t, male: window._male, v: testoDaHtml(null) };
+  });
+  v('testo dei cataloghi: solo testo, niente comandi eseguiti', cat.t === 'Uno\ndue & tre\n\nfine' && cat.male === 0 && cat.v === '', cat);
   v('Audible senza risultato: sinossi da Google Books', await pg.evaluate(() => S.libri.b2.descr === 'Sinossi da Google.' && S.libri.b2.descrDa === 'Google Books'));
   // ritorno dalla pagina del libro: la libreria si rimette com'era (stesso elemento, stessa posizione), senza ridisegnarla
   await pg.evaluate(() => { while (V.pila.length) { V.pila.pop(); } STRATI.length = 0; S.imp.libSez = 'libreria'; S.imp.libFonte = 'tel'; render(); });

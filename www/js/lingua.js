@@ -660,12 +660,16 @@ selezionati|selected|seleccionados|sélectionnés|ausgewählt
 spostati|moved|movidos|déplacés|verschoben
 creata|created|creada|créé|erstellt
 tolte dall'archivio|unarchived|desarchivados|désarchivés|aus Archiv geholt
-Nessun'altra azione|No other actions|Ninguna otra acción|Aucune autre action|Keine weiteren Aktionen
 da ascoltare|to listen to|por escuchar|à écouter|zum Anhören
 tolti dalla cartella|removed from folder|quitados de la carpeta|retirés du dossier|aus Ordner entfernt
 errore|error|error|erreur|Fehler
 File OPML non leggibile|Unreadable OPML file|Archivo OPML ilegible|Fichier OPML illisible|OPML-Datei nicht lesbar
 Ieri|Yesterday|Ayer|Hier|Gestern
+Avvia|Start|Iniciar|Démarrer|Starten
+Bassi|Bass|Graves|Basses|Bässe
+Alti|Treble|Agudos|Aigus|Höhen
+Vai a un punto|Go to a point|Ir a un punto|Aller à un point|Zu einer Stelle
+Ascolta da qui|Play from here|Escuchar desde aquí|Écouter d'ici|Ab hier abspielen
 Oggi|Today|Hoy|Aujourd'hui|Heute
 Non è un feed di podcast|Not a podcast feed|No es un feed de podcast|Pas un flux de podcast|Kein Podcast-Feed
 Puntata nuova|New episode|Episodio nuevo|Nouvel épisode|Neue Folge
@@ -847,8 +851,9 @@ var temaSistemaScuro = !!(window.matchMedia && matchMedia('(prefers-color-scheme
 function applicaTema() {
   var t = temaScelto(), scuro = t === 'scuro' || t === 'auto' && temaSistemaScuro;
   document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
-  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = scuro ? '#171512' : '#f4efe6';
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = scuro ? '#181512' : '#f7f3ec';
   if (window.Sistema && Sistema.barre) Sistema.barre(scuro); // icone della barra di stato
+  if (window.segnaTema) segnaTema(); // interruttore giorno e notte
 }
 applicaTema();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) { temaSistemaScuro = e.matches; applicaTema(); });
@@ -860,7 +865,7 @@ function primoAvvio() {
   if (localStorage.getItem('sintonia-avvio')) return;
   var el = document.getElementById('avvio');
   function disegna() {
-    el.innerHTML = '<div class="av-in"><img class="av-logo" src="img/logo.png" alt=""><h1>Sintonia</h1>' +
+    el.innerHTML = '<div class="av-in"><i class="av-logo"></i><h1>Sintonia</h1>' +
       '<h3 class="sez">' + T('Lingua') + '</h3><div class="griglia-scelte">' + LINGUE.map(function (l) { return '<button class="' + (l[0] === LINGUA ? 'on' : '') + '" data-l="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>' +
       '<h3 class="sez">' + T('Tema') + '</h3><div class="griglia-scelte">' + [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(function (t) { return '<button class="' + (t[0] === temaScelto() ? 'on' : '') + '" data-t="' + t[0] + '">' + T(t[1]) + '</button>'; }).join('') + '</div>' +
       '<button class="btn" data-inizia="1">' + T('Inizia') + '</button></div>';

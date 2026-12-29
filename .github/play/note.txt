@@ -1,6 +1,18 @@
 <it-IT>
-Android Auto: a fine puntata parte la seguente (coda o riproduzione intelligente) anche se l'app sul telefono è chiusa. Staccando l'auto durante un audiolibro, riaprendo l'app si ritrova il libro al punto giusto. Selezione delle puntate: nel menu "Altro" compaiono solo le azioni che servono.
+• Android Auto: copertine, "Continua ad ascoltare" in Home, puntate nuove anche ad app chiusa
+• Equalizzatore a 10 bande per musica, parlato e radio
+• Podcast preferiti con le loro novità
+• Audiolibri: libreria più veloce, durata e serie da Audible, menu per la serie intera, progressi al sicuro
+• "Ordine e vista" in ogni sezione, lettore più leggibile
+• Sincronizzazione e salvataggi più solidi
+• La puntata riprende se la rete la interrompe
 </it-IT>
 <en-US>
-Android Auto: when an episode ends the next one starts (queue or smart playback) even if the app on the phone is closed. After disconnecting the car during an audiobook, reopening the app brings you back to the book at the right point. Episode selection: the "More" menu only shows the actions that apply.
+• Android Auto: cover grid, "Continue listening" on Home, new episodes even with the app closed
+• 10-band equalizer for music, talk and radio
+• Favorite podcasts with their own new episodes
+• Audiobooks: faster library, length and series from Audible, menu for whole series, safer progress
+• "Order and view" in every section, clearer player
+• More reliable sync and saving
+• An episode resumes if the network cuts it off
 </en-US>

@@ -227,7 +227,7 @@ public class PlayerPlugin extends Plugin {
             androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
             c.setAppearanceLightStatusBars(!scuro);
             c.setAppearanceLightNavigationBars(!scuro);
-            int fondo = scuro ? 0xFF171512 : 0xFFF4EFE6;
+            int fondo = scuro ? 0xFF181512 : 0xFFF7F3EC;
             w.getDecorView().setBackgroundColor(fondo);
             getBridge().getWebView().setBackgroundColor(fondo);
             call.resolve();
@@ -369,18 +369,18 @@ public class PlayerPlugin extends Plugin {
         o.put("playing", ctl.isPlaying());
         o.put("vuole", ctl.getPlayWhenReady());
         o.put("brano", PlaybackService.brano);
-        // anche l'attesa tra un tentativo e l'altro della radio è un caricamento
-        o.put("caricamento", ctl.getPlaybackState() == Player.STATE_BUFFERING || PlaybackService.riprovo && PlaybackService.eRadio(m));
+        // anche l'attesa tra un tentativo e l'altro (radio, rete caduta in streaming) è un caricamento
+        o.put("caricamento", ctl.getPlaybackState() == Player.STATE_BUFFERING || PlaybackService.riprovo);
         o.put("vel", ctl.getPlaybackParameters().speed);
         o.put("finito", ctl.getPlaybackState() == Player.STATE_ENDED);
         // dopo un errore (rete caduta) il lettore resta inattivo con playWhenReady ancora acceso: non sta suonando
-        o.put("inattivo", ctl.getPlaybackState() == Player.STATE_IDLE);
+        o.put("inattivo", ctl.getPlaybackState() == Player.STATE_IDLE && !PlaybackService.riprovo);
         if (PlaybackService.eMusica(m)) {
             o.put("indice", ctl.getCurrentMediaItemIndex());
             o.put("casuale", ctl.getShuffleModeEnabled());
             int r = ctl.getRepeatMode();
             o.put("ripeti", r == Player.REPEAT_MODE_ONE ? "uno" : r == Player.REPEAT_MODE_ALL ? "tutti" : "no");
-        }
+        } else if (ctl.getRepeatMode() != Player.REPEAT_MODE_OFF) o.put("ripeti", "rimasto"); // non deve succedere: lo controlla la prova
         return o;
     }
 
