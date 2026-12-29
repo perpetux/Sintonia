@@ -935,6 +935,9 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 /* copertina in volo tra mini lettore e lettore */
 .cop-volo { position: fixed; left: 0; top: 0; z-index: 45; transform-origin: 0 0; pointer-events: none; font-size: 36px; will-change: transform; }
 .cop-volo > * { width: 100%; height: 100%; border-radius: 22px; }
+/* copertina toccata che diventa quella della pagina: la pagina compare sotto senza scivolare */
+.pagina.anim-copre { animation: dissolvi .26s ease-out; }
+.cop-vola-p .scheda-p > .c, .cop-vola-p .pl-cop { visibility: hidden; }
 .cop-vola .lt-cop, .cop-vola .mini .c { visibility: hidden; }
 /* sagome di caricamento: compaiono dopo un attimo, così con la rete veloce non lampeggiano */
 .sag { animation: dissolvi .2s ease-out .12s both; pointer-events: none; }

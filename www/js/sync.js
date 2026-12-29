@@ -197,6 +197,7 @@ function syncApplica(unito, locale) {
       if (S.corrente === eid && playing) return; // non si sposta quello che si sta ascoltando
       e.pos = pos; e.ascoltata = !!u.a; e.archiviata = !!u.r;
       if (e.ascoltata || e.archiviata) e.nuova = false;
+      if (!eNuova(e) || e.pos) viaAvviso(e);
       cambiati[e.pid] = 1;
       if (S.corrente === eid && !altroOra()) { // caricata in pausa: anche il lettore va al punto nuovo
         if (e.ascoltata) { Lettore.ferma(); S.corrente = null; inCarica = false; }

@@ -141,7 +141,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
   function scorciatoie(v) {
     var altro = [['statistiche', 'grafico', 'Statistiche']];
     if (S.imp.sezione === 'podcast') altro.push(['segnalibri', 'segnalibro', 'Segnalibri'], ['playlist', 'playlist', 'Playlist']);
-    return { novita: [['aggiornaTutti', 'aggiorna', 'Aggiorna i podcast']].concat(tutteNuove().length ? [['archiviaTutte', 'archivia', 'Archivia tutte']] : []),
+    return { novita: [['aggiornaTutti', 'aggiorna', 'Aggiorna i podcast']].concat(tutteNuove().length ? [['viaNovTutte', 'novita', 'Togli tutte da Novità'], ['archiviaTutte', 'archivia', 'Archivia tutte']] : []),
       coda: (S.coda.length > 1 ? [['mischia', 'mischia', 'Mescola']] : []).concat([['playlist', 'playlist', 'Playlist']], S.coda.length ? [['svuotaCoda', 'cestino', 'Svuota']] : []),
       download: (S.coda.length ? [['scaricaCoda', 'scarica', 'Scarica la coda']] : []).concat([['regoleDl', 'impost', 'Regole dei download']]),
       altro: altro }[v];

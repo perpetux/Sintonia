@@ -3,6 +3,11 @@
 Versioned releases are published on [GitHub Releases](https://github.com/perpetux/Sintonia/releases).
 Every change on `main` also produces a test build ("latest build").
 
+## Unreleased
+- Tapping a podcast or a book, its cover grows into the page, and shrinks back when you return
+- New: "Remove from New" for one episode, several or all, without archiving them; the dot on the cover goes off too
+- The Android notification of an episode goes away when you remove it from New, archive it, play it or open its podcast
+
 ## 1.5.0 (2026-12-29)
 - New look: ivory paper background, Archivo typeface, new headphones icon, amber for what is selected or in progress
 - New bottom bar: the edge rises over the open tab and its name takes the place of the icon; the bar lowers while scrolling; swipe sideways on it to change section

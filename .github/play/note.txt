@@ -1,18 +1,16 @@
 <it-IT>
-• Android Auto: copertine, "Continua ad ascoltare" in Home, puntate nuove anche ad app chiusa
-• Equalizzatore a 10 bande per musica, parlato e radio
-• Podcast preferiti con le loro novità
-• Audiolibri: libreria più veloce, durata e serie da Audible, menu per la serie intera, progressi al sicuro
-• "Ordine e vista" in ogni sezione, lettore più leggibile
-• Sincronizzazione e salvataggi più solidi
-• La puntata riprende se la rete la interrompe
+• Aspetto nuovo: icona, carattere, colori e barra in basso
+• Sezioni in quattro riquadri con le ultime copertine ascoltate
+• Il lettore prende i colori della copertina
+• Se cade la rete, puntate e audiolibri ripartono da soli dallo stesso punto
+• Android Auto: velocità giusta per ogni podcast e libro, niente "Ripeti" rimasto dalla musica
+• Timer con manopola, bassi e alti, vai a un punto, testo che segue la voce
 </it-IT>
 <en-US>
-• Android Auto: cover grid, "Continue listening" on Home, new episodes even with the app closed
-• 10-band equalizer for music, talk and radio
-• Favorite podcasts with their own new episodes
-• Audiobooks: faster library, length and series from Audible, menu for whole series, safer progress
-• "Order and view" in every section, clearer player
-• More reliable sync and saving
-• An episode resumes if the network cuts it off
+• New look: icon, typeface, colors and bottom bar
+• Sections as four tiles with the last covers you listened to
+• The player takes the colors of the cover
+• If the network drops, episodes and audiobooks resume by themselves from the same point
+• Android Auto: the right speed for each podcast and book, no "Repeat" left over from music
+• Sleep timer dial, bass and treble, go to a point, text that follows the voice
 </en-US>
