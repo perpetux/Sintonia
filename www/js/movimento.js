@@ -7,6 +7,24 @@
 'use strict';
 function fermo() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
+/* ---------- cambio di sezione: il riquadro toccato si allarga e scopre la sezione aperta ----------
+   Il browser fotografa la schermata di prima (foglio compreso) e la nuova si vede dal riquadro che cresce.
+   Dove manca (WebView vecchie) o con le animazioni tolte la schermata cambia e basta. */
+function scopri(da, cambia) {
+  if (fermo() || !document.startViewTransition) return cambia();
+  var q = da.getBoundingClientRect(), radice = document.documentElement, t;
+  da.style.viewTransitionName = 'riquadro'; radice.classList.add('scopre');
+  function fine() { da.style.viewTransitionName = ''; radice.classList.remove('scopre'); }
+  t = document.startViewTransition(function () { da.style.viewTransitionName = ''; return cambia(); });
+  t.ready.then(function () {
+    function m(k, o, p) { radice.animate(k, Object.assign({ fill: 'both', pseudoElement: p }, o)); }
+    m([{ clipPath: 'inset(' + [q.top, innerWidth - q.right, innerHeight - q.bottom, q.left].map(function (x) { return Math.max(0, x) + 'px'; }).join(' ') + ' round 20px)' },
+      { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 380, easing: 'cubic-bezier(.3,.1,.1,1)' }, '::view-transition-new(root)');
+    m([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.12)' }], { duration: 200, easing: 'ease-out' }, '::view-transition-old(riquadro)');
+  }).catch(function () {});
+  return t.finished.then(fine, fine);
+}
+
 /* ---------- sagome di caricamento ---------- */
 function sagomeRighe(n) {
   var h = ''; for (var i = 0; i < (n || 7); i++) h += '<div class="riga"><div class="c"></div><div class="t"><i style="width:' + [62, 48, 71, 55][i % 4] + '%"></i><i style="width:' + [34, 41, 28][i % 3] + '%"></i></div></div>';

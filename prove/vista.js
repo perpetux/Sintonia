@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.waitForSelector('text=Importazione finita', { timeout: 20000 });
   await pg.evaluate(() => { nascondiFoglio(); STRATI = []; foglioAperto = false; render(); }); await att(400);
   // tasto in basso: nome della sezione con la freccia
-  v('scheda della libreria col nome della sezione', await pg.evaluate(() => { const b = document.querySelector('#schede [data-v="libreria"]'); return b.textContent.trim() === 'Podcast' && !!b.querySelector('.sez-su'); }));
+  v('scheda della libreria col nome della sezione', await pg.evaluate(() => { const b = document.querySelector('#schede [data-v="libreria"]'); return b.textContent.trim() === 'Podcast' && b.querySelectorAll('.sez-q i').length === 4 && b.querySelector('.sez-q i').className === 'acc'; }));
   await pg.click('#schede [data-v="libreria"]'); await att(500);
   v('tocco sulla scheda già aperta (in cima): scelta della sezione', await pg.evaluate(() => !!document.querySelector('#foglio.aperto [data-a="vaiSezione"]')));
   await pg.evaluate(() => chiudiFoglio()); await att(400);

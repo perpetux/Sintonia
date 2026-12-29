@@ -64,6 +64,16 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
     if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
   }
   function posa(cambia) { var b = nav.querySelector('button.on'); collina(nav, b, b && b.querySelector('span'), cambia === true); }
+  // I quadratini si accendono uno dopo l'altro all'apertura e a ogni cambio di sezione; se la barra viene ridisegnata nel mezzo riprendono da lì.
+  var accesi = 0, sezPrima = null;
+  function accendi() {
+    if (fermo()) return;
+    var passato = performance.now() - accesi;
+    nav.querySelectorAll('.sez-q i').forEach(function (q, i) {
+      q.animate([{}, { background: 'var(--segno)', opacity: 1, transform: 'scale(1.3)', offset: .4 }, {}], { duration: 420, delay: i * 110, easing: 'ease-out' }).currentTime = passato;
+    });
+  }
+  function daAccendere(tra) { accesi = performance.now() + (fermo() ? 0 : tra); accendi(); }
   function posti() { var o = {}; nav.querySelectorAll('button').forEach(function (b) { o[b.dataset.v] = { x: b.offsetLeft, on: b.classList.contains('on') }; }); return o; }
   renderSchede = function () {
     var prima = posti(); base.apply(this, arguments); posa(true);
@@ -79,6 +89,8 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
         icona.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 0 }], { duration: 200, easing: CURVA });
       } else icona.animate([{ transform: 'translateY(-26px)', opacity: 0, offset: 0 }, { opacity: 1, offset: .5 }], tempo);
     });
+    if (sezPrima !== null && sezPrima !== S.imp.sezione) daAccendere(260); else if (performance.now() - accesi < 800) accendi();
+    sezPrima = S.imp.sezione;
     var top = V.pila[V.pila.length - 1], ora = V.scheda + '|' + S.imp.sezione + '|' + V.pila.length + '|' + (top ? top.tipo + top.id : '');
     if (ora !== pagina) { pagina = ora; requestAnimationFrame(alto); }
     var n = tutteNuove().length, c = nav.querySelector('[data-v="novita"] svg');
@@ -87,6 +99,7 @@ var SEZIONI = ['podcast', 'libri', 'radio', 'musica'];
   };
   window.addEventListener('resize', posa);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { posa(); });
+  setTimeout(function () { daAccendere(0); }, 900);
 
   /* ---------- scorrere di lato sulla barra: sezione accanto ---------- */
   var g = null;

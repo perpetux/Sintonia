@@ -16,6 +16,8 @@ const { chromium } = require('playwright'); const path = require('path');
   const leggi = () => pg.evaluate(() => { const o = {}; document.querySelectorAll('#foglio .sezioni button').forEach(q => { const r = q.getBoundingClientRect(); o[q.dataset.v] = { n: q.querySelectorAll('.vent .cop').length, img: q.querySelectorAll('.vent img:not(.rotta)').length, on: q.classList.contains('on'), t: q.querySelector('small').textContent, w: Math.round(r.width), h: Math.round(r.height), dentro: r.right <= innerWidth && r.bottom <= innerHeight, tagliato: [...q.querySelectorAll('b,small')].some(x => x.scrollWidth > x.clientWidth + 1) }; }); return o; });
   const foto = n => process.argv[2] ? pg.screenshot({ path: path.join(process.argv[2], 'foglio-' + n + '.png') }) : null;
 
+  await att(700); const acc = await pg.evaluate(() => document.getAnimations().filter(a => a.effect.target.parentNode && a.effect.target.parentNode.className === 'sez-q').length);
+  v('all\'apertura i quadratini si accendono', acc === 4, acc); await foto('accende');
   await pg.evaluate(() => AZ.sezioni()); await att(1200);
   let s = await leggi(); await foto('vuoto');
   v('senza contenuti: quattro riquadri, nessuna copertina finta', Object.keys(s).length === 4 && !s.podcast.n && !s.libri.n && !s.radio.n, s);
@@ -41,10 +43,19 @@ const { chromium } = require('playwright'); const path = require('path');
   v('segnata solo la sezione aperta', s.podcast.on && !s.libri.on && !s.radio.on && !s.musica.on, s);
   v('riquadri uguali, dentro lo schermo, scritte intere', Object.values(s).every(x => x.dentro && !x.tagliato && x.w === s.podcast.w && x.h === 124), s);
   await pg.evaluate(() => document.documentElement.setAttribute('data-tema', 'scuro')); await att(200); await foto('scuro');
-  await pg.tap('#foglio [data-v="libri"]'); await att(700);
+  // il passaggio è rallentato per guardarlo a metà
+  await pg.evaluate(() => { const o = Element.prototype.animate; window._mosse = []; Element.prototype.animate = function (k, x) { if (x && /view-transition/.test(x.pseudoElement || '')) { _mosse.push(x.pseudoElement); x.duration *= 5; } return o.call(this, k, x); }; });
+  await pg.tap('#foglio [data-v="libri"]');
+  for (let i = 0; i < 5; i++) { await att(i ? 260 : 200); await foto('scopre-' + i); }
+  v('il riquadro si allarga sulla sezione nuova', await pg.evaluate(() => _mosse.length === 2 && S.imp.sezione === 'libri'), await pg.evaluate(() => _mosse));
+  await att(1700);
+  v('quadratini: acceso quello degli audiolibri', await pg.evaluate(() => [...document.querySelectorAll('#schede .sez-q i')].findIndex(x => x.className === 'acc') === 1 && document.querySelectorAll('#schede .sez-q .acc').length === 1));
+  v('finito il passaggio non resta niente', await pg.evaluate(() => !document.documentElement.classList.contains('scopre') && getComputedStyle(document.querySelector('#foglio')).transitionDuration !== '0s'));
   v('tocco: passa agli audiolibri', await pg.evaluate(() => S.imp.sezione === 'libri' && !foglioAperto));
   await pg.setViewportSize({ width: 320, height: 640 }); await pg.evaluate(() => AZ.sezioni()); await att(700); s = await leggi(); await foto('stretto');
   v('schermo di 320: ci sta, segnata Audiolibri', s.libri.on && Object.values(s).every(x => x.dentro && !x.tagliato), s);
+  await pg.emulateMedia({ reducedMotion: 'reduce' }); await pg.evaluate(() => { _mosse = []; }); await pg.tap('#foglio [data-v="radio"]'); await att(400);
+  v('animazioni tolte: cambia e basta', await pg.evaluate(() => S.imp.sezione === 'radio' && !foglioAperto && !_mosse.length));
   v('nessun errore', !err.length, err);
   console.log(ok ? 'TUTTO OK' : 'CI SONO ERRORI'); await b.close(); process.exit(ok ? 0 : 1);
 })();

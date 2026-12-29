@@ -308,11 +308,14 @@ function foglioRadio(r, nuova) {
 var AZR = {
   vaiSezione: function (el) {
     var v = el.dataset.v;
-    chiudiFoglio().then(function () {
-      if (v === S.imp.sezione) return;
-      S.imp.sezione = v; salvaStato(); V.sel = null; VR.f = 'pref'; VR.sotto = null; M.pila = [];
-      vaiScheda('libreria');
-    });
+    function vai() {
+      return chiudiFoglio().then(function () {
+        if (v === S.imp.sezione) return;
+        S.imp.sezione = v; salvaStato(); V.sel = null; VR.f = 'pref'; VR.sotto = null; M.pila = [];
+        vaiScheda('libreria');
+      });
+    }
+    if (v !== S.imp.sezione && el.closest && el.closest('.sezioni')) scopri(el, vai); else vai();
   },
   radioFiltro: function (el) {
     VR.f = el.dataset.v; VR.sotto = null; if (V.sel) V.sel = null;

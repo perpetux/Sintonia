@@ -255,9 +255,10 @@ h3.sez button { color: var(--segno); font-weight: 700; letter-spacing: .04em; te
 #schede { display: flex; justify-content: space-around; padding: 6px 4px calc(8px + var(--bot)); border-top: 1px solid var(--linea); background: var(--carta); }
 #schede button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink2); min-width: 60px; height: 52px; justify-content: center; position: relative; }
 #schede button.on { color: var(--segno); }
-#schede button.sez span { display: inline-flex; align-items: center; gap: 2px; max-width: 84px; }
-#schede .sez-su { display: inline-flex; opacity: .7; }
-#schede .sez-su svg { display: block; }
+#schede button.sez span { display: inline-flex; align-items: center; gap: 7px; max-width: 84px; }
+#schede .sez-q { display: grid; grid-template-columns: 6px 6px; gap: 2.5px; flex: none; }
+#schede .sez-q i { width: 6px; height: 6px; border-radius: 2px; background: var(--ink2); opacity: .42; }
+#schede .sez-q .acc { background: var(--segno); opacity: 1; }
 #schede button em { position: absolute; top: 2px; left: 50%; margin-left: 6px; font-style: normal; background: var(--arancio); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; line-height: 16px; }
 
 /* lettore a tutto schermo */
@@ -287,6 +288,7 @@ h3.sez button { color: var(--segno); font-weight: 700; letter-spacing: .04em; te
 #velo.aperto { opacity: 1; pointer-events: auto; }
 #foglio { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-width: 640px; margin: 0 auto; background: var(--bianco); border-radius: 24px 24px 0 0; padding: 8px 18px calc(18px + var(--bot)); max-height: 88vh; max-height: 88dvh; overflow-y: auto; transform: translateY(105%); transition: transform .26s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -10px 40px #0002; }
 #foglio.aperto { transform: none; }
+#foglio:not(.aperto) { box-shadow: none; }
 #foglio .maniglia-f { width: 40px; height: 5px; border-radius: 3px; background: var(--linea); margin: 0 auto 10px; }
 #foglio h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 4px; }
 #foglio .sotto { color: var(--ink2); font-size: 13px; margin-bottom: 12px; }
@@ -1145,3 +1147,8 @@ button:active .coperchio { transform: translateY(-1.5px) rotate(14deg); }
 .on .vent .v1 { transform: rotate(17deg) translate(2px, -5px); }
 .on .vent .v3 { transform: rotate(-13deg) translate(-7px, 1px); }
 @media (max-width: 359px) { .vent { transform: scale(.8); transform-origin: 100% 0; } }
+
+/* cambio di sezione dal foglio: il riquadro si allarga (scopri() in movimento.js) */
+.scopre::view-transition { pointer-events: none; }
+.scopre::view-transition-old(root), .scopre::view-transition-new(root), .scopre::view-transition-group(riquadro), .scopre::view-transition-old(riquadro) { animation: none; mix-blend-mode: normal; }
+.scopre #foglio, .scopre #velo { transition: none; }

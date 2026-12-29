@@ -886,8 +886,9 @@ function renderSchede() {
   var n = tutteNuove().length, on = schedaAttiva();
   $('#schede').innerHTML = schedeSezione().map(function (t) {
     var badge = t[0] === 'novita' && n ? '<em>' + (n > 99 ? '99+' : n) + '</em>' : t[0] === 'download' && Object.keys(S.dl).length ? '<em>' + Object.keys(S.dl).length + '</em>' : '';
-    var su = t[0] === 'libreria' ? '<i class="sez-su">' + I('su', 12, 2.6) + '</i>' : '';
-    return '<button class="' + (on === t[0] ? 'on' : '') + (su ? ' sez' : '') + '" data-a="scheda" data-v="' + t[0] + '"' + (su ? ' aria-label="' + esc(t[2] + ' · ' + T('Sezioni')) + '"' : '') + '>' + I(t[1], 22) + '<span>' + t[2] + su + '</span>' + badge + '</button>';
+    // quattro quadratini = il foglio Sezioni in piccolo, acceso quello della sezione aperta
+    var su = t[0] === 'libreria' ? '<i class="sez-q">' + ['podcast', 'libri', 'radio', 'musica'].map(function (x) { return '<i' + (x === (S.imp.sezione || 'podcast') ? ' class="acc"' : '') + '></i>'; }).join('') + '</i>' : '';
+    return '<button class="' + (on === t[0] ? 'on' : '') + (su ? ' sez' : '') + '" data-a="scheda" data-v="' + t[0] + '"' + (su ? ' aria-label="' + esc(t[2] + ' · ' + T('Sezioni')) + '"' : '') + '>' + I(t[1], 22) + '<span>' + su + t[2] + '</span>' + badge + '</button>';
   }).join('');
 }
 /* pressione lunga sulla Libreria = scelta della sezione */
