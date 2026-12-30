@@ -85,6 +85,14 @@ const path = require('path');
   risposta = rel('1.5.0', 170, { prerelease: true });
   await pg.evaluate(() => document.querySelector('[data-a="aggCerca"]').click()); await att(600);
   v('pre-release ignorata', /Nessun aggiornamento/.test(await testo()));
+  // build di prova: legge la pre-release "ultima", con il numero di build nel nome
+  const ult = { tag_name: 'ultima', draft: false, prerelease: true, assets: [{ name: 'sintonia-9.4.0-170.apk', size: 34603008, browser_download_url: 'https://github.com/perpetux/Sintonia/releases/download/ultima/sintonia-9.4.0-170.apk' }] };
+  await pg.route(/api\.github\.com\/repos\/perpetux\/Sintonia\/releases\/tags\/ultima$/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(ult) }));
+  await pg.evaluate(() => { DI_PROVA = true; document.querySelector('[data-a="aggCerca"]').click(); }); await att(600);
+  v('build di prova: trova la pre-release', /Nuova versione 9\.4\.0 \(170\)/.test(await testo()), await testo());
+  await pg.evaluate(() => { BUILD = '170'; render(); document.querySelector('[data-a="aggCerca"]').click(); }); await att(600);
+  v('build di prova già aggiornata: nessun aggiornamento', /Nessun aggiornamento/.test(await testo()));
+  await pg.evaluate(() => { DI_PROVA = false; BUILD = '160'; AGG.nuova = null; render(); });
   // 1.10.0 > 1.9.0
   v('confronto delle versioni', await pg.evaluate(() => versioneMaggiore('1.10.0', '1.9.3') && !versioneMaggiore('9.4.0', '9.4.0') && !versioneMaggiore('1.3.9', '9.4.0')));
   // GitHub non risponde

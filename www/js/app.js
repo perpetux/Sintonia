@@ -3,6 +3,7 @@
 
 var VERSIONE = '1.5.0';
 var BUILD = ''; // numero della build, messo da GitHub Actions
+var DI_PROVA = false; // true nelle build di main (GitHub Actions): si aggiornano dalla pre-release "ultima"
 var CANALE = 'github'; // 'play' nelle versioni per il Play Store (tag v*)
 var SEZIONI_PROSSIME = false;
 var V = { sel: null, scheda: 'libreria', pila: [], riordina: false, riordinaCart: false, cartella: null, filtroEp: 'tutte', quanteEp: 80, cerca: { q: '', ris: null }, top: { gen: 0, ris: {}, car: false }, anteprima: null, liberi: 0, aggiornando: false, timerFine: 0, timerEp: false };
