@@ -4,6 +4,7 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- Episode lists follow the player live: time left and progress bar always match where you are; the real length of the file is kept over the one declared by the feed; a finished episode starts again from the beginning
 - Tapping a podcast or a book, its cover grows into the page, and shrinks back when you return
 - New: "Remove from New" for one episode, several or all, without archiving them; the dot on the cover goes off too
 - The Android notification of an episode goes away when you remove it from New, archive it, play it or open its podcast
