@@ -1027,7 +1027,8 @@ function ascolta(eid, pos, auto) { // auto = scelta dalla riproduzione intellige
     if (vec) {
       salvaPuntata(vec);
       // interrotta a metà da un'altra puntata: torna in cima alla coda, come in Pocket Casts
-      if (eraNelLettore && !vec.ascoltata && vec.pos > 10 && (!vec.dur || vec.pos < vec.dur - 30)) S.coda = [vec.id].concat(S.coda.filter(function (x) { return x !== vec.id && x !== eid; }));
+      if (quasiFinita(vec)) finitaNativa(vec); // lasciata sui saluti finali: è ascoltata
+      else if (eraNelLettore && !vec.ascoltata && vec.pos > 10 && (!vec.dur || vec.pos < vec.dur - 30)) S.coda = [vec.id].concat(S.coda.filter(function (x) { return x !== vec.id && x !== eid; }));
     }
   }
   S.corrente = eid;
@@ -1039,6 +1040,8 @@ function ascolta(eid, pos, auto) { // auto = scelta dalla riproduzione intellige
   prepara(e, true, pos);
   render();
 }
+/* mancano meno di 30 s alla fine del file (durata vera, non quella del feed) */
+function quasiFinita(e) { return !e.ascoltata && !!e.durV && e.dur > 120 && e.pos >= e.dur - 30; }
 /* segnata come ascoltata a mano: se è quella nel lettore (in pausa o no) si ferma e il lettore si svuota, come in Pocket Casts */
 function segnaFatta(e) {
   if (e.id === S.corrente) {
@@ -1069,6 +1072,7 @@ Lettore.on('stato', function (d) {
   if (musicaStato(d)) return;
   if (libroStato(d)) return;
   var e = S.corrente && puntata(S.corrente);
+  if (d.id && d.id !== S.corrente && d.playing) passatoDaSolo();
   if (!e || (d.id && d.id !== e.id)) return;
   // come radio e musica conta playWhenReady (vuole), non solo "suona davvero": dal tocco alla partenza c'è la rotellina
   var p = (d.vuole != null ? !!d.vuole : !!d.playing) && !d.finito && !d.inattivo, c = !!d.caricamento && p;
@@ -1084,6 +1088,18 @@ Lettore.on('stato', function (d) {
   if (Date.now() - ultimoSalvataggio > 15000 || cambiato && !playing) { ultimoSalvataggio = Date.now(); salvaPuntata(e); }
   if (cambiato) aggiornaPlay(); else aggiornaTempo();
 });
+/* il servizio è passato da solo a un'altra puntata mentre l'app era viva: se dopo 3 s è ancora così l'app lo segue
+   (subito no: durante un cambio fatto dall'app arrivano ancora stati della puntata di prima) */
+var tPassato = 0;
+function passatoDaSolo() {
+  if (tPassato) return;
+  tPassato = setTimeout(function () {
+    Lettore.stato().then(function (st) {
+      if (!st || !st.playing || altroOra() || !st.id || st.id === S.corrente || !puntata(String(st.id))) return;
+      return finiteNative().then(function () { if (window.adottaNativo && !altroOra()) adottaNativo(st); });
+    }).catch(function () {}).then(function () { tPassato = 0; });
+  }, 3000);
+}
 // "finita" conta solo per quello che è in ascolto (un evento in ritardo di un altro elemento non segna niente)
 Lettore.on('fine', function (d) {
   var id = d && d.id ? String(d.id) : '', t = id.charAt(0);
@@ -1096,10 +1112,13 @@ Lettore.on('fine', function (d) {
   }
   // una puntata è finita solo vicino alla fine: un "finito" spurio appena caricata (stato rimasto da prima) non conta
   var e = !altroOra() && S.corrente && puntata(S.corrente);
-  if (e && e.dur > 120 && (e.pos || 0) < e.dur - 60) return;
+  // (salvo che il lettore sia davvero fermo sulla fine di questa puntata: la durata stimata in streaming può essere troppo lunga)
+  var lontana = !!e && e.dur > 120 && (e.pos || 0) < e.dur - 60;
   if (!e) { finita(); return; }
   Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {
     var ora = st && st.pronto && st.id ? String(st.id) : '';
+    if (e.ascoltata || S.corrente !== e.id) return;
+    if (lontana && !(ora === e.id && st.finito && st.pos > 10)) return;
     if (ora && ora !== e.id && ora.charAt(0) === 'e' && S.corrente === e.id) { finitaNativa(e); if (window.adottaNativo) adottaNativo(st); return; }
     finita();
   });
