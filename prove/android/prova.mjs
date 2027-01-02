@@ -421,23 +421,37 @@ await prova('Rete che cade', async () => {
   await cmd('lento=20000'); await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Sei'); window._n = S.ep[p.id][0].id; ascolta(_n); }); for (let k = 0; k < 4; k++) { await aspetta(4000); console.log('rete: partenza ' + k, JSON.stringify(await js(() => Lettore.stato())), JSON.stringify(await js(() => [S.corrente === _n, playing, inCarica, S.libroOra, S.radioOra, !!S.musicaOra]))); }
   console.log('rete: registro', JSON.stringify(await js(() => window._l2)));
   v('parte in streaming', await fino(() => Lettore.stato().then(s => s.id === _n && s.playing && s.pos > 1), 30000)); // l'audio vero, non solo la richiesta di partire console.log('rete: partita', JSON.stringify(await js(() => Lettore.stato())), await js(() => S.corrente === _n));
-  await cmd('audioGiu=1'); await js(() => Lettore.vai(400)); await aspetta(1500); console.log('rete: dopo il salto', JSON.stringify(await js(() => Lettore.stato())), await js(() => puntata(_n).pos));
+  await cmd('audioGiu=1'); await js(() => Lettore.viaAscolto(_n) || Lettore.vai(400)); await aspetta(1500); console.log('rete: dopo il salto', JSON.stringify(await js(() => Lettore.stato())), await js(() => puntata(_n).pos));
   await aspetta(13500); foto('rete-giu'); const giu = await js(() => [playing, inCarica, puntata(_n).pos]); console.log('rete: giù', JSON.stringify(await js(() => Lettore.stato())));
   v('rete giù: si vede il caricamento, non un errore', giu[0] && giu[1], giu);
   await cmd('audioGiu=0&lento=0');
   v('torna la rete: riparte da sola dallo stesso punto', await fino(() => Lettore.stato().then(s => s.playing && s.pos > 398 && s.pos < 450), 40000), await js(() => Lettore.stato()));
   // attesa lunga (già ai 30 s fra un tentativo e l'altro): il telefono che cambia rete fa riprovare subito
-  await cmd('audioGiu=1'); await js(() => Lettore.vai(200)); await aspetta(48000); await cmd('audioGiu=0'); sh('svc wifi disable');
+  await cmd('audioGiu=1'); await js(() => Lettore.viaAscolto(_n) || Lettore.vai(200)); await aspetta(48000); await cmd('audioGiu=0'); sh('svc wifi disable');
   v('il telefono torna in rete: riprova subito', await fino(() => Lettore.stato().then(s => s.playing && s.pos > 198 && s.pos < 250), 14000), await js(() => Lettore.stato()));
   sh('svc wifi enable'); await aspetta(1500); console.log('rete: registro del lettore', (await js(() => Lettore.registro())).slice(-1500));
   // pausa mentre si aspetta: non deve ripartire da sola
-  await cmd('audioGiu=1'); await js(() => Lettore.vai(300)); await aspetta(6000); await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=0'); await aspetta(14000);
+  await cmd('audioGiu=1'); await js(() => Lettore.viaAscolto(_n) || Lettore.vai(300)); await aspetta(6000); await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=0'); await aspetta(14000);
   const fermo = await js(() => Lettore.stato()); v('in pausa durante l\'attesa: resta in pausa', !fermo.playing && !fermo.vuole && !fermo.caricamento, fermo);
   await js(() => AZ.pp()); v('poi il tasto play riparte da lì', await fino(() => playing && puntata(_n).pos > 295 && puntata(_n).pos < 340, 20000), await js(() => [playing, inCarica, puntata(_n).pos]));
   // con lo schermo spento
-  await cmd('audioGiu=1'); await js(() => Lettore.vai(500)); sh('input keyevent 26'); await aspetta(12000); await cmd('audioGiu=0'); await aspetta(25000);
+  await cmd('audioGiu=1'); await js(() => Lettore.viaAscolto(_n) || Lettore.vai(500)); sh('input keyevent 26'); await aspetta(12000); await cmd('audioGiu=0'); await aspetta(25000);
   const buio = media(); v('schermo spento: riparte da sola', inRiproduzione() && buio.pos > 498000, buio); sh('input keyevent 26'); sh('input keyevent 82'); sh('wm dismiss-keyguard'); await aspetta(1500);
-  await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=1'); await js(() => Lettore.vai(100)); await aspetta(14000); await cmd('audioGiu=0'); sh('input keyevent 126'); v('anche col tasto delle cuffie', await fino(() => playing, 15000), await js(() => [playing, puntata(_n).pos])); await js(() => Lettore.pausa());
+  await js(() => Lettore.pausa()); await aspetta(800); await cmd('audioGiu=1'); await js(() => Lettore.viaAscolto(_n) || Lettore.vai(100)); await aspetta(14000); await cmd('audioGiu=0'); sh('input keyevent 126'); v('anche col tasto delle cuffie', await fino(() => playing, 15000), await js(() => [playing, puntata(_n).pos])); await js(() => Lettore.pausa());
+});
+await prova('Copia durante l\'ascolto', async () => {
+  const copie = () => sh(`run-as ${PK} ls -l cache/ascolto`), file = id => new RegExp(id + '\\.audio').test(copie());
+  await js(() => { S.imp.fineCoda = 'ferma'; S.coda = []; });
+  const id = await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Sette'); window._k = S.ep[p.id][0].id; ascolta(_k); return _k; });
+  await fino(() => playing && !inCarica, 15000); await js(() => Lettore.vai(300)); await aspetta(6000);
+  const grande = () => +((new RegExp('\\s(\\d+)\\s\\d{4}-.*' + id + '\\.audio').exec(copie()) || [])[1] || 0); const g = grande(); v('la puntata in streaming si copia tutta', g > 4000000, copie());
+  await js(() => Lettore.pausa()); await aspetta(1500); await cmd('audioGiu=1'); const prima = await js(() => puntata(_k).pos);
+  sh(`am force-stop ${PK}`); await aspetta(1500); avvia(); await aspetta(6000); await collega(); await misura(); await js(id => { window._k = id; AZ.pp(); }, id);
+  v('server spento e lettore chiuso: riprende dalla copia, stesso punto', await fino(p => Lettore.stato().then(s => s.playing && s.pos >= p - 2 && s.pos < p + 15), 15000, prima), [prima, await js(() => Lettore.stato())]);
+  await js(() => { S.imp.fineCoda = 'ferma'; Lettore.vai(puntata(_k).dur - 6); }); v('finita: ascoltata', await fino(() => puntata(_k).ascoltata, 20000)); await aspetta(1000); v('finita: copia cancellata', !file(id), copie());
+  await cmd('audioGiu=0'); sh(`run-as ${PK} sh -c 'echo x > cache/ascolto/evecchia.audio; echo {} > cache/ascolto/evecchia.json; echo {} > cache/ascolto/erecente.json; touch -t 202601010000 cache/ascolto/evecchia.audio cache/ascolto/evecchia.json'`);
+  const c0 = copie(); sh(`am force-stop ${PK}`); await aspetta(1500); avvia(); await aspetta(6000); await collega(); await misura();
+  v('copia non ascoltata da giorni: cancellata da sola, la recente resta', /evecchia/.test(c0) && !/evecchia/.test(copie()) && /erecente/.test(copie()), [c0, copie()]);
 });
 await prova('Testo grande', async () => {
   sh('settings put system font_scale 1.3'); await aspetta(3500); avvia(); await aspetta(2500); await collega(); await misura();
