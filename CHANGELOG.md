@@ -4,6 +4,7 @@ Versioned releases are published on [GitHub Releases](https://github.com/perpetu
 Every change on `main` also produces a test build ("latest build").
 
 ## Unreleased
+- Streaming episodes are kept on the phone while you listen: resuming hours later continues from exactly the same point, even if the podcast changes its ads, and without network. The copy is deleted when the episode ends, or after 3 days without listening
 - Finished episodes are marked as played also when the feed or the stream declares a wrong length, when the next one starts by itself, or when you leave them in the last 30 seconds
 - Episode lists follow the player live: time left and progress bar always match where you are; the real length of the file is kept over the one declared by the feed; a finished episode starts again from the beginning
 - Tapping a podcast or a book, its cover grows into the page, and shrinks back when you return

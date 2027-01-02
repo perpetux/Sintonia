@@ -188,6 +188,7 @@ public class ControlloWorker extends Worker {
     @Override
     public Result doWork() {
         Context c = getApplicationContext();
+        Ascolto.pulisci(c);
         File conf = new File(c.getFilesDir(), "avvisi.json");
         File visti = new File(c.getFilesDir(), "avvisi-visti.json");
         if (!conf.exists()) return Result.success();

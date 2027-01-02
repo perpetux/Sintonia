@@ -496,6 +496,10 @@ public class PlayerPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Puntata ascoltata o archiviata: via la copia tenuta durante lo streaming (Ascolto). */
+    @PluginMethod
+    public void viaAscolto(PluginCall call) { Ascolto.via(getContext(), call.getString("id", "")); call.resolve(); }
+
     /** Puntate finite ad app ferma dopo le quali il servizio è passato alla seguente (PlaybackService.FINITE): lette e svuotate. */
     @PluginMethod
     public void finite(PluginCall call) {
