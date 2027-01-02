@@ -77,15 +77,15 @@ await prova('Riproduzione', async () => {
 });
 await prova('Fine della puntata', async () => {
   await js(() => { window._fc = S.imp.fineCoda; S.imp.fineCoda = 'ferma'; S.coda = []; const p = Object.values(S.podcast).find(p => p.titolo === 'Due'); window._f = S.ep[p.id].slice(0, 3).map(e => e.id); });
-  const aFine = async i => { await js(i => { ascolta(_f[i]); }, i); await fino(i => playing && !inCarica && puntata(_f[i]).durV, 15000, i); await aspetta(1500); const d = await js(i => puntata(_f[i]).dur, i); await js(d => Lettore.vai(d - 8), d); return d; };
-  const d = await aFine(0); v('finita: ascoltata', await fino(() => puntata(_f[0]).ascoltata && !playing, 20000), await js(() => [puntata(_f[0]).pos, puntata(_f[0]).dur, playing]));
+  const aFine = async i => { await js(i => { ascolta(_f[i]); S.coda = []; salvaStato(); }, i); /* la puntata interrotta torna in coda e partirebbe dopo */ await fino(i => playing && !inCarica && puntata(_f[i]).durV, 15000, i); await aspetta(1500); const d = await js(i => puntata(_f[i]).dur, i); await js(d => Lettore.vai(d - 8), d); return d; };
+  const d = await aFine(0); v('finita: ascoltata', await fino(() => puntata(_f[0]).ascoltata && !playing, 20000), await js(() => [S.corrente, S.coda, _f.map(x => puntata(x).ascoltata), puntata(_f[0]).pos, puntata(_f[0]).dur, playing]));
   // il feed dichiara 400 s in più: la fine è quella vera
   await js(d => { puntata(_f[1]).dur = d + 400; scriviAutoOra(); }, d); await aspetta(1000); await aFine(1);
-  v('durata del feed troppo lunga: ascoltata', await fino(() => puntata(_f[1]).ascoltata && !playing, 25000), await js(() => [puntata(_f[1]).pos, puntata(_f[1]).dur, playing]));
+  v('durata del feed troppo lunga: ascoltata', await fino(() => puntata(_f[1]).ascoltata && !playing, 25000), await js(() => [S.corrente, S.coda, _f.map(x => puntata(x).ascoltata), puntata(_f[1]).pos, puntata(_f[1]).dur, playing]));
   // scaricata, schermo spento
   await js(d => { puntata(_f[2]).dur = d + 400; scriviAutoOra(); scarica(puntata(_f[2])); }, d); await fino(() => puntata(_f[2]).file, 30000); await aFine(2);
   sh('input keyevent 26'); await aspetta(14000); sh('input keyevent 26'); sh('input keyevent 82'); sh('wm dismiss-keyguard'); await aspetta(2500);
-  v('scaricata, schermo spento: ascoltata', await fino(() => puntata(_f[2]).ascoltata && !playing, 8000), await js(() => [puntata(_f[2]).pos, puntata(_f[2]).dur, puntata(_f[2]).file, playing]));
+  v('scaricata, schermo spento: ascoltata', await fino(() => puntata(_f[2]).ascoltata && !playing, 8000), await js(() => [S.corrente, S.coda, _f.map(x => puntata(x).ascoltata), puntata(_f[2]).pos, puntata(_f[2]).dur, puntata(_f[2]).file, playing]));
   v('registro: nessuna fine presa per interrotta', !/fine anticipata/.test(sh(`run-as ${PK} cat files/registro-lettore.txt`)));
   await js(() => { S.imp.fineCoda = _fc; });
 });
@@ -442,7 +442,7 @@ await prova('Rete che cade', async () => {
 await prova('Copia durante l\'ascolto', async () => {
   const copie = () => sh(`run-as ${PK} ls -l cache/ascolto`), file = id => new RegExp(id + '\\.audio').test(copie());
   await js(() => { S.imp.fineCoda = 'ferma'; S.coda = []; });
-  const id = await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Sette'); window._k = S.ep[p.id][0].id; ascolta(_k); return _k; });
+  const id = await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Sette'); window._k = S.ep[p.id][0].id; ascolta(_k); S.coda = []; salvaStato(); return _k; });
   await fino(() => playing && !inCarica, 15000); await js(() => Lettore.vai(300)); await aspetta(6000);
   const grande = () => +((new RegExp('\\s(\\d+)\\s\\d{4}-.*' + id + '\\.audio').exec(copie()) || [])[1] || 0); const g = grande(); v('la puntata in streaming si copia tutta', g > 4000000, copie());
   await js(() => Lettore.pausa()); await aspetta(1500); await cmd('audioGiu=1'); const prima = await js(() => puntata(_k).pos);
