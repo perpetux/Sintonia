@@ -485,7 +485,7 @@ public class PlaybackService extends MediaLibraryService {
         @Override public void onIsPlayingChanged(boolean si) {
             if (si) { riprovo = false; if (daQuando == 0) daQuando = System.currentTimeMillis(); reteTornata(); }
         }
-        @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { if (!vuole) fermaRete(); }
+        @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { Ascolto.vuole = vuole; if (!vuole) fermaRete(); }
         @Override public void onMediaItemTransition(MediaItem m, int motivo) {
             brano = ""; tit = ""; art = ""; riprovo = false; tentativi = 0; daQuando = 0;
             fermaRete();
@@ -495,6 +495,7 @@ public class PlaybackService extends MediaLibraryService {
             // puntata finita: di solito l'app sceglie la seguente; se entro 4 s non l'ha fatto (app chiusa, Android Auto,
             // WebView fermata dal sistema) la sceglie il servizio da auto.json
             if (st == Player.STATE_ENDED && player != null && fineAnticipata()) return;
+            if (st == Player.STATE_ENDED && player != null && player.getCurrentMediaItem() != null) Ascolto.via(PlaybackService.this, player.getCurrentMediaItem().mediaId);
             if (st == Player.STATE_ENDED && player != null) {
                 MediaItem m = player.getCurrentMediaItem();
                 if (m != null && m.mediaId.startsWith("e") && !player.getPauseAtEndOfMediaItems()) { // con il timer "a fine puntata" ci si ferma
@@ -572,7 +573,7 @@ public class PlaybackService extends MediaLibraryService {
     private final Player.Listener ascoltaRegistro = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int st) { reg("stato " + nomeStato(st) + dove()); }
         @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { reg((vuole ? "play" : "pausa") + " (" + motivoPlay(motivo) + ")" + dove()); }
-        @Override public void onMediaItemTransition(MediaItem m, int motivo) { reg("elemento " + (m != null ? m.mediaId : "-") + " (motivo " + motivo + ", " + (sulTelefono(m) ? "scaricato" : "in streaming") + ")"); }
+        @Override public void onMediaItemTransition(MediaItem m, int motivo) { reg("elemento " + (m != null ? m.mediaId : "-") + " (motivo " + motivo + ", " + (sulTelefono(m) ? "scaricato" : Ascolto.completa(PlaybackService.this, m) ? "copia completa" : "in streaming") + ")"); }
         @Override public void onPlayerError(@NonNull PlaybackException e) { reg("errore " + e.getErrorCodeName() + dove()); }
         @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo a, @NonNull Player.PositionInfo b, int motivo) {
             if (motivo == Player.DISCONTINUITY_REASON_SEEK) reg("salto " + a.positionMs / 1000 + " → " + b.positionMs / 1000 + " s");
@@ -667,6 +668,7 @@ public class PlaybackService extends MediaLibraryService {
         if (eRadio(m)) { getSharedPreferences(AutoLibreria.ULTIMI, 0).edit().putLong(m.mediaId, ora).apply(); return; }
         if (eMusica(m)) { getSharedPreferences(AutoLibreria.ULTIMI, 0).edit().putString("musica", m.mediaId + "|" + player.getCurrentPosition() + "|" + ora).apply(); return; }
         if (!m.mediaId.startsWith("e")) return;
+        Ascolto.usata(this, m.mediaId);
         getSharedPreferences(POSIZIONI, 0).edit()
                 .putString(m.mediaId, player.getCurrentPosition() + "|" + System.currentTimeMillis() + "|" + (d > 0 ? d : 0))
                 .apply();
@@ -764,8 +766,11 @@ public class PlaybackService extends MediaLibraryService {
      *  In streaming resta la stima: l'indice obbligherebbe a scaricare tutto fino al punto di ripresa. */
     private static final class SceltaSorgente implements MediaSource.Factory {
         private final MediaSource.Factory rete, locale;
+        private final Context ctx;
 
-        SceltaSorgente(DataSource.Factory dati) {
+        SceltaSorgente(Context c, DataSource.Factory base) {
+            ctx = c;
+            DataSource.Factory dati = () -> new Ascolto.Dati(ctx, base); // puntate in streaming: dalla copia in cache
             rete = new DefaultMediaSourceFactory(dati, new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true));
             locale = new DefaultMediaSourceFactory(dati, new DefaultExtractorsFactory()
                     .setConstantBitrateSeekingEnabled(true)
@@ -790,7 +795,7 @@ public class PlaybackService extends MediaLibraryService {
             Uri u = m.localConfiguration != null ? m.localConfiguration.uri : null;
             String sc = u != null ? u.getScheme() : null;
             boolean sulTelefono = "file".equals(sc) || "content".equals(sc);
-            return (sulTelefono ? locale : rete).createMediaSource(m);
+            return (sulTelefono || Ascolto.completa(ctx, m) ? locale : rete).createMediaSource(Ascolto.segnato(m));
         }
     }
 
@@ -799,6 +804,8 @@ public class PlaybackService extends MediaLibraryService {
         super.onCreate();
         apriRegistro(this);
         reg("servizio avviato");
+        Ascolto.vuole = false;
+        Ascolto.pulisci(this);
         DefaultMediaNotificationProvider avviso = new DefaultMediaNotificationProvider(this);
         avviso.setSmallIcon(R.drawable.ic_sintonia_notifica);
         setMediaNotificationProvider(avviso);
@@ -834,7 +841,7 @@ public class PlaybackService extends MediaLibraryService {
         player = new ExoPlayer.Builder(this, rendering)
                 // molti mp3 dei podcast (megaphone, con pubblicità inserita) non hanno l'intestazione Xing/Info:
                 // senza il salto a bitrate costante Media3 li considera non posizionabili e riparte sempre da 0
-                .setMediaSourceFactory(new SceltaSorgente(dati))
+                .setMediaSourceFactory(new SceltaSorgente(this, dati))
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)

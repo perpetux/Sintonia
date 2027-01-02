@@ -435,13 +435,14 @@ function podcastVisto(pid) {
 }
 function segnaAscoltata(e, si) {
   e.ascoltata = si; e.nuova = false; e.ascoltataIl = si ? Date.now() : 0;
-  if (si) { e.pos = 0; S.coda = S.coda.filter(function (x) { return x !== e.id; }); salvaStato(); }
+  if (si) { Lettore.viaAscolto(e.id); e.pos = 0; S.coda = S.coda.filter(function (x) { return x !== e.id; }); salvaStato(); }
   salvaPuntata(e);
 }
 /* archiviare (come Pocket Casts): fuori dall'elenco, da Novità e dalla coda; il file scaricato si elimina */
 function archivia(e, si) {
   e.archiviata = !!si;
   if (si) {
+    if (e.id !== S.corrente) Lettore.viaAscolto(e.id);
     e.nuova = false;
     S.coda = S.coda.filter(function (x) { return x !== e.id; });
     if (S.dl[e.id]) Scarichi.annulla(e.id);
