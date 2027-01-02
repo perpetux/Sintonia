@@ -75,6 +75,20 @@ await prova('Riproduzione', async () => {
   const fx = sh('dumpsys media.audio_flinger'); v('voce più forte: effetto attivo', /oudness/.test(fx)); await js(() => chiudiFoglio()); await aspetta(600);
   sh('input keyevent 4'); await aspetta(900); v('indietro chiude il lettore', await js(() => !lettoreAperto()));
 });
+await prova('Fine della puntata', async () => {
+  await js(() => { window._fc = S.imp.fineCoda; S.imp.fineCoda = 'ferma'; S.coda = []; const p = Object.values(S.podcast).find(p => p.titolo === 'Due'); window._f = S.ep[p.id].slice(0, 3).map(e => e.id); });
+  const aFine = async i => { await js(i => { ascolta(_f[i]); }, i); await fino(i => playing && !inCarica && puntata(_f[i]).durV, 15000, i); await aspetta(1500); const d = await js(i => puntata(_f[i]).dur, i); await js(d => Lettore.vai(d - 8), d); return d; };
+  const d = await aFine(0); v('finita: ascoltata', await fino(() => puntata(_f[0]).ascoltata && !playing, 20000), await js(() => [puntata(_f[0]).pos, puntata(_f[0]).dur, playing]));
+  // il feed dichiara 400 s in più: la fine è quella vera
+  await js(d => { puntata(_f[1]).dur = d + 400; scriviAutoOra(); }, d); await aspetta(1000); await aFine(1);
+  v('durata del feed troppo lunga: ascoltata', await fino(() => puntata(_f[1]).ascoltata && !playing, 25000), await js(() => [puntata(_f[1]).pos, puntata(_f[1]).dur, playing]));
+  // scaricata, schermo spento
+  await js(d => { puntata(_f[2]).dur = d + 400; scriviAutoOra(); scarica(puntata(_f[2])); }, d); await fino(() => puntata(_f[2]).file, 30000); await aFine(2);
+  sh('input keyevent 26'); await aspetta(14000); sh('input keyevent 26'); sh('input keyevent 82'); sh('wm dismiss-keyguard'); await aspetta(2500);
+  v('scaricata, schermo spento: ascoltata', await fino(() => puntata(_f[2]).ascoltata && !playing, 8000), await js(() => [puntata(_f[2]).pos, puntata(_f[2]).dur, puntata(_f[2]).file, playing]));
+  v('registro: nessuna fine presa per interrotta', !/fine anticipata/.test(sh(`run-as ${PK} cat files/registro-lettore.txt`)));
+  await js(() => { S.imp.fineCoda = _fc; });
+});
 await prova('Capitoli', async () => {
   await js(() => { const p = Object.values(S.podcast).find(p => p.titolo === 'Capitoli'); window._c = S.ep[p.id][0].id; ascolta(_c); });
   v('capitoli letti dal file mp3', (await fino(() => (puntata(_c).cap || []).map(c => c.n).join(), 15000)) === 'Sigla,Sponsor,Intervista', await js(() => puntata(_c).cap));
