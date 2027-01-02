@@ -1,10 +1,10 @@
 /* Aggiornamento della versione GitHub (mai in quella del Play Store): solo le Release ufficiali (tag v*, non la
-   pre-release "ultima"). Controllo a ogni apertura (e al ritorno dopo mezz'ora) → avviso con "Aggiorna ora"; riga fissa in
+   pre-release "ultima", che vale invece per le build di prova: DI_PROVA). Controllo a ogni apertura (e al ritorno dopo mezz'ora) → avviso con "Aggiorna ora"; riga fissa in
    Altro → Sintonia. Il tocco scarica l'APK (nativo: Aggiornamento.java) e apre l'installatore di Android.
    Stato in localStorage 'sintonia-agg' (non nella copia completa né in Drive: vale per questo telefono). */
 'use strict';
 
-var AGG_API = 'https://api.github.com/repos/perpetux/Sintonia/releases/latest';
+var AGG_API = 'https://api.github.com/repos/perpetux/Sintonia/releases/';
 var AggN = Plug || window.AggFinto || null; // AggFinto: prove nel browser
 var AGG = (function () { try { return JSON.parse(localStorage.getItem('sintonia-agg')) || {}; } catch (e) { return {}; } })();
 AGG.pct = -1; AGG.cerca = false; AGG.esito = '';
@@ -22,16 +22,15 @@ function aggValida(n) { return !!n && (BUILD ? n.b > +BUILD && !versioneMaggiore
 
 function aggControlla() {
   if (!aggAttivo()) return Promise.resolve(null);
-  return fetch(AGG_API, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
+  return fetch(AGG_API + (DI_PROVA ? 'tags/ultima' : 'latest'), { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then(function (r) {
     AGG.visto = Date.now(); AGG.nuova = null;
-    if (r && !r.draft && !r.prerelease) {
-      var v = String(r.tag_name || '').replace(/^v/, '');
+    if (r && !r.draft && (DI_PROVA || !r.prerelease)) {
       var a = (r.assets || []).filter(function (x) { return /^sintonia-[\d.]+-\d+\.apk$/.test(x.name); })[0];
       if (a) {
-        var n = { v: v, b: +a.name.match(/-(\d+)\.apk$/)[1], url: a.browser_download_url, mb: Math.round(a.size / 1048576) };
+        var m = a.name.match(/^sintonia-([\d.]+)-(\d+)\.apk$/), n = { v: m[1], b: +m[2], url: a.browser_download_url, mb: Math.round(a.size / 1048576) };
         if (aggValida(n)) AGG.nuova = n;
       }
     }
@@ -66,7 +65,7 @@ function aggFinito() {
   AGG.pct = -1; AGG.fatto = true; if (V.scheda === 'altro') render();
   setTimeout(function () { AGG.fatto = false; if (V.scheda === 'altro') render(); }, 1600);
 }
-function aggNome(n) { return n.v; }
+function aggNome(n) { return n.v + (DI_PROVA ? ' (' + n.b + ')' : ''); }
 var aggNascosta = 0;
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'hidden') { aggNascosta = Date.now(); return; }
@@ -91,7 +90,7 @@ function rigaAggiorna() {
   if (!aggAttivo()) return '';
   var n = aggValida(AGG.nuova) ? AGG.nuova : null;
   if (n) return '<button class="voce' + (AGG.pct >= 0 ? ' agg-scende" style="--pct:' + AGG.pct + '%' : AGG.fatto ? ' agg-fatto' : '') + '" data-a="aggInstalla">' +
-    (AGG.fatto ? I('spunta', 22).replace('<path', '<path pathLength="1"') : I('scarica', 22)) + '<span class="t">' + T('Nuova versione') + ' ' + esc(n.v) + '</span><span class="v" id="agg-v">' +
+    (AGG.fatto ? I('spunta', 22).replace('<path', '<path pathLength="1"') : I('scarica', 22)) + '<span class="t">' + T('Nuova versione') + ' ' + esc(aggNome(n)) + '</span><span class="v" id="agg-v">' +
     (AGG.pct >= 0 ? AGG.pct + '%' : T('Aggiorna ora') + ' · ' + n.mb + ' MB') + '</span></button>';
   return '<button class="voce" data-a="aggCerca"' + (AGG.cerca ? ' disabled' : '') + '>' + (AGG.cerca ? Igira('aggiorna', 22, true) : I('aggiorna', 22)) + '<span class="t">' + T('Cerca aggiornamenti') + '</span><span class="v">' +
     (AGG.cerca ? '' : esc(AGG.esito)) + '</span></button>';

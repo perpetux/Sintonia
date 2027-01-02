@@ -25,8 +25,8 @@ public class Aggiornamento {
 
     public interface Avanzamento { void pct(int p); }
 
-    // solo gli APK delle Release ufficiali di Sintonia (tag v*), con qualunque nome dell'account
-    static final String URL_OK = "^https://github\\.com/[A-Za-z0-9-]+/Sintonia/releases/download/v[0-9.]+/sintonia-[0-9.]+-[0-9]+\\.apk$";
+    // solo gli APK delle Release ufficiali di Sintonia (tag v*) o della pre-release "ultima", con qualunque nome dell'account
+    static final String URL_OK = "^https://github\\.com/[A-Za-z0-9-]+/Sintonia/releases/download/(v[0-9.]+|ultima)/sintonia-[0-9.]+-[0-9]+\\.apk$";
 
     /** Android 8+: la persona deve consentire a Sintonia di installare app. */
     static boolean puoInstallare(Context c) {

@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="README.md">English</a> ·
+  <a href="https://perpetux.it/sintonia">Sito</a> ·
   <a href="#scarica">Scarica</a> ·
   <a href="#funzioni">Funzioni</a> ·
   <a href="guide/manuale.md">Manuale</a> ·

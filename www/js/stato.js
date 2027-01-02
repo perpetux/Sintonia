@@ -261,7 +261,7 @@ function unisciPuntate(pid, nuove, primaVolta) {
     var e = v || { id: 'e' + hash(pid + '|' + n.guid), pid: pid, guid: n.guid, pos: 0, ascoltata: false, nuova: false, archiviata: false, file: '', fileBytes: 0 };
     usate[e.id] = 1; e.guid = n.guid;
     ['titolo', 'data', 'url', 'tipo', 'bytes', 'img', 'note', 'capitoli', 'stagione', 'stagioneNome', 'numero', 'persone', 'trascr'].forEach(function (k) { e[k] = n[k]; });
-    if (n.dur || !e.dur) e.dur = n.dur;
+    if (n.dur && !e.durV || !e.dur) e.dur = n.dur; // quella letta dal file non si perde: il feed spesso è impreciso
     if (!v) {
       var recente = !n.data || n.data >= (p.aggiunto || 0) && n.data > ultima - 7 * 864e5;
       // come Pocket Casts: all'iscrizione nessuna puntata è nuova; dopo, solo quelle uscite dopo l'iscrizione

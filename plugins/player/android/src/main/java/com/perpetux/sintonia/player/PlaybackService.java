@@ -531,7 +531,7 @@ public class PlaybackService extends MediaLibraryService {
         if (fileReg == null) return;
         String ora = new java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
         righeReg.addLast(ora + "  " + testo);
-        while (righeReg.size() > 150) righeReg.removeFirst();
+        while (righeReg.size() > 400) righeReg.removeFirst();
         try { ControlloWorker.scriviFile(fileReg, String.join("\n", righeReg)); } catch (Exception ignorata) { }
     }
     static synchronized void apriRegistro(Context c) {
@@ -572,7 +572,7 @@ public class PlaybackService extends MediaLibraryService {
     private final Player.Listener ascoltaRegistro = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int st) { reg("stato " + nomeStato(st) + dove()); }
         @Override public void onPlayWhenReadyChanged(boolean vuole, int motivo) { reg((vuole ? "play" : "pausa") + " (" + motivoPlay(motivo) + ")" + dove()); }
-        @Override public void onMediaItemTransition(MediaItem m, int motivo) { reg("elemento " + (m != null ? m.mediaId : "-") + " (motivo " + motivo + ")"); }
+        @Override public void onMediaItemTransition(MediaItem m, int motivo) { reg("elemento " + (m != null ? m.mediaId : "-") + " (motivo " + motivo + ", " + (sulTelefono(m) ? "scaricato" : "in streaming") + ")"); }
         @Override public void onPlayerError(@NonNull PlaybackException e) { reg("errore " + e.getErrorCodeName() + dove()); }
         @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo a, @NonNull Player.PositionInfo b, int motivo) {
             if (motivo == Player.DISCONTINUITY_REASON_SEEK) reg("salto " + a.positionMs / 1000 + " → " + b.positionMs / 1000 + " s");
@@ -595,11 +595,18 @@ public class PlaybackService extends MediaLibraryService {
         long d = player.getDuration();
         if (d > 0) durMs = Math.max(durMs, d);
     }
+    private static boolean sulTelefono(MediaItem m) {
+        String sc = m != null && m.localConfiguration != null ? m.localConfiguration.uri.getScheme() : null;
+        return "file".equals(sc) || "content".equals(sc);
+    }
     private boolean fineAnticipata() {
+        fineFalsa = ""; // ogni fine si giudica da capo: quella dopo la ripresa, anche se arriva subito, deve raggiungere l'app
         MediaItem m = player != null ? player.getCurrentMediaItem() : null;
         if (m == null || !(m.mediaId.startsWith("e") || eLibro(m)) || !m.mediaId.equals(posId) || posMs < 0) return false;
+        if (sulTelefono(m)) return false; // un file sul telefono non si interrompe: se è finito, è finito
+        // la durata del feed vale solo se il lettore non ne conosce una: spesso è più lunga di quella vera
         long attesa = durMs;
-        if (m.mediaId.startsWith("e")) attesa = Math.max(attesa, AutoLibreria.durata(this, m.mediaId));
+        if (attesa <= 0 && m.mediaId.startsWith("e")) attesa = AutoLibreria.durata(this, m.mediaId);
         if (attesa <= 0 || posMs >= attesa - 90_000) return false;
         long ora = System.currentTimeMillis();
         if (m.mediaId.equals(riprovaFineId) && ora - riprovaFineOra < 10 * 60_000) { reg("fine anticipata di nuovo: la prendo per buona"); return false; }

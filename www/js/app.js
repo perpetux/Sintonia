@@ -3,6 +3,7 @@
 
 var VERSIONE = '1.5.0';
 var BUILD = ''; // numero della build, messo da GitHub Actions
+var DI_PROVA = false; // true nelle build di main (GitHub Actions): si aggiornano dalla pre-release "ultima"
 var CANALE = 'github'; // 'play' nelle versioni per il Play Store (tag v*)
 var SEZIONI_PROSSIME = false;
 var V = { sel: null, scheda: 'libreria', pila: [], riordina: false, riordinaCart: false, cartella: null, filtroEp: 'tutte', quanteEp: 80, cerca: { q: '', ris: null }, top: { gen: 0, ris: {}, car: false }, anteprima: null, liberi: 0, aggiornando: false, timerFine: 0, timerEp: false };
@@ -262,13 +263,24 @@ function infoEp(e) {
   if (e.archiviata) s.push(T('archiviata'));
   return s.filter(Boolean).join(' · ');
 }
+function progEp(e) { return e.pos > 5 && e.dur && !e.ascoltata ? '<div class="prog"><i style="width:' + Math.min(100, e.pos / e.dur * 100) + '%"></i></div>' : ''; }
+/* durante l'ascolto la riga della puntata segue il lettore (tempo che manca e barra) senza ridisegnare la lista */
+function aggiornaRigaEp(e) {
+  document.querySelectorAll('#vista .riga[data-ek="' + e.id + '"] > .t').forEach(function (t) {
+    var i = infoEp(e), s = t.querySelector(':scope > span'), b = t.querySelector(':scope > .prog'), n = progEp(e);
+    if (s && t._info !== i) { s.innerHTML = i; t._info = i; }
+    if (!n) { if (b) b.remove(); }
+    else if (b) b.firstChild.style.width = Math.min(100, e.pos / e.dur * 100) + '%';
+    else t.insertAdjacentHTML('beforeend', n);
+  });
+}
 function rigaEp(e, conCop) {
   var p = S.podcast[e.pid] || {}, sel = V.selEp, scelta = sel && sel.ids[e.id];
   return '<div class="riga' + (e.ascoltata ? ' ascoltata' : '') + (scelta ? ' scelta' : '') + '" data-a="ep" data-id="' + e.id + '" data-ek="' + e.id + '">' +
     (sel ? '<span class="box">' + I('spunta', 16, 3) + '</span>' : '') +
     (conCop ? '<div class="c">' + cop(p) + '</div>' : '') +
     '<div class="t">' + (conCop ? '<small>' + esc(p.titolo) + '</small>' : '') + '<b>' + esc(e.titolo) + '</b><span>' + infoEp(e) + '</span>' +
-    (e.pos > 5 && e.dur && !e.ascoltata ? '<div class="prog"><i style="width:' + Math.min(100, e.pos / e.dur * 100) + '%"></i></div>' : '') +
+    progEp(e) +
     '</div>' + (sel ? '' : btnDl(e) + btnPlay(e)) + '</div>';
 }
 /* ---------- selezione delle puntate (pagina del podcast, Novità) ---------- */
@@ -1015,7 +1027,8 @@ function ascolta(eid, pos, auto) { // auto = scelta dalla riproduzione intellige
     if (vec) {
       salvaPuntata(vec);
       // interrotta a metà da un'altra puntata: torna in cima alla coda, come in Pocket Casts
-      if (eraNelLettore && !vec.ascoltata && vec.pos > 10 && (!vec.dur || vec.pos < vec.dur - 30)) S.coda = [vec.id].concat(S.coda.filter(function (x) { return x !== vec.id && x !== eid; }));
+      if (quasiFinita(vec)) finitaNativa(vec); // lasciata sui saluti finali: è ascoltata
+      else if (eraNelLettore && !vec.ascoltata && vec.pos > 10 && (!vec.dur || vec.pos < vec.dur - 30)) S.coda = [vec.id].concat(S.coda.filter(function (x) { return x !== vec.id && x !== eid; }));
     }
   }
   S.corrente = eid;
@@ -1027,6 +1040,8 @@ function ascolta(eid, pos, auto) { // auto = scelta dalla riproduzione intellige
   prepara(e, true, pos);
   render();
 }
+/* mancano meno di 30 s alla fine del file (durata vera, non quella del feed) */
+function quasiFinita(e) { return !e.ascoltata && !!e.durV && e.dur > 120 && e.pos >= e.dur - 30; }
 /* segnata come ascoltata a mano: se è quella nel lettore (in pausa o no) si ferma e il lettore si svuota, come in Pocket Casts */
 function segnaFatta(e) {
   if (e.id === S.corrente) {
@@ -1057,19 +1072,34 @@ Lettore.on('stato', function (d) {
   if (musicaStato(d)) return;
   if (libroStato(d)) return;
   var e = S.corrente && puntata(S.corrente);
+  if (d.id && d.id !== S.corrente && d.playing) passatoDaSolo();
   if (!e || (d.id && d.id !== e.id)) return;
   // come radio e musica conta playWhenReady (vuole), non solo "suona davvero": dal tocco alla partenza c'è la rotellina
   var p = (d.vuole != null ? !!d.vuole : !!d.playing) && !d.finito && !d.inattivo, c = !!d.caricamento && p;
   var cambiato = p !== playing || c !== inCarica;
   playing = p; inCarica = c;
-  if (d.pos != null && (d.playing || d.pos > 0)) { e.pos = d.pos; e.posT = Date.now(); }
-  if (d.dur) { e.dur = d.dur; assicuraCapitoli(e); }
+  // già ascoltata e ferma: il lettore è rimasto in fondo al file, la posizione azzerata non si riscrive
+  if (d.pos != null && (d.playing || d.pos > 0 && !e.ascoltata)) { e.pos = d.pos; e.posT = Date.now(); }
+  if (d.dur) { e.dur = d.dur; e.durV = true; assicuraCapitoli(e); } // durV = durata letta dal file, vale più di quella del feed
+  aggiornaRigaEp(e);
   if (d.playing && saltaCapitoli(e)) return;
   var imp = impPod(e.pid);
   if (imp.fine && e.dur && d.playing && e.pos >= e.dur - imp.fine) { finita(); return; }
   if (Date.now() - ultimoSalvataggio > 15000 || cambiato && !playing) { ultimoSalvataggio = Date.now(); salvaPuntata(e); }
   if (cambiato) aggiornaPlay(); else aggiornaTempo();
 });
+/* il servizio è passato da solo a un'altra puntata mentre l'app era viva: se dopo 3 s è ancora così l'app lo segue
+   (subito no: durante un cambio fatto dall'app arrivano ancora stati della puntata di prima) */
+var tPassato = 0;
+function passatoDaSolo() {
+  if (tPassato) return;
+  tPassato = setTimeout(function () {
+    Lettore.stato().then(function (st) {
+      if (!st || !st.playing || altroOra() || !st.id || st.id === S.corrente || !puntata(String(st.id))) return;
+      return finiteNative().then(function () { if (window.adottaNativo && !altroOra()) adottaNativo(st); });
+    }).catch(function () {}).then(function () { tPassato = 0; });
+  }, 3000);
+}
 // "finita" conta solo per quello che è in ascolto (un evento in ritardo di un altro elemento non segna niente)
 Lettore.on('fine', function (d) {
   var id = d && d.id ? String(d.id) : '', t = id.charAt(0);
@@ -1082,10 +1112,13 @@ Lettore.on('fine', function (d) {
   }
   // una puntata è finita solo vicino alla fine: un "finito" spurio appena caricata (stato rimasto da prima) non conta
   var e = !altroOra() && S.corrente && puntata(S.corrente);
-  if (e && e.dur > 120 && (e.pos || 0) < e.dur - 60) return;
+  // (salvo che il lettore sia davvero fermo sulla fine di questa puntata: la durata stimata in streaming può essere troppo lunga)
+  var lontana = !!e && e.dur > 120 && (e.pos || 0) < e.dur - 60;
   if (!e) { finita(); return; }
   Lettore.stato().then(function (st) { return st; }, function () { return null; }).then(function (st) {
     var ora = st && st.pronto && st.id ? String(st.id) : '';
+    if (e.ascoltata || S.corrente !== e.id) return;
+    if (lontana && !(ora === e.id && st.finito && st.pos > 10)) return;
     if (ora && ora !== e.id && ora.charAt(0) === 'e' && S.corrente === e.id) { finitaNativa(e); if (window.adottaNativo) adottaNativo(st); return; }
     finita();
   });
@@ -1775,7 +1808,7 @@ var AZ = {
   ep: function (el) { foglioEp(el.dataset.id); },
   playEp: function (el) {
     var id = el.dataset.id;
-    var fai = function () { if (id === S.corrente && !altroOra()) { if (playing) Lettore.pausa(); else { inPartenza(); Lettore.play(); } } else ascolta(id); };
+    var fai = function () { if (id === S.corrente && !altroOra() && (playing || !(puntata(id) || {}).ascoltata)) { if (playing) Lettore.pausa(); else { inPartenza(); Lettore.play(); } } else ascolta(id); };
     if (el.dataset.chiudi) chiudiFoglio().then(fai); else fai();
   },
   dl: function (el) {
@@ -1854,6 +1887,7 @@ var AZ = {
     if (S.libroOra) { ppLibro(); return; }
     var e = S.corrente && puntata(S.corrente); if (!e) return;
     if (playing) Lettore.pausa();
+    else if (e.ascoltata) ascolta(e.id); // finita: si ricomincia da capo
     else { inPartenza(); Lettore.stato().then(function (st) { if (st && st.id === e.id) Lettore.play(); else prepara(e, true); }); }
   },
   apriLettore: function () { V.lt = 'ascolto'; renderLettore(); $('#lettore').classList.add('aperto'); apriStrato('lettore'); },
@@ -2252,10 +2286,10 @@ document.addEventListener('visibilitychange', function () {
     var letto = puntateDaAuto().then(posizioniNative); letto.then(finiteNative);
     riprendiDownload(); pulizia(); aggiornaRete().then(scaricaInAttesa);
     if (inMusica() && M.permesso === false) caricaLib(true); // permesso dato dalle impostazioni
-    letto.then(function () { return Lettore.stato(); }).then(function (st) { if (window.adottaNativo && adottaNativo(st)) return; if (window.adottaUltimo && adottaUltimo(st)) { if (S.libroOra && window.avvioLibro) avvioLibro(); else if (!altroOra() && S.corrente && puntata(S.corrente)) prepara(puntata(S.corrente), false); return; } if (S.musicaOra) { if (st && st.pronto) { musicaStato(st); aggiornaPlay(); } return; } if (S.libroOra) { if (st && st.pronto) { libroStato(st); aggiornaPlay(); } return; } if (S.radioOra) { if (st && st.pronto) { radioStato(st); aggiornaPlay(); } return; } if (st && st.pronto && st.id === S.corrente) { playing = !!st.playing; var e = puntata(S.corrente); if (e && st.pos) e.pos = st.pos; aggiornaPlay(); } });
+    letto.then(function () { return Lettore.stato(); }).then(function (st) { if (window.adottaNativo && adottaNativo(st)) return; if (window.adottaUltimo && adottaUltimo(st)) { if (S.libroOra && window.avvioLibro) avvioLibro(); else if (!altroOra() && S.corrente && puntata(S.corrente)) prepara(puntata(S.corrente), false); return; } if (S.musicaOra) { if (st && st.pronto) { musicaStato(st); aggiornaPlay(); } return; } if (S.libroOra) { if (st && st.pronto) { libroStato(st); aggiornaPlay(); } return; } if (S.radioOra) { if (st && st.pronto) { radioStato(st); aggiornaPlay(); } return; } if (st && st.pronto && st.id === S.corrente) { playing = !!st.playing; var e = puntata(S.corrente); if (e && st.pos && (playing || !e.ascoltata)) { e.pos = st.pos; aggiornaRigaEp(e); } aggiornaPlay(); } });
     if (Date.now() - (S.imp.ultimoAgg || 0) > 3 * 36e5 && Object.keys(S.podcast).length) aggiornaTuttiUI(true);
   } else {
-    var e = S.corrente && puntata(S.corrente); if (e) { if (!altroOra()) Lettore.stato().then(function (st) { if (st && st.id === e.id && st.pos > 0) { e.pos = st.pos; e.posT = Date.now(); } salvaPodcastSubito(e.pid); }); salvaPodcastSubito(e.pid); }
+    var e = S.corrente && puntata(S.corrente); if (e) { if (!altroOra()) Lettore.stato().then(function (st) { if (st && st.id === e.id && st.pos > 0 && (st.playing || !e.ascoltata)) { e.pos = st.pos; e.posT = Date.now(); } salvaPodcastSubito(e.pid); }); salvaPodcastSubito(e.pid); }
     if (V.scheda === 'libreria' && !V.pila.length) localStorage.setItem('sintonia-scorri', String(vista.scrollTop));
   }
 });
@@ -2316,7 +2350,7 @@ function posizioniNative() {
       if (!e || e.ascoltata || !(x.pos >= 0)) return;
       if (e.posT && e.posT > x.t + 1500) return; // l'app ha già una posizione più recente
       if (Math.abs((e.pos || 0) - x.pos) < 1) return;
-      e.pos = x.pos; e.posT = x.t; if (x.dur > 0) e.dur = x.dur; cambiati[e.pid] = 1;
+      e.pos = x.pos; e.posT = x.t; if (x.dur > 0) { e.dur = x.dur; e.durV = true; } cambiati[e.pid] = 1; aggiornaRigaEp(e);
     });
     Object.keys(cambiati).forEach(function (pid) { salvaPodcastSubito(pid); });
     if (l.length) Lettore.posizioniLette(fatti);

@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="README.it.md">Italiano</a> ·
+  <a href="https://perpetux.it/sintonia">Website</a> ·
   <a href="#download">Download</a> ·
   <a href="#features">Features</a> ·
   <a href="guide/manual.md">Manual</a> ·
